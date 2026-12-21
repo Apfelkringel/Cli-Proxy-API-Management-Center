@@ -292,6 +292,7 @@ export function useDashboardOverview() {
   return {
     connectionStatus,
     connected,
+    authFiles,
     config,
     counts,
     providerKeyCounts,

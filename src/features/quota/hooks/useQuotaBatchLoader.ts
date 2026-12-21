@@ -30,7 +30,8 @@ export function useQuotaBatchLoader() {
   const requestIdRef = useRef(0);
 
   const loadQuota = useCallback(
-    async (targets: QuotaFileEntry[]) => {
+    /** `silent` keeps shown numbers in place until the new ones arrive. */
+    async (targets: QuotaFileEntry[], { silent = false } = {}) => {
       if (loadingRef.current) return;
       if (targets.length === 0) return;
       loadingRef.current = true;
@@ -55,7 +56,9 @@ export function useQuotaBatchLoader() {
               setQuota((prev) => {
                 const nextState = { ...prev };
                 entries.forEach(({ file }) => {
-                  nextState[getQuotaCacheKey(file)] = adapter.buildLoadingState();
+                  const key = getQuotaCacheKey(file);
+                  if (silent && prev[key]?.status === 'success') return;
+                  nextState[key] = adapter.buildLoadingState();
                 });
                 return nextState;
               });

@@ -2,6 +2,7 @@
  * 主题样式
  *
  * 配色方向：普鲁士蓝（Prussian Blue）。
+ *   Fork: the accent is apple-leaf green instead; the notes below still describe its use.
  * - 浅色：骨白羊皮纸 + 普鲁士蓝墨水；纯白主题保持纯白表面，只共享强调色与语义色。
  * - 深色：墨色底 + 深普鲁士蓝填充；文字/描边用提亮一档的普鲁士蓝，保证可读。
  * - 强调色只用于「主操作」与「你在这里」（主按钮、选中、焦点、链接），不做装饰。
@@ -38,9 +39,9 @@
   --border-primary: #cdc8bc;
   --border-hover: #bdb7aa;
 
-  --primary-color: #0e3f66; // 普鲁士蓝
-  --primary-hover: #15507f;
-  --primary-active: #0a3051;
+  --primary-color: #2f6b34;
+  --primary-hover: #3a7f40;
+  --primary-active: #235227;
   --primary-solid: var(--primary-color);
   --primary-solid-hover: var(--primary-hover);
   --primary-contrast: #ffffff;
@@ -130,9 +131,9 @@
   --border-primary: #d9d9d9;
   --border-hover: #c6c6c6;
 
-  --primary-color: #0e3f66;
-  --primary-hover: #15507f;
-  --primary-active: #0a3051;
+  --primary-color: #2f6b34;
+  --primary-hover: #3a7f40;
+  --primary-active: #235227;
   --primary-solid: var(--primary-color);
   --primary-solid-hover: var(--primary-hover);
   --primary-contrast: #ffffff;
@@ -204,12 +205,12 @@
   --border-hover: #4a4d59;
 
   // 文字/描边用提亮的普鲁士蓝；填充仍是深普鲁士蓝 + 白字
-  --primary-color: #5fa8de;
-  --primary-hover: #7bbbe8;
-  --primary-active: #9ccbee;
-  --primary-solid: #1d5f8f;
-  --primary-solid-hover: #246ea4;
-  --primary-contrast: #f1f7fc;
+  --primary-color: #93c987;
+  --primary-hover: #a9d69f;
+  --primary-active: #c0e2b8;
+  --primary-solid: #35723a;
+  --primary-solid-hover: #3f8545;
+  --primary-contrast: #f4faf2;
 
   --success-color: #3fb67f;
   --quota-medium-color: #ffd862;
