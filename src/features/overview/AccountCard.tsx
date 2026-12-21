@@ -132,7 +132,7 @@ export function AccountCard({ entry, quota, now, accountName }: AccountCardProps
           <p className={styles.resets}>
             <Link to="/quota">{t('free_resets', { count: resets.count })}</Link>
             {resets.nextExpiryMs !== null &&
-              ` ${t('free_resets_until', {
+              `, ${t('free_resets_until', {
                 count: resets.count,
                 time: formatMoment(resets.nextExpiryMs, now, language, t),
               })}`}
