@@ -1141,7 +1141,7 @@
     "copy_failed": "Kopieren fehlgeschlagen"
   },
   "config_management": {
-    "title": "Konfiguration",
+    "title": "Einstellungen",
     "meta_fields": "{{count}} Einstellungen",
     "meta_dirty": "{{count}} ungespeichert",
     "meta_dirty_source": "Ungespeicherte Quelltext-Änderungen",
@@ -1816,7 +1816,7 @@
     "strategy_weighted_round_robin_desc": "Anfragen werden nach Gewicht auf die Stufe aufgeteilt.",
     "strategy_fill_first_desc": "Ein Konto übernimmt alles, bis es nicht mehr verfügbar ist – dann folgt das nächste.",
     "affinity_label": "Sitzungsbindung",
-    "affinity_desc": "Anfragen derselben Sitzung bleiben bei einem Konto. Ob ein Fehler die Sitzung auf ein anderes Konto verschiebt, regelt die Einstellung zum Neuverbinden in der Konfiguration.",
+    "affinity_desc": "Anfragen derselben Sitzung bleiben bei einem Konto. Ob ein Fehler die Sitzung auf ein anderes Konto verschiebt, regelst du unter „Einstellungen“.",
     "retry_label": "Ausfallschutz",
     "request_retry": "Wiederholungsrunden",
     "request_retry_desc": "Zusätzliche Runden, wenn in der ersten Runde alle Konten fehlschlagen.",
