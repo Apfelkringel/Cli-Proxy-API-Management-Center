@@ -1,0 +1,196 @@
+/* Model colours, checked for colour blindness in this order on both surfaces. */
+.chart {
+  --family-opus: #c0392b;
+  --family-sonnet: #e0a526;
+  --family-gpt: #3f78c9;
+  --family-haiku: #3f7d3a;
+  --family-fable: #b0528f;
+  --family-minimax: #e07a3a;
+  --family-other: #8d8b90;
+  --chart-height: 240px;
+
+  margin: 0;
+}
+
+:global([data-theme='dark']) .chart {
+  --family-opus: #d5493d;
+  --family-sonnet: #c98f1f;
+  --family-gpt: #4f86d8;
+  --family-haiku: #3f9a45;
+  --family-fable: #c65f9f;
+  --family-minimax: #d9733a;
+  --family-other: #777984;
+}
+
+.compact {
+  --chart-height: 132px;
+}
+
+@each $family in (opus, sonnet, gpt, haiku, fable, minimax, other) {
+  .#{$family} {
+    background: var(--family-#{$family});
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  min-height: 20px;
+  margin-bottom: 26px;
+  font-size: 13px;
+  color: var(--text-secondary);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+}
+
+.plot {
+  position: relative;
+  height: var(--chart-height);
+  margin-left: 56px;
+}
+
+.grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--border-color);
+
+  span {
+    position: absolute;
+    right: calc(100% + 10px);
+    transform: translateY(-50%);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.column {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 1px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: default;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 100%;
+  max-width: 24px;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  transition: height 500ms var(--ease-out-strong);
+
+  i {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
+.readout {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 190px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-lg, 0 8px 24px rgb(0 0 0 / 14%));
+  font-size: 13px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+
+  p {
+    margin: 0;
+  }
+
+  strong {
+    margin-bottom: 4px;
+    font-size: 18px;
+    color: var(--text-primary);
+  }
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  i {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+  }
+
+  b {
+    margin-left: auto;
+    padding-left: 18px;
+    color: var(--text-primary);
+  }
+}
+
+.axis {
+  position: relative;
+  height: 18px;
+  margin: 8px 0 0 56px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+
+  span {
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 768px) {
+  .plot,
+  .axis {
+    margin-left: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack {
+    transition: none;
+  }
+}

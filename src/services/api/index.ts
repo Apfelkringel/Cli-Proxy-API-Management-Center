@@ -15,4 +15,5 @@ export * from './models';
 export * from './metaQuota';
 export * from './plugins';
 export * from './transformers';
+export * from './usageHistory';
 export * from './vertex';

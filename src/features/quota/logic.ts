@@ -12,6 +12,7 @@ import { KIMI_CONFIG } from './providers/kimi/data';
 import { COPILOT_CONFIG } from './providers/copilot/data';
 import { GOOGLE_ULTRA_CONFIG } from './providers/googleUltra/data';
 import { META_CONFIG } from './providers/meta/data';
+import { MINIMAX_CONFIG } from './providers/minimax/data';
 import { PLUGIN_CONFIG } from './providers/plugin/data';
 import { XAI_CONFIG } from './providers/xai/data';
 import type { QuotaProviderType } from './providers/types';
@@ -26,6 +27,7 @@ const QUOTA_FILTER_MAP: Record<QuotaProviderType, (file: AuthFileItem) => boolea
   copilot: COPILOT_CONFIG.filterFn,
   'google-ultra': GOOGLE_ULTRA_CONFIG.filterFn,
   meta: META_CONFIG.filterFn,
+  minimax: MINIMAX_CONFIG.filterFn,
   plugin: PLUGIN_CONFIG.filterFn,
   xai: XAI_CONFIG.filterFn,
 };

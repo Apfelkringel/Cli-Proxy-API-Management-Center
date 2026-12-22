@@ -23,6 +23,7 @@ import { InfoTip } from '@/components/ui/Tooltip';
 import type { ResolvedTheme, ThemeColors } from '@/types';
 import {
   buildTimelineLanes,
+  isSessionLane,
   laneHasWindow,
   projectLane,
   projectResetCredits,
@@ -130,7 +131,7 @@ export function QuotaTimeline({
             }
           )
         )
-        .filter((lane) => laneHasWindow(lane) && (mode !== 'session' || lane.periodHours === 5)),
+        .filter((lane) => laneHasWindow(lane) && (mode !== 'session' || isSessionLane(lane))),
     [laneInputs, mode, span.days, t]
   );
 

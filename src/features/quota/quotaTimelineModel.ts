@@ -26,6 +26,10 @@ export const TIMELINE_SPAN_DAYS: Record<TimelineMode, number> = {
 /** The rolling window the session view projects, in hours. */
 const SESSION_PERIOD_HOURS = 5;
 
+/** MiniMax cuts the last session of a day short, so shorter periods count too. */
+export const isSessionLane = ({ periodHours }: TimelineLane) =>
+  periodHours !== null && periodHours <= SESSION_PERIOD_HOURS;
+
 /** A limit summarized in the lane's left column. */
 export interface TimelineLimit {
   label: string;
@@ -216,7 +220,7 @@ export function projectLane(
 ): TimelineWindow[] {
   const periodHours = lane.periodHours;
   if (lane.anchorMs === null || !periodHours) return [];
-  if (mode === 'session' && periodHours !== SESSION_PERIOD_HOURS) return [];
+  if (mode === 'session' && !isSessionLane(lane)) return [];
 
   const span = spanEndMs - spanStartMs;
   if (span <= 0) return [];
@@ -451,16 +455,16 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
 
   if (!quota || quota.status !== 'success') return empty;
 
-  if (provider === 'claude' || provider === 'codex') {
+  if (provider === 'claude' || provider === 'codex' || provider === 'minimax') {
     const windows = ((quota as { windows?: WindowLike[] }).windows ?? []).filter(
       (window) => typeof window.resetAtMs === 'number'
     );
     const sessionView = maxPeriodHours !== undefined && maxPeriodHours <= SESSION_PERIOD_HOURS;
     const accountWindowId = sessionView
       ? 'five-hour'
-      : provider === 'codex'
-        ? 'weekly'
-        : 'seven-day';
+      : provider === 'claude'
+        ? 'seven-day'
+        : 'weekly';
     // Both providers can report model-scoped windows with the same period as
     // the account window (Codex Spark weekly, Claude Opus/Sonnet/Fable 7-day).
     // A reset-time tie-break would make the lane silently switch to that
@@ -498,7 +502,7 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
       ...empty,
       anchorMs: chosen.resetAtMs ?? null,
       periodHours: chosen.periodHours ?? null,
-      // Claude and Codex store percent USED.
+      // These three store percent USED.
       remaining:
         typeof chosen.usedPercent === 'number' ? clampPercent(100 - chosen.usedPercent) : null,
       limits: windows

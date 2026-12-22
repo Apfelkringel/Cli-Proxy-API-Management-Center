@@ -14,6 +14,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   'openai-compatibility': 'OpenAI Compatible',
   qwen: 'Qwen',
   kimi: 'Kimi',
+  minimax: 'MiniMax',
   iflow: 'iFlow',
   antigravity: 'Antigravity',
   'google-ultra': 'Google(SIWG)',

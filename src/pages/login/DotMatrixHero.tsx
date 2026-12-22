@@ -8,6 +8,7 @@ import {
   sampleDotTargets,
   type DotGrid,
 } from './dotMatrixField';
+import { BRAND_NAME } from '@/brand';
 import styles from './DotMatrixHero.module.scss';
 
 /** 点色取自 CSS 变量 --login-dot-color（随主题切换），读取失败时回退到深色版点色 */
@@ -18,8 +19,8 @@ const COMPACT_QUERY = '(max-width: 768px)';
 
 const readDotColor = (element: Element) =>
   getComputedStyle(element).getPropertyValue('--login-dot-color').trim() || FALLBACK_DOT_COLOR;
-/** 品牌标语：按设计要求在所有语言下统一使用英文，不走 i18n */
-export const HERO_TITLE = 'Welcome to CLI Proxy API.';
+/** Shown before a language is chosen, so it stays out of i18n. */
+export const HERO_TITLE = `Willkommen beim ${BRAND_NAME}.`;
 const FRAME_INTERVAL_MS = 1000 / 30;
 /** 减少动效模式下展示的固定时刻（秒），避开入场阶段 */
 const STATIC_TIME = 4;
@@ -180,7 +181,7 @@ export function DotMatrixHero() {
   return (
     <div className={styles.hero}>
       <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
-      <p className={styles.title} lang="en">
+      <p className={styles.title} lang="de">
         {HERO_TITLE}
       </p>
     </div>

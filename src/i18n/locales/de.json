@@ -111,6 +111,7 @@
   },
   "nav": {
     "dashboard": "Übersicht",
+    "usage": "Verbrauch",
     "quick_start": "Schnellstart",
     "ai_providers": "Anbieter",
     "auth_files": "Konten",
@@ -131,6 +132,7 @@
   },
   "nav_meta": {
     "dashboard": "Aktueller Überblick",
+    "usage": "Tokens, Gegenwert und Modelle",
     "quick_start": "APIKEY.FUN einrichten",
     "ai_providers": "Modelle und Anbieter-Server",
     "auth_files": "Konten und Kontodateien",
@@ -342,6 +344,7 @@
     "filter_qwen": "Qwen",
     "filter_gemini": "Gemini",
     "filter_kimi": "Kimi",
+    "filter_minimax": "MiniMax",
     "filter_aistudio": "AIStudio",
     "filter_claude": "Claude",
     "filter_codex": "Codex",
@@ -695,6 +698,20 @@
     "limit_window": "{{duration}}-Limit",
     "limit_index": "Limit Nr. {{index}}",
     "reset_hint": "Zurücksetzung in {{hint}}"
+  },
+  "minimax_quota": {
+    "title": "MiniMax-Limit",
+    "empty_title": "Keine MiniMax-Zugänge",
+    "empty_desc": "Trage unter „Anbieter“ einen MiniMax-Schlüssel ein, um das übrige Limit zu sehen.",
+    "idle": "Limit prüfen",
+    "loading": "Limit wird geladen …",
+    "load_failed": "Limit konnte nicht geladen werden: {{message}}",
+    "missing_auth_index": "Der Proxy meldet für diesen Schlüssel keine Kennung",
+    "empty_data": "Keine Limitdaten verfügbar",
+    "refresh_button": "Limit aktualisieren",
+    "fetch_all": "Alle abrufen",
+    "five_hour": "5 Stunden",
+    "weekly": "Woche"
   },
   "xai_quota": {
     "title": "Grok-Limit",

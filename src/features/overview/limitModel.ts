@@ -6,6 +6,7 @@
 import { HOUR_MS } from '@/utils/time/durations';
 import { buildTimelineLanes } from '@/features/quota/quotaTimelineModel';
 import type { CopilotQuotaState, GoogleUltraQuotaState } from '@/types';
+import type { LimitReading } from '@/services/api/usageHistory';
 import type { QuotaCardState } from '@/features/quota/providers';
 import type { QuotaProviderType } from '@/features/quota/providers/types';
 
@@ -40,7 +41,7 @@ const clamp = (value: number) => Math.min(100, Math.max(0, value));
 
 interface RawWindow {
   id: string;
-  label: string;
+  label?: string;
   usedPercent: number | null;
   resetAtMs?: number | null;
   periodHours?: number | null;
@@ -53,14 +54,14 @@ export function limitWindows(
 ): LimitWindow[] {
   if (!quota) return [];
 
-  if (type === 'claude' || type === 'codex') {
+  if (type === 'claude' || type === 'codex' || type === 'minimax') {
     // Claude keeps its last windows while reloading or after a failed reload.
     const windows = (quota as { windows?: RawWindow[] }).windows ?? [];
     return windows
       .filter((window) => typeof window.usedPercent === 'number')
       .map((window) => ({
         id: window.id,
-        label: ACCOUNT_WINDOW_IDS.has(window.id) ? null : window.label,
+        label: ACCOUNT_WINDOW_IDS.has(window.id) ? null : (window.label ?? null),
         remaining: clamp(100 - (window.usedPercent as number)),
         resetAtMs: window.resetAtMs ?? null,
         periodHours: window.periodHours ?? null,
@@ -112,6 +113,37 @@ export function limitWindows(
             },
           ]
   );
+}
+
+/**
+ * The windows an account shows. When its limit query fails, the last numbers
+ * that came along with a response stand in for it.
+ */
+export function knownWindows(
+  type: QuotaProviderType,
+  quota: QuotaCardState | undefined,
+  readings: LimitReading[],
+  now: number
+): LimitWindow[] {
+  const windows = limitWindows(type, quota);
+  if (windows.length > 0) return windows;
+
+  const latest = new Map<number, LimitReading>();
+  for (const reading of readings) {
+    const known = latest.get(reading.periodHours);
+    if (reading.resetAtMs > now && (!known || reading.atMs > known.atMs)) {
+      latest.set(reading.periodHours, reading);
+    }
+  }
+  return [...latest.values()]
+    .sort((a, b) => a.periodHours - b.periodHours)
+    .map(({ periodHours, usedPercent, resetAtMs }) => ({
+      id: `reading-${periodHours}`,
+      label: null,
+      remaining: 100 - usedPercent,
+      resetAtMs,
+      periodHours,
+    }));
 }
 
 /** Share of the window that has already passed, 0..1; null when it cannot be told. */
@@ -202,5 +234,50 @@ export function freeResets(
   return {
     count: open.reduce((sum, { count }) => sum + count, 0),
     nextExpiryMs: expiries.length > 0 ? Math.min(...expiries) : null,
+  };
+}
+
+export interface LimitCurveData {
+  startMs: number;
+  endMs: number;
+  points: { atMs: number; remaining: number }[];
+  /** Where the current pace leads; null without a trend. */
+  projection: { atMs: number; remaining: number } | null;
+}
+
+/** Resets are reported to the second, and sometimes a little apart. */
+const SAME_RESET_MS = HOUR_MS;
+
+/** The recorded course of the running window, up to the number shown now. */
+export function limitCurve(
+  { window, forecast }: LimitStatus,
+  readings: LimitReading[],
+  now: number
+): LimitCurveData | null {
+  const { resetAtMs, periodHours, remaining } = window;
+  if (resetAtMs === null || !periodHours || resetAtMs <= now) return null;
+
+  const startMs = resetAtMs - periodHours * HOUR_MS;
+  const points = readings
+    .filter(
+      (reading) =>
+        reading.periodHours === periodHours &&
+        reading.atMs >= startMs &&
+        reading.atMs < now &&
+        Math.abs(reading.resetAtMs - resetAtMs) < SAME_RESET_MS
+    )
+    .map(({ atMs, usedPercent }) => ({ atMs, remaining: 100 - usedPercent }));
+  if (points.length === 0) return null;
+
+  return {
+    startMs,
+    endMs: resetAtMs,
+    points: [...points, { atMs: now, remaining }],
+    projection:
+      forecast.kind === 'runsOut'
+        ? { atMs: forecast.atMs, remaining: 0 }
+        : forecast.kind === 'lasts'
+          ? { atMs: resetAtMs, remaining: forecast.leftover }
+          : null,
   };
 }

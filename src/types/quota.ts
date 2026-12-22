@@ -463,6 +463,20 @@ export interface KimiQuotaState {
   errorStatus?: number;
 }
 
+export interface MinimaxQuotaWindow {
+  id: 'five-hour' | 'weekly';
+  usedPercent: number;
+  resetAtMs: number;
+  periodHours: number;
+}
+
+export interface MinimaxQuotaState {
+  status: 'idle' | 'loading' | 'success' | 'error';
+  windows: MinimaxQuotaWindow[];
+  error?: string;
+  errorStatus?: number;
+}
+
 // xAI/Grok API payload types
 export interface XaiBillingCent {
   val?: number | string;

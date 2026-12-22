@@ -111,6 +111,7 @@
   },
   "nav": {
     "dashboard": "대시보드",
+    "usage": "사용량",
     "quick_start": "빠른 시작",
     "ai_providers": "AI 공급자",
     "auth_files": "인증 파일",
@@ -131,6 +132,7 @@
   },
   "nav_meta": {
     "dashboard": "운영 개요",
+    "usage": "토큰, 가치 및 모델",
     "quick_start": "APIKEY.FUN 설정",
     "ai_providers": "업스트림 모델 라우팅",
     "auth_files": "인증 파일 및 자격 증명",
@@ -342,6 +344,7 @@
     "filter_qwen": "Qwen",
     "filter_gemini": "Gemini",
     "filter_kimi": "Kimi",
+    "filter_minimax": "MiniMax",
     "filter_aistudio": "AIStudio",
     "filter_claude": "Claude",
     "filter_codex": "Codex",
@@ -695,6 +698,20 @@
     "limit_window": "{{duration}} 한도",
     "limit_index": "한도 #{{index}}",
     "reset_hint": "{{hint}} 후 초기화"
+  },
+  "minimax_quota": {
+    "title": "MiniMax 할당량",
+    "empty_title": "MiniMax 키 없음",
+    "empty_desc": "AI 제공자에서 MiniMax 키를 추가하면 남은 할당량을 볼 수 있습니다.",
+    "idle": "할당량 확인",
+    "loading": "할당량 불러오는 중...",
+    "load_failed": "할당량을 불러오지 못했습니다: {{message}}",
+    "missing_auth_index": "프록시가 이 키의 auth_index를 제공하지 않습니다",
+    "empty_data": "할당량 데이터 없음",
+    "refresh_button": "할당량 새로고침",
+    "fetch_all": "모두 가져오기",
+    "five_hour": "5시간",
+    "weekly": "주간"
   },
   "xai_quota": {
     "title": "Grok 할당량",

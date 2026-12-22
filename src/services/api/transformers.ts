@@ -109,7 +109,8 @@ const normalizeApiKeyEntry = (entry: unknown): ApiKeyEntry | null => {
 
   const proxyUrl = record?.['proxy-url'];
   const weight = readCredentialWeight(record?.weight);
-  const authIndex = normalizeAuthIndex(record?.['auth-index']);
+  // The v8 config spells it like the other v8 answers.
+  const authIndex = normalizeAuthIndex(record?.auth_index ?? record?.['auth-index']);
 
   const result: ApiKeyEntry = {
     apiKey: trimmed,

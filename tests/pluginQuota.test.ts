@@ -68,7 +68,8 @@ describe('generic plugin quota', () => {
   });
 
   test('keeps built-in quota cards when a plugin also advertises quota', () => {
-    const builtIns = QUOTA_TAB_ORDER.filter((type) => type !== 'plugin');
+    // MiniMax accounts come from the config, never from an account file.
+    const builtIns = QUOTA_TAB_ORDER.filter((type) => type !== 'plugin' && type !== 'minimax');
     expect([...BUILT_IN_QUOTA_PROVIDERS].sort()).toEqual([...builtIns].sort());
     for (const type of builtIns) {
       for (const capability of [

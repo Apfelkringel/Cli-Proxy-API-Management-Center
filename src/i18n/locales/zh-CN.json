@@ -111,6 +111,7 @@
   },
   "nav": {
     "dashboard": "仪表盘",
+    "usage": "用量",
     "quick_start": "快速开始",
     "ai_providers": "AI 提供商",
     "auth_files": "认证文件",
@@ -131,6 +132,7 @@
   },
   "nav_meta": {
     "dashboard": "运行总览",
+    "usage": "令牌、价值与模型",
     "quick_start": "快速配置",
     "ai_providers": "上游模型路由",
     "auth_files": "Auth 文件与凭证",
@@ -340,6 +342,7 @@
     "filter_qwen": "Qwen",
     "filter_gemini": "Gemini",
     "filter_kimi": "Kimi",
+    "filter_minimax": "MiniMax",
     "filter_aistudio": "AIStudio",
     "filter_claude": "Claude",
     "filter_codex": "Codex",
@@ -693,6 +696,20 @@
     "limit_window": "{{duration}} 限额",
     "limit_index": "限额 #{{index}}",
     "reset_hint": "{{hint}} 后重置"
+  },
+  "minimax_quota": {
+    "title": "MiniMax 额度",
+    "empty_title": "暂无 MiniMax 密钥",
+    "empty_desc": "在 AI 提供商中添加 MiniMax 密钥后即可查看剩余额度。",
+    "idle": "检查额度",
+    "loading": "正在加载额度...",
+    "load_failed": "额度加载失败：{{message}}",
+    "missing_auth_index": "代理未返回该密钥的 auth_index",
+    "empty_data": "暂无额度数据",
+    "refresh_button": "刷新额度",
+    "fetch_all": "获取全部",
+    "five_hour": "5 小时",
+    "weekly": "每周"
   },
   "xai_quota": {
     "title": "Grok 额度",

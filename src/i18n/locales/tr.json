@@ -111,6 +111,7 @@
   },
   "nav": {
     "dashboard": "Pano",
+    "usage": "Kullanım",
     "quick_start": "Hızlı Başlangıç",
     "ai_providers": "AI Sağlayıcıları",
     "auth_files": "Kimlik Dosyaları",
@@ -131,6 +132,7 @@
   },
   "nav_meta": {
     "dashboard": "İşletim Özeti",
+    "usage": "Token, değer ve modeller",
     "quick_start": "APIKEY.FUN Kurulumu",
     "ai_providers": "Yukarı Akış Model Yönlendirmesi",
     "auth_files": "Kimlik Dosyaları ve Kimlik Bilgileri",
@@ -342,6 +344,7 @@
     "filter_qwen": "Qwen",
     "filter_gemini": "Gemini",
     "filter_kimi": "Kimi",
+    "filter_minimax": "MiniMax",
     "filter_aistudio": "AIStudio",
     "filter_claude": "Claude",
     "filter_codex": "Codex",
@@ -695,6 +698,20 @@
     "limit_window": "{{duration}} Sınırı",
     "limit_index": "Sınır #{{index}}",
     "reset_hint": "{{hint}} Sonra Sıfırlanır"
+  },
+  "minimax_quota": {
+    "title": "MiniMax kotası",
+    "empty_title": "MiniMax anahtarı yok",
+    "empty_desc": "Kalan kotayı görmek için AI sağlayıcıları altında bir MiniMax anahtarı ekleyin.",
+    "idle": "Kotayı kontrol et",
+    "loading": "Kota yükleniyor...",
+    "load_failed": "Kota yüklenemedi: {{message}}",
+    "missing_auth_index": "Proxy bu anahtar için auth_index bildirmiyor",
+    "empty_data": "Kota verisi yok",
+    "refresh_button": "Kotayı yenile",
+    "fetch_all": "Tümünü getir",
+    "five_hour": "5 saat",
+    "weekly": "Haftalık"
   },
   "xai_quota": {
     "title": "Grok Kotası",

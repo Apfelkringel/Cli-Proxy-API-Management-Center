@@ -1,15 +1,17 @@
 import type { AuthFileItem } from '@/types';
 import { normalizeRecentRequestAuthIndex } from '@/utils/recentRequests';
-import { isDevinFile, isPluginQuotaFile } from './validators';
+import { isDevinFile, isPluginQuotaFile, resolveAuthProvider } from './validators';
 
 const QUOTA_IDENTITY_SEPARATOR = '\0';
 
 /**
  * Devin and backend quota providers can expose multiple credential identities
- * from one physical file, distinguished by auth_index.
+ * from one physical file, distinguished by auth_index. MiniMax keys have no
+ * file at all, so a replaced key must not inherit the old numbers.
  */
 export function getQuotaCacheKey(file: AuthFileItem): string {
-  if (!isDevinFile(file) && !isPluginQuotaFile(file)) return file.name;
+  const isMinimax = resolveAuthProvider(file) === 'minimax';
+  if (!isDevinFile(file) && !isPluginQuotaFile(file) && !isMinimax) return file.name;
   const authIndex = normalizeRecentRequestAuthIndex(file.authIndex);
   return `${file.name}${QUOTA_IDENTITY_SEPARATOR}${authIndex ?? ''}`;
 }

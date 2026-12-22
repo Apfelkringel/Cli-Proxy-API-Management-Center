@@ -22,7 +22,7 @@ import { readCardLayout, writeCardLayout, type CardLayout } from '@/components/u
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useNow } from '@/hooks/useNow';
 import { useRevealGroup } from '@/hooks/motion';
-import { useAuthStore, useQuotaStore, useThemeStore } from '@/stores';
+import { useAuthStore, useConfigStore, useQuotaStore, useThemeStore } from '@/stores';
 import type { AuthFileItem, ResolvedTheme } from '@/types';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
@@ -56,6 +56,7 @@ import {
   codexCreditOverageKey,
   countCodexCreditOverageKeys,
 } from './providers/codex/creditOverage';
+import { minimaxAccounts } from './providers/minimax/data';
 import type { QuotaProviderType } from './providers/types';
 import { useDevinQuotaAutoLoad } from './providers/devin/useDevinQuotaAutoLoad';
 import { useQuotaActions } from './hooks/useQuotaActions';
@@ -78,7 +79,10 @@ export function QuotaPage() {
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
 
-  const [files, setFiles] = useState<AuthFileItem[]>([]);
+  const [authFiles, setFiles] = useState<AuthFileItem[]>([]);
+  const config = useConfigStore((state) => state.config);
+  const fetchConfig = useConfigStore((state) => state.fetchConfig);
+  const files = useMemo(() => [...authFiles, ...minimaxAccounts(config)], [authFiles, config]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<QuotaTabId>(() => readQuotaUiState()?.tab ?? 'all');
@@ -115,7 +119,8 @@ export function QuotaPage() {
     setLoading(true);
     setError('');
     try {
-      const data = await authFilesApi.list();
+      // Without the config only the MiniMax cards are missing.
+      const [data] = await Promise.all([authFilesApi.list(), fetchConfig().catch(() => undefined)]);
       if (!isCurrent()) return;
       setFiles(data?.files || []);
       setFilesGeneration(sessionGeneration);
@@ -126,7 +131,7 @@ export function QuotaPage() {
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [connectionStatus, sessionGeneration, t]);
+  }, [connectionStatus, fetchConfig, sessionGeneration, t]);
 
   useHeaderRefresh(loadFiles);
 
@@ -148,6 +153,7 @@ export function QuotaPage() {
   const copilotQuota = useQuotaStore((state) => state.copilotQuota);
   const googleUltraQuota = useQuotaStore((state) => state.googleUltraQuota);
   const metaQuota = useQuotaStore((state) => state.metaQuota);
+  const minimaxQuota = useQuotaStore((state) => state.minimaxQuota);
   const pluginQuota = useQuotaStore((state) => state.pluginQuota);
   const xaiQuota = useQuotaStore((state) => state.xaiQuota);
 
@@ -162,6 +168,7 @@ export function QuotaPage() {
         copilot: copilotQuota,
         'google-ultra': googleUltraQuota,
         meta: metaQuota,
+        minimax: minimaxQuota,
         plugin: pluginQuota,
         xai: xaiQuota,
       }) as unknown as Record<QuotaProviderType, Record<string, QuotaCardState>>,
@@ -174,6 +181,7 @@ export function QuotaPage() {
       copilotQuota,
       googleUltraQuota,
       metaQuota,
+      minimaxQuota,
       pluginQuota,
       xaiQuota,
     ]
@@ -291,7 +299,8 @@ export function QuotaPage() {
 
   /* ---------- 加载与操作 ---------- */
 
-  const { batchLoading, isBusy, loadQuota } = useQuotaBatchLoader();
+  const loader = useQuotaBatchLoader();
+  const { batchLoading, isBusy, loadQuota } = loader;
   const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
 
   const pendingRefreshRef = useRef<number | null>(null);
@@ -345,8 +354,7 @@ export function QuotaPage() {
   const autoEntries = useMemo(() => entries.filter((entry) => entry.type !== 'devin'), [entries]);
   useQuotaAutoLoad(
     autoEntries,
-    loadQuota,
-    isBusy,
+    loader,
     !disableControls && !loading && !error && filesGeneration === sessionGeneration
   );
 
