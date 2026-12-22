@@ -26,14 +26,18 @@ export const displayOnlyAccounts = (sources: string[]): AuthFileItem[] =>
 
 let cache: { revision: number; accounts: Promise<AuthFileItem[]> } | null = null;
 
-/** Asked once per connection; without an answer there is just nothing to show. */
+/** Asked once per connection; a failed answer is asked for again on the next page. */
 const loadAccounts = (): Promise<AuthFileItem[]> => {
   const revision = apiClient.getConnectionRevision();
   if (cache?.revision !== revision) {
-    cache = {
+    const entry = {
       revision,
-      accounts: limitSourcesApi.list().then(displayOnlyAccounts, () => NONE),
+      accounts: limitSourcesApi.list().then(displayOnlyAccounts, () => {
+        if (cache === entry) cache = null;
+        return NONE;
+      }),
     };
+    cache = entry;
   }
   return cache.accounts;
 };
