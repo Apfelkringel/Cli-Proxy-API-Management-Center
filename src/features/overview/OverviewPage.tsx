@@ -42,6 +42,10 @@ import styles from './OverviewPage.module.scss';
 
 const EMPTY_FILES: never[] = [];
 
+const setTabTitle = (title: string) => {
+  document.title = title;
+};
+
 export function OverviewPage() {
   const { t, i18n } = useTranslation('overview');
   const language = i18n.language;
@@ -136,10 +140,8 @@ export function OverviewPage() {
   const scarcest = scarcestStatus(allStatuses)?.window.remaining ?? null;
   useEffect(() => {
     if (scarcest === null) return;
-    document.title = `${Math.round(scarcest)} % · ${BRAND_NAME}`;
-    return () => {
-      document.title = BRAND_NAME;
-    };
+    setTabTitle(`${Math.round(scarcest)} % · ${BRAND_NAME}`);
+    return () => setTabTitle(BRAND_NAME);
   }, [scarcest]);
 
   const accountsPerType = new Map<string, number>();
