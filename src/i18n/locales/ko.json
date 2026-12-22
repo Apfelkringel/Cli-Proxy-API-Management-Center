@@ -1961,7 +1961,6 @@
     "models_catalog_refresh_success": "모델 카탈로그가 업데이트되었습니다.",
     "models_catalog_refresh_failed": "모델 카탈로그 업데이트 실패",
     "title": "시스템 정보",
-    "about_title": "CLI Proxy API 관리 센터",
     "models_search": "모델 또는 별칭 검색",
     "models_no_matches": "일치하는 모델이 없습니다",
     "other_models": "기타",

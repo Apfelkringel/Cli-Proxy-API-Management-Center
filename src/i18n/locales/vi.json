@@ -1906,7 +1906,6 @@
     "models_catalog_refresh_success": "Đã cập nhật danh mục mô hình.",
     "models_catalog_refresh_failed": "Cập nhật danh mục mô hình thất bại",
     "title": "Thông tin hệ thống",
-    "about_title": "Trung tâm Quản lý CLI Proxy API",
     "models_search": "Tìm mô hình hoặc bí danh",
     "models_no_matches": "Không có mô hình phù hợp",
     "other_models": "Khác",

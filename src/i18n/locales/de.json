@@ -1961,7 +1961,6 @@
     "models_catalog_refresh_success": "Modellkatalog aktualisiert.",
     "models_catalog_refresh_failed": "Modellkatalog konnte nicht aktualisiert werden",
     "title": "System",
-    "about_title": "CLI Proxy API – Verwaltung",
     "models_search": "Modelle oder Aliase suchen",
     "models_no_matches": "Keine passenden Modelle",
     "other_models": "Weitere",

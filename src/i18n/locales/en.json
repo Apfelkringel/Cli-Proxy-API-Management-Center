@@ -1961,7 +1961,6 @@
     "models_catalog_refresh_success": "Model catalog updated.",
     "models_catalog_refresh_failed": "Model catalog update failed",
     "title": "System Information",
-    "about_title": "CLI Proxy API Management Center",
     "models_search": "Search models or aliases",
     "models_no_matches": "No matching models",
     "other_models": "Other",

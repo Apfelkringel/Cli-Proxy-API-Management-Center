@@ -1975,7 +1975,6 @@
     "models_catalog_refresh_success": "Каталог моделей обновлён.",
     "models_catalog_refresh_failed": "Не удалось обновить каталог моделей",
     "title": "О системе",
-    "about_title": "CLI Proxy API Management Center",
     "models_search": "Поиск по модели или псевдониму",
     "models_no_matches": "Подходящих моделей нет",
     "other_models": "Другие",

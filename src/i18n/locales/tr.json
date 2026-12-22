@@ -1961,7 +1961,6 @@
     "models_catalog_refresh_success": "Model kataloğu güncellendi.",
     "models_catalog_refresh_failed": "Model kataloğu güncellenemedi",
     "title": "Sistem Bilgileri",
-    "about_title": "CLIProxyAPI Yönetim Merkezi",
     "models_search": "Model veya takma ad ara",
     "models_no_matches": "Eşleşen model yok",
     "other_models": "Diğer",

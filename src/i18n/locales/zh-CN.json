@@ -1954,7 +1954,6 @@
     "models_catalog_refresh_success": "模型目录已更新。",
     "models_catalog_refresh_failed": "模型目录更新失败",
     "title": "系统信息",
-    "about_title": "CLI Proxy API Management Center",
     "models_search": "搜索模型或别名",
     "models_no_matches": "没有匹配的模型",
     "other_models": "其他",
