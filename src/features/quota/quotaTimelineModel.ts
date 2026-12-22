@@ -26,6 +26,10 @@ export const TIMELINE_SPAN_DAYS: Record<TimelineMode, number> = {
 /** The rolling window the session view projects, in hours. */
 const SESSION_PERIOD_HOURS = 5;
 
+/** MiniMax cuts the last session of a day short, so shorter periods count too. */
+export const isSessionLane = ({ periodHours }: TimelineLane) =>
+  periodHours !== null && periodHours <= SESSION_PERIOD_HOURS;
+
 /** A limit summarized in the lane's left column. */
 export interface TimelineLimit {
   label: string;
@@ -216,7 +220,7 @@ export function projectLane(
 ): TimelineWindow[] {
   const periodHours = lane.periodHours;
   if (lane.anchorMs === null || !periodHours) return [];
-  if (mode === 'session' && periodHours !== SESSION_PERIOD_HOURS) return [];
+  if (mode === 'session' && !isSessionLane(lane)) return [];
 
   const span = spanEndMs - spanStartMs;
   if (span <= 0) return [];

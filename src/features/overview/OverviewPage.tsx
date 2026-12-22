@@ -236,7 +236,8 @@ export function OverviewPage() {
         {headline.sub && <p className={styles.lead}>{headline.sub}</p>}
         {notes.length > 0 && (
           <ul className={styles.notes}>
-            {notes.map((note) => (
+            {/* Several keys of one plan say the same. */}
+            {[...new Set(notes)].map((note) => (
               <li key={note}>{note}</li>
             ))}
           </ul>

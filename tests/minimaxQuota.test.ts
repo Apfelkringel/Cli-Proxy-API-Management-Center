@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
 import { minimaxAccounts, parseMinimaxWindows } from '@/features/quota/providers/minimax/data';
 import { classifyQuotaFiles } from '@/features/quota/logic';
-import { buildTimelineLane } from '@/features/quota/quotaTimelineModel';
+import { buildTimelineLane, projectLane } from '@/features/quota/quotaTimelineModel';
 import { nextRecoveryMs } from '@/features/quota/resetSchedule';
 import { limitWindows } from '@/features/overview/limitModel';
+import { windowName } from '@/features/overview/windowName';
 import { normalizeConfigResponse } from '@/services/api/transformers';
 import type { Config } from '@/types';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
@@ -67,6 +68,26 @@ test('the shared pool yields both windows for every limit view', () => {
   const lane = buildTimelineLane({ name: 'm', displayName: 'M', provider: 'minimax', quota });
   expect([lane.anchorMs, lane.remaining]).toEqual([WEEK_RESET, 31]);
   expect(nextRecoveryMs('minimax', quota, RESET - HOUR)).toBe(RESET);
+});
+
+test('the short last session of a day is still a five-hour window', () => {
+  const [, pool] = payload.model_remains;
+  const windows = parseMinimaxWindows({
+    model_remains: [{ ...pool, start_time: RESET - 4 * HOUR }],
+  });
+  const quota = { status: 'success' as const, windows };
+  const [session] = limitWindows('minimax', quota);
+  expect(session.periodHours).toBe(4);
+  expect(windowName(session, ((key: string) => key) as never)).toBe('window_five_hour');
+  const lane = buildTimelineLane({
+    name: 'm',
+    displayName: 'M',
+    provider: 'minimax',
+    quota,
+    maxPeriodHours: 5,
+  });
+  const now = RESET - HOUR;
+  expect(projectLane(lane, now - HOUR, RESET + HOUR, now, 'session').length).toBeGreaterThan(0);
 });
 
 test('an answer without the shared pool has no windows', () => {

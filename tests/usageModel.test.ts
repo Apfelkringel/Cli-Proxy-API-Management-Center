@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { formatChange } from '@/features/usage/format';
+import { formatChange, formatDollars } from '@/features/usage/format';
 import { priceOf, valueOf } from '@/features/usage/prices';
 import {
   busiestAuthIndex,
@@ -174,6 +174,12 @@ test('recorded readings stand in for a failed limit query', () => {
 });
 
 test('changes carry a sign and usage texts exist in both languages', () => {
+  expect(formatDollars(0.0012, 'en')).toBe('$0.0012');
+  expect([0, 0.4, 572.4].map((value) => formatDollars(value, 'en'))).toEqual([
+    '$0.00',
+    '$0.40',
+    '$572',
+  ]);
   expect(formatChange(12.4, 'de')).toBe('+12 %');
   expect(formatChange(-8, 'de')).toBe('−8 %');
   expect(formatChange(0.2, 'de')).toBe('0 %');

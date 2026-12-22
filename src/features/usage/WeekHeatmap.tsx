@@ -24,20 +24,27 @@ export function WeekHeatmap({ cells, format }: WeekHeatmapProps) {
         {cells.map((hours, day) => (
           <tr key={day}>
             <th scope="row">{dayName(day, 'short')}</th>
-            {hours.map((value, hour) => (
-              <td key={hour}>
-                <span
-                  title={t('rhythm_cell', {
-                    day: dayName(day, 'long'),
-                    from: hour,
-                    to: hour + 1,
-                    value: format(value),
-                  })}
-                  style={{ opacity: value > 0 ? 0.14 + 0.86 * Math.sqrt(value / max) : undefined }}
-                  className={value > 0 ? styles.cellUsed : styles.cell}
-                />
-              </td>
-            ))}
+            {hours.map((value, hour) => {
+              const label = t('rhythm_cell', {
+                day: dayName(day, 'long'),
+                from: hour,
+                to: hour + 1,
+                value: format(value),
+              });
+              return (
+                <td key={hour}>
+                  <span
+                    role="img"
+                    aria-label={label}
+                    title={label}
+                    style={{
+                      opacity: value > 0 ? 0.14 + 0.86 * Math.sqrt(value / max) : undefined,
+                    }}
+                    className={value > 0 ? styles.cellUsed : styles.cell}
+                  />
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>

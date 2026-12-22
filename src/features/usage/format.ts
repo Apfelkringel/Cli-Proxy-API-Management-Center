@@ -4,14 +4,17 @@ export const formatCompact = (value: number, language: string) =>
     maximumFractionDigits: value >= 1e6 ? 1 : 0,
   }).format(value);
 
-export const formatDollars = (value: number, language: string) =>
-  new Intl.NumberFormat(language, {
+export const formatDollars = (value: number, language: string) => {
+  const digits = value < 100 ? 2 : 0;
+  return new Intl.NumberFormat(language, {
     style: 'currency',
     currency: 'USD',
     currencyDisplay: 'narrowSymbol',
-    minimumFractionDigits: value < 100 ? 2 : 0,
-    maximumFractionDigits: value < 100 ? 2 : 0,
+    ...(value > 0 && value < 0.01
+      ? { maximumSignificantDigits: 2 }
+      : { minimumFractionDigits: digits, maximumFractionDigits: digits }),
   }).format(value);
+};
 
 export const formatNumber = (value: number, language: string, digits = 0) =>
   new Intl.NumberFormat(language, {
