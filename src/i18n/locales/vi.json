@@ -111,6 +111,7 @@
   },
   "nav": {
     "dashboard": "Bảng điều khiển",
+    "usage": "Mức sử dụng",
     "quick_start": "Bắt đầu nhanh",
     "ai_providers": "AI Provider",
     "auth_files": "File xác thực",
@@ -131,6 +132,7 @@
   },
   "nav_meta": {
     "dashboard": "Tổng quan vận hành",
+    "usage": "Token, giá trị và mô hình",
     "quick_start": "Thiết lập APIKEY.FUN",
     "ai_providers": "Định tuyến model upstream",
     "auth_files": "File xác thực & credential",
@@ -296,6 +298,7 @@
     "filter_qwen": "Qwen",
     "filter_gemini": "Gemini",
     "filter_kimi": "Kimi",
+    "filter_minimax": "MiniMax",
     "filter_aistudio": "AIStudio",
     "filter_claude": "Claude",
     "filter_codex": "Codex",
@@ -640,6 +643,20 @@
     "domain_unavailable": "Không thể đọc miền của credential Kimi. Cần có file xác thực hợp lệ và có thể tải xuống.",
     "stale_request": "Kết nối hoặc credential đã thay đổi. Vui lòng thử lại.",
     "monthly_limit": "Giới hạn tháng"
+  },
+  "minimax_quota": {
+    "title": "Hạn mức MiniMax",
+    "empty_title": "Không có khóa MiniMax",
+    "empty_desc": "Thêm khóa MiniMax trong mục nhà cung cấp AI để xem hạn mức còn lại.",
+    "idle": "Kiểm tra hạn mức",
+    "loading": "Đang tải hạn mức...",
+    "load_failed": "Không thể tải hạn mức: {{message}}",
+    "missing_auth_index": "Proxy không trả về auth_index cho khóa này",
+    "empty_data": "Không có dữ liệu hạn mức",
+    "refresh_button": "Làm mới hạn mức",
+    "fetch_all": "Lấy tất cả",
+    "five_hour": "5 giờ",
+    "weekly": "Hằng tuần"
   },
   "xai_quota": {
     "title": "Quota Grok",

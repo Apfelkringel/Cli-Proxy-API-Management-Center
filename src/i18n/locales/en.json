@@ -111,6 +111,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "usage": "Usage",
     "quick_start": "Quick Start",
     "ai_providers": "AI Providers",
     "auth_files": "Auth Files",
@@ -131,6 +132,7 @@
   },
   "nav_meta": {
     "dashboard": "Operations overview",
+    "usage": "Tokens, value and models",
     "quick_start": "APIKEY.FUN setup",
     "ai_providers": "Upstream model routing",
     "auth_files": "Auth files & credentials",
@@ -342,6 +344,7 @@
     "filter_qwen": "Qwen",
     "filter_gemini": "Gemini",
     "filter_kimi": "Kimi",
+    "filter_minimax": "MiniMax",
     "filter_aistudio": "AIStudio",
     "filter_claude": "Claude",
     "filter_codex": "Codex",
@@ -695,6 +698,20 @@
     "limit_window": "{{duration}} limit",
     "limit_index": "Limit #{{index}}",
     "reset_hint": "resets in {{hint}}"
+  },
+  "minimax_quota": {
+    "title": "MiniMax quota",
+    "empty_title": "No MiniMax keys",
+    "empty_desc": "Add a MiniMax key under AI providers to see the remaining quota.",
+    "idle": "Check quota",
+    "loading": "Loading quota...",
+    "load_failed": "Failed to load quota: {{message}}",
+    "missing_auth_index": "The proxy reports no auth index for this key",
+    "empty_data": "No quota data available",
+    "refresh_button": "Refresh quota",
+    "fetch_all": "Fetch all",
+    "five_hour": "5 hours",
+    "weekly": "Weekly"
   },
   "xai_quota": {
     "title": "Grok Quota",

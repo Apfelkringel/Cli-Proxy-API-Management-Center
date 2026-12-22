@@ -111,6 +111,7 @@
   },
   "nav": {
     "dashboard": "Панель",
+    "usage": "Расход",
     "quick_start": "Быстрый старт",
     "ai_providers": "Поставщики AI",
     "auth_files": "Файлы аутентификации",
@@ -131,6 +132,7 @@
   },
   "nav_meta": {
     "dashboard": "Обзор работы",
+    "usage": "Токены, стоимость и модели",
     "quick_start": "Настройка APIKEY.FUN",
     "ai_providers": "Маршрутизация моделей",
     "auth_files": "Файлы и учётные данные",
@@ -346,6 +348,7 @@
     "filter_qwen": "Qwen",
     "filter_gemini": "Gemini",
     "filter_kimi": "Kimi",
+    "filter_minimax": "MiniMax",
     "filter_aistudio": "AIStudio",
     "filter_claude": "Claude",
     "filter_codex": "Codex",
@@ -699,6 +702,20 @@
     "limit_window": "Лимит {{duration}}",
     "limit_index": "Лимит #{{index}}",
     "reset_hint": "сброс через {{hint}}"
+  },
+  "minimax_quota": {
+    "title": "Квота MiniMax",
+    "empty_title": "Нет ключей MiniMax",
+    "empty_desc": "Добавьте ключ MiniMax в разделе провайдеров, чтобы видеть остаток квоты.",
+    "idle": "Проверить квоту",
+    "loading": "Загрузка квоты...",
+    "load_failed": "Не удалось загрузить квоту: {{message}}",
+    "missing_auth_index": "Прокси не сообщает auth_index для этого ключа",
+    "empty_data": "Нет данных о квоте",
+    "refresh_button": "Обновить квоту",
+    "fetch_all": "Получить все",
+    "five_hour": "5 часов",
+    "weekly": "Неделя"
   },
   "xai_quota": {
     "title": "Квота Grok",

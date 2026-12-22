@@ -4,12 +4,14 @@ import { Link } from 'react-router-dom';
 import { providerLabel } from '@/features/dashboard/utils';
 import type { QuotaCardState } from '@/features/quota/providers';
 import type { QuotaFileEntry } from '@/features/quota/logic';
+import type { LimitReading } from '@/services/api';
 import { AppleRing } from './AppleRing';
+import { LimitCurve } from './LimitCurve';
 import {
   elapsedShare,
   decisiveStatuses,
   limitStatuses,
-  limitWindows,
+  knownWindows,
   scarcestStatus,
   type LimitStatus,
   type LimitWindow,
@@ -22,6 +24,8 @@ import styles from './OverviewPage.module.scss';
 interface AccountCardProps {
   entry: QuotaFileEntry;
   quota: QuotaCardState | undefined;
+  /** Recorded limit readings of this account. */
+  readings: LimitReading[];
   now: number;
   /** Limits are loading or about to. */
   pending: boolean;
@@ -29,18 +33,28 @@ interface AccountCardProps {
   accountName: string | null;
 }
 
-export function AccountCard({ entry, quota, now, pending, accountName }: AccountCardProps) {
+export function AccountCard({
+  entry,
+  quota,
+  readings,
+  now,
+  pending,
+  accountName,
+}: AccountCardProps) {
   const { t, i18n } = useTranslation('overview');
   const language = i18n.language;
 
   const statuses = useMemo(
-    () => limitStatuses(limitWindows(entry.type, quota), now),
-    [entry.type, quota, now]
+    () => limitStatuses(knownWindows(entry.type, quota, readings, now), now),
+    [entry.type, quota, readings, now]
   );
   const main = decisiveStatuses(statuses);
   const headline = scarcestStatus(main);
   const resets = useFreeResets(entry, quota, now);
   const others = statuses.filter((status) => !main.includes(status));
+
+  /** The longest window decides the week, so it gets the curve. */
+  const longest = main[main.length - 1];
 
   const resetText = (window: LimitWindow) => {
     if (window.resetAtMs === null) return t('resets_unknown');
@@ -79,6 +93,7 @@ export function AccountCard({ entry, quota, now, pending, accountName }: Account
             <i className={styles.barPace} style={{ left: `${(1 - elapsed) * 100}%` }} />
           )}
         </div>
+        {status === longest && <LimitCurve status={status} readings={readings} now={now} />}
         <p className={styles.limitForecast}>{forecastText(status)}</p>
         <p className={styles.limitReset}>{resetText(window)}</p>
       </li>

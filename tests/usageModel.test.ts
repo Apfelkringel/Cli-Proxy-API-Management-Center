@@ -1,0 +1,181 @@
+import { expect, test } from 'bun:test';
+import { formatChange } from '@/features/usage/format';
+import { priceOf, valueOf } from '@/features/usage/prices';
+import {
+  busiestAuthIndex,
+  cacheHitRate,
+  compareRange,
+  familyOf,
+  rangeStart,
+  rankBy,
+  rowsOfRange,
+  sumRows,
+  tokensPerSecond,
+  usageBuckets,
+  weekHours,
+} from '@/features/usage/usageModel';
+import { knownWindows, limitCurve } from '@/features/overview/limitModel';
+import { normalizeUsageHistory, type UsageRow } from '@/services/api/usageHistory';
+import de from '@/i18n/locales/usage.de.json';
+import en from '@/i18n/locales/usage.en.json';
+
+const HOUR = 3_600_000;
+const at = (day: number, hour: number, minute = 0) =>
+  new Date(2026, 11, day, hour, minute).getTime();
+const NOW = at(22, 10, 30);
+
+const row = (hourMs: number, values: Partial<UsageRow> = {}): UsageRow => ({
+  ...normalizeUsageHistory({ rows: [{ m: 'claude-opus-5-6', a: 'x', n: 1, i: 100 }] }).rows[0],
+  hourMs,
+  ...values,
+});
+
+test('the value prices every token kind once', () => {
+  const million = 1e6;
+  const value = valueOf(
+    row(NOW, {
+      input: million,
+      cacheRead: million,
+      cacheWrite: 2 * million,
+      cacheWriteLong: million,
+      output: million,
+    })
+  );
+  // 4 fresh + 0.2 read + 5 short write + 8 long write + 20 output
+  expect(value?.cost).toBeCloseTo(37.2);
+  // Without a cache: 4 million input + output
+  expect(value?.saved).toBeCloseTo(36 - 37.2);
+});
+
+test('unknown models have no price and stay out of the value', () => {
+  expect(priceOf('some-new-model')).toBeNull();
+  expect(priceOf('MiniMax-M3.1-Flash')?.input).toBe(0.15);
+  expect(priceOf('claude-opus-5-20260101')?.input).toBe(5);
+  const totals = sumRows([row(NOW), row(NOW, { model: 'some-new-model', input: 7 })]);
+  expect(totals.unpriced).toBe(7);
+  expect(totals.tokens).toBe(107);
+  expect(totals.cost).toBeCloseTo(0.0004);
+});
+
+test('a day is compared with the one before up to the last full hour', () => {
+  const rows = [
+    row(at(21, 9), { input: 50 }),
+    row(at(21, 10), { input: 999 }),
+    row(at(22, 9), { input: 100 }),
+    row(at(22, 10), { input: 999 }),
+  ];
+  const comparison = compareRange(rows, 'today', NOW, at(1, 0));
+  expect(comparison?.current.tokens).toBe(100);
+  expect(comparison?.previous.tokens).toBe(50);
+  expect(compareRange(rows, 'today', NOW, at(21, 9))).toBeNull();
+  expect(compareRange(rows, 'today', at(22, 0, 20), at(1, 0))).toBeNull();
+});
+
+test('ranges start at midnight and include today', () => {
+  expect(rangeStart('today', NOW)).toBe(at(22, 0));
+  expect(rangeStart('week', NOW)).toBe(at(16, 0));
+  expect(rangeStart('week', NOW, 1)).toBe(at(9, 0));
+  expect(rangeStart('month', NOW)).toBe(new Date(2026, 10, 23).getTime());
+  expect(rangeStart('year', NOW)).toBe(new Date(2026, 0, 1).getTime());
+});
+
+test('buckets keep empty spans and add up to the range', () => {
+  const rows = [row(at(16, 0)), row(at(22, 10), { model: 'claude-haiku-5-5' }), row(at(15, 23))];
+  const week = usageBuckets(rows, 'week', NOW);
+  expect(week).toHaveLength(7);
+  expect(week.map(({ totals }) => totals.requests)).toEqual([1, 0, 0, 0, 0, 0, 1]);
+  expect(week[6].byFamily.haiku?.requests).toBe(1);
+  expect(usageBuckets(rows, 'today', NOW)).toHaveLength(24);
+  expect(usageBuckets(rows, 'month', NOW)).toHaveLength(30);
+  expect(usageBuckets(rows, 'year', NOW)).toHaveLength(12);
+  expect(rowsOfRange(rows, 'week', NOW)).toHaveLength(2);
+});
+
+test('rankings, rates and the weekly rhythm', () => {
+  const rows = [
+    row(at(22, 9), { cacheRead: 300, streamedTokens: 90, streamedMs: 1500 }),
+    row(at(22, 9), { model: 'gpt-6-luna', authIndex: 'y', input: 5 }),
+  ];
+  expect(rankBy(rows, ({ model }) => model, 'tokens').map(({ name }) => name)).toEqual([
+    'claude-opus-5-6',
+    'gpt-6-luna',
+  ]);
+  expect(busiestAuthIndex(rows)).toBe('x');
+  expect(busiestAuthIndex([])).toBeNull();
+  expect(cacheHitRate(sumRows([rows[0]]))).toBe(75);
+  expect(cacheHitRate(sumRows([]))).toBeNull();
+  expect(tokensPerSecond(sumRows(rows))).toBe(60);
+  // 22 December 2026 is a Tuesday.
+  expect(weekHours(rows, 'requests')[1][9]).toBe(2);
+  expect(familyOf('MiniMax-M4')).toBe('minimax');
+  expect(familyOf('gemini-4-neon')).toBe('other');
+});
+
+test('a malformed history is empty instead of fatal', () => {
+  expect(normalizeUsageHistory(null)).toEqual({ rows: [], limits: [], sinceMs: null });
+  const { rows } = normalizeUsageHistory({ rows: [null, { h: 3600, n: 'x', i: -4 }] });
+  expect(rows).toHaveLength(1);
+  expect([rows[0].hourMs, rows[0].requests, rows[0].input]).toEqual([HOUR, 0, 0]);
+});
+
+test('the limit curve covers only the running window', () => {
+  const resetAtMs = NOW + 24 * HOUR;
+  const status = {
+    window: { id: 'weekly', label: null, remaining: 40, resetAtMs, periodHours: 168 },
+    forecast: { kind: 'runsOut' as const, atMs: NOW + 5 * HOUR },
+  };
+  const reading = (atMs: number, reset = resetAtMs, periodHours = 168) => ({
+    atMs,
+    authIndex: 'x',
+    periodHours,
+    usedPercent: 30,
+    resetAtMs: reset,
+  });
+  const curve = limitCurve(
+    status,
+    [
+      reading(NOW - 200 * HOUR),
+      reading(NOW - 3 * HOUR, resetAtMs - 168 * HOUR),
+      reading(NOW - 2 * HOUR, resetAtMs, 5),
+      reading(NOW - HOUR, resetAtMs + 1000),
+    ],
+    NOW
+  );
+  expect(curve?.points).toEqual([
+    { atMs: NOW - HOUR, remaining: 70 },
+    { atMs: NOW, remaining: 40 },
+  ]);
+  expect(curve?.projection).toEqual({ atMs: NOW + 5 * HOUR, remaining: 0 });
+  expect(limitCurve(status, [], NOW)).toBeNull();
+});
+
+test('recorded readings stand in for a failed limit query', () => {
+  const reading = (atMs: number, periodHours: number, usedPercent: number, resetAtMs: number) => ({
+    atMs,
+    authIndex: 'x',
+    periodHours,
+    usedPercent,
+    resetAtMs,
+  });
+  const readings = [
+    reading(NOW - 2 * HOUR, 168, 40, NOW + 50 * HOUR),
+    reading(NOW - HOUR, 168, 45, NOW + 50 * HOUR),
+    reading(NOW - 9 * HOUR, 5, 80, NOW - 4 * HOUR),
+  ];
+  const windows = knownWindows('claude', { status: 'error' }, readings, NOW);
+  expect(windows.map(({ periodHours, remaining }) => [periodHours, remaining])).toEqual([
+    [168, 55],
+  ]);
+  const quota = {
+    status: 'success' as const,
+    windows: [{ id: 'seven-day', label: '', usedPercent: 10, resetAtMs: null, periodHours: 168 }],
+  };
+  expect(knownWindows('claude', quota, readings, NOW)[0].remaining).toBe(90);
+});
+
+test('changes carry a sign and usage texts exist in both languages', () => {
+  expect(formatChange(12.4, 'de')).toBe('+12 %');
+  expect(formatChange(-8, 'de')).toBe('−8 %');
+  expect(formatChange(0.2, 'de')).toBe('0 %');
+  expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+});

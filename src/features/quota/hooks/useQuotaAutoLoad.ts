@@ -9,6 +9,7 @@ import { useInterval } from '@/hooks/useInterval';
 import { useQuotaStore } from '@/stores';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import type { QuotaFileEntry } from '../logic';
+import type { useQuotaBatchLoader } from './useQuotaBatchLoader';
 import { QUOTA_REFRESH_MS, quotaSnapshots } from '../quotaSnapshot';
 
 const CHECK_MS = 30_000;
@@ -39,12 +40,11 @@ export const markRequested = (entries: QuotaFileEntry[], now: number) =>
 
 export function useQuotaAutoLoad(
   entries: QuotaFileEntry[],
-  loadQuota: (entries: QuotaFileEntry[], options: { silent: boolean }) => Promise<void>,
-  isBusy: () => boolean,
+  { batchLoading, isBusy, loadQuota }: ReturnType<typeof useQuotaBatchLoader>,
   enabled: boolean
 ) {
   const loadDue = useCallback(() => {
-    // A busy loader drops the call; the next check picks these accounts up.
+    // A busy loader drops the call; the effect below runs again once it is done.
     if (!enabled || isBusy() || document.visibilityState !== 'visible') return;
     const now = Date.now();
     const due = dueEntries(entries, now);
@@ -53,8 +53,12 @@ export function useQuotaAutoLoad(
     void loadQuota(due, { silent: true });
   }, [enabled, entries, isBusy, loadQuota]);
 
+  // Accounts arrive from two sources, so some may turn up while others load.
   useEffect(() => {
-    loadDue();
+    if (!batchLoading) loadDue();
+  }, [batchLoading, loadDue]);
+
+  useEffect(() => {
     document.addEventListener('visibilitychange', loadDue);
     return () => document.removeEventListener('visibilitychange', loadDue);
   }, [loadDue]);

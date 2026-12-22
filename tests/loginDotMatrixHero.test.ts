@@ -168,7 +168,7 @@ describe('DotMatrixHero', () => {
         const markup = renderToStaticMarkup(createElement(DotMatrixHero));
         expect(markup).toContain('<canvas');
         expect(markup).toContain('aria-hidden="true"');
-        expect(markup).toContain('lang="en"');
+        expect(markup).toContain('lang="de"');
         expect(markup).toContain(HERO_TITLE);
         expect(markup).not.toContain(i18n.t('splash.subtitle'));
       }

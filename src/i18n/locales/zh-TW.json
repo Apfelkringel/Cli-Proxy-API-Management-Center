@@ -111,6 +111,7 @@
   },
   "nav": {
     "dashboard": "儀表板",
+    "usage": "用量",
     "quick_start": "快速開始",
     "ai_providers": "AI 供應商",
     "auth_files": "驗證檔案",
@@ -131,6 +132,7 @@
   },
   "nav_meta": {
     "dashboard": "運行總覽",
+    "usage": "權杖、價值與模型",
     "quick_start": "APIKEY.FUN 快速設定",
     "ai_providers": "上游模型路由",
     "auth_files": "Auth 檔案與憑證",
@@ -340,6 +342,7 @@
     "filter_qwen": "Qwen",
     "filter_gemini": "Gemini",
     "filter_kimi": "Kimi",
+    "filter_minimax": "MiniMax",
     "filter_aistudio": "AIStudio",
     "filter_claude": "Claude",
     "filter_codex": "Codex",
@@ -693,6 +696,20 @@
     "limit_window": "{{duration}} 限額",
     "limit_index": "限額 #{{index}}",
     "reset_hint": "{{hint}} 後重置"
+  },
+  "minimax_quota": {
+    "title": "MiniMax 額度",
+    "empty_title": "暫無 MiniMax 金鑰",
+    "empty_desc": "在 AI 供應商中新增 MiniMax 金鑰後即可查看剩餘額度。",
+    "idle": "檢查額度",
+    "loading": "正在載入額度...",
+    "load_failed": "額度載入失敗：{{message}}",
+    "missing_auth_index": "代理未回傳此金鑰的 auth_index",
+    "empty_data": "暫無額度資料",
+    "refresh_button": "重新整理額度",
+    "fetch_all": "取得全部",
+    "five_hour": "5 小時",
+    "weekly": "每週"
   },
   "xai_quota": {
     "title": "Grok 配額",

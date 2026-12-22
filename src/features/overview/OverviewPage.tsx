@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME } from '@/brand';
-import { ThroughputChart } from '@/features/dashboard/components/ThroughputChart';
 import { useDashboardOverview } from '@/features/dashboard/hooks/useDashboardOverview';
 import { providerLabel } from '@/features/dashboard/utils';
 import {
@@ -17,30 +16,41 @@ import {
 import { useQuotaBatchLoader } from '@/features/quota/hooks/useQuotaBatchLoader';
 import { classifyQuotaFiles, type QuotaFileEntry } from '@/features/quota/logic';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
+import { minimaxAccounts } from '@/features/quota/providers/minimax/data';
 import type { QuotaStore } from '@/features/quota/providers/types';
+import { busiestAuthIndex, rangeStart } from '@/features/usage/usageModel';
+import { useUsageHistory } from '@/features/usage/useUsageHistory';
 import { useRevealGroup } from '@/hooks/motion';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useInterval } from '@/hooks/useInterval';
 import { useNow } from '@/hooks/useNow';
 import { useAuthStore, useNotificationStore, useQuotaStore } from '@/stores';
+import type { LimitReading } from '@/services/api';
+import { normalizeAuthIndex } from '@/utils/authIndex';
 import { copyToClipboard } from '@/utils/clipboard';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
-import { MINUTE_MS } from '@/utils/time/durations';
+import { DAY_MS, MINUTE_MS } from '@/utils/time/durations';
 import { AccountCard } from './AccountCard';
 import {
   decisiveStatuses,
   elapsedShare,
   limitStatuses,
-  limitWindows,
+  knownWindows,
   overallVerdict,
   scarcestStatus,
+  type Verdict,
 } from './limitModel';
+import { TodaySection } from './TodaySection';
 import { formatDuration, formatMoment } from './time';
 import { useInFlight } from './useInFlight';
 import { windowName } from './windowName';
 import styles from './OverviewPage.module.scss';
 
-const EMPTY_FILES: never[] = [];
+const HISTORY_DAYS = 8;
+const NO_READINGS: LimitReading[] = [];
+
+const authIndexOf = ({ file }: QuotaFileEntry) =>
+  normalizeAuthIndex(file.auth_index ?? file.authIndex);
 
 const setTabTitle = (title: string) => {
   document.title = title;
@@ -55,17 +65,27 @@ export function OverviewPage() {
   const quotaStore = useQuotaStore() as unknown as QuotaStore;
   const revealRef = useRevealGroup<HTMLDivElement>();
 
-  const { connected, connectionStatus, authFiles, traffic, refresh } = useDashboardOverview();
+  const { connected, connectionStatus, authFiles, config, refresh } = useDashboardOverview();
   const running = useInFlight(connected);
+  // A week of limits for the curves, which covers today and yesterday as well.
+  const {
+    history,
+    error: historyError,
+    reload: reloadHistory,
+  } = useUsageHistory(rangeStart('today', now) - HISTORY_DAYS * DAY_MS);
 
-  const entries = useMemo(() => classifyQuotaFiles(authFiles ?? EMPTY_FILES), [authFiles]);
-  const { batchLoading, isBusy, loadQuota } = useQuotaBatchLoader();
-  useQuotaAutoLoad(entries, loadQuota, isBusy, connected);
+  const entries = useMemo(
+    () => classifyQuotaFiles([...(authFiles ?? []), ...minimaxAccounts(config)]),
+    [authFiles, config]
+  );
+  const loader = useQuotaBatchLoader();
+  const { batchLoading, isBusy, loadQuota } = loader;
+  useQuotaAutoLoad(entries, loader, connected);
 
   const reload = useCallback(async () => {
     if (!isBusy()) markRequested(entries, Date.now());
-    await Promise.all([refresh(), loadQuota(entries, { silent: true })]);
-  }, [entries, isBusy, loadQuota, refresh]);
+    await Promise.all([refresh(), reloadHistory(), loadQuota(entries, { silent: true })]);
+  }, [entries, isBusy, loadQuota, refresh, reloadHistory]);
   useHeaderRefresh(reload, connected);
 
   // Request counts come from the proxy itself, so a minute's rhythm costs nothing.
@@ -79,15 +99,33 @@ export function OverviewPage() {
   const quotaOf = (entry: QuotaFileEntry) =>
     QUOTA_ADAPTERS[entry.type].storeSelector(quotaStore)[getQuotaCacheKey(entry.file)];
 
-  const accounts = entries.map((entry) => ({
-    name: providerLabel(entry.type, entry.type),
-    failed: quotaOf(entry)?.status === 'error',
-    statuses: decisiveStatuses(limitStatuses(limitWindows(entry.type, quotaOf(entry)), now)),
-  }));
+  const readingsByAccount = useMemo(() => {
+    const groups = new Map<string | null, LimitReading[]>();
+    for (const reading of history?.limits ?? []) {
+      const group = groups.get(reading.authIndex);
+      if (group) group.push(reading);
+      else groups.set(reading.authIndex, [reading]);
+    }
+    return groups;
+  }, [history]);
+  const readingsOf = (entry: QuotaFileEntry) =>
+    readingsByAccount.get(authIndexOf(entry)) ?? NO_READINGS;
+
+  const accounts = entries.map((entry) => {
+    const statuses = decisiveStatuses(
+      limitStatuses(knownWindows(entry.type, quotaOf(entry), readingsOf(entry), now), now)
+    );
+    return {
+      name: providerLabel(entry.type, entry.type),
+      authIndex: authIndexOf(entry),
+      failed: quotaOf(entry)?.status === 'error',
+      statuses,
+      verdict: overallVerdict(statuses),
+    };
+  });
   /** An account whose numbers failed to load must not hide behind the others. */
   const missing = accounts.find((account) => account.failed && account.statuses.length === 0);
-  const allStatuses = accounts.flatMap((account) => account.statuses);
-  const verdict = overallVerdict(allStatuses);
+
   const isPending = (entry: QuotaFileEntry) => {
     const status = quotaOf(entry)?.status ?? 'idle';
     return status === 'loading' || (connected && status === 'idle' && loadsAutomatically(entries));
@@ -96,28 +134,66 @@ export function OverviewPage() {
     connectionStatus === 'connecting' ||
     (connected && (authFiles === null || entries.some(isPending)));
 
+  // The headline speaks for the account that does the work; a side account
+  // that runs dry only gets a note.
+  const busiest = useMemo(() => busiestAuthIndex(history?.rows ?? []), [history]);
+  const sortedEntries = [...entries].sort(
+    (a, b) => Number(authIndexOf(b) === busiest) - Number(authIndexOf(a) === busiest)
+  );
+  const known = accounts.filter((account) => account.statuses.length > 0);
+  // While its numbers are missing, another account must not take its place.
+  const main =
+    accounts.find((account) => account.authIndex === busiest) ?? (waiting ? undefined : known[0]);
+  const verdict: Verdict = main?.verdict ?? { kind: 'none' };
+  const notes = known
+    .filter((account) => account !== main)
+    .flatMap(({ name, statuses, verdict: side }) => {
+      if (side.kind === 'empty') {
+        const { resetAtMs } = side.status.window;
+        return resetAtMs === null
+          ? t('note_empty', { account: name })
+          : t('note_empty_until', {
+              account: name,
+              time: formatMoment(resetAtMs, now, language, t),
+            });
+      }
+      if (side.kind === 'runsOut') {
+        return t('note_runs_out', {
+          account: name,
+          time: formatMoment(side.atMs, now, language, t),
+        });
+      }
+      const left = scarcestStatus(statuses)?.window.remaining;
+      return verdict.kind === 'empty' && left
+        ? t('note_alternative', { account: name, percent: Math.round(left) })
+        : [];
+    });
+
   const headline = (() => {
-    if (verdict.kind === 'none') {
-      if (waiting) return { title: t('verdict_loading'), sub: null };
-      if (!connected) return { title: t('verdict_offline'), sub: null };
-      return { title: t('verdict_none'), sub: entries.length === 0 ? t('sub_none') : null };
-    }
-    if (missing && (verdict.kind === 'unknown' || verdict.kind === 'good')) {
+    if (verdict.kind === 'none' && waiting) return { title: t('verdict_loading'), sub: null };
+    if (verdict.kind === 'none' && !connected) return { title: t('verdict_offline'), sub: null };
+    if (missing && ['none', 'unknown', 'good'].includes(verdict.kind)) {
       return {
         title: t('verdict_incomplete'),
         sub: t('sub_incomplete', { account: missing.name }),
       };
     }
+    if (!main || verdict.kind === 'none') {
+      return { title: t('verdict_none'), sub: entries.length === 0 ? t('sub_none') : null };
+    }
     if (verdict.kind === 'unknown') return { title: t('verdict_unknown'), sub: t('sub_unknown') };
-    if (verdict.kind === 'good') return { title: t('verdict_good'), sub: t('sub_good') };
+    if (verdict.kind === 'good') {
+      return notes.length === 0
+        ? { title: t('verdict_good'), sub: t('sub_good') }
+        : { title: t('verdict_main_good', { account: main.name }), sub: t('sub_main_good') };
+    }
 
     const { status } = verdict;
-    const account = accounts.find((item) => item.statuses.includes(status))?.name ?? '';
     const window = windowName(status.window, t);
     const resetAtMs = status.window.resetAtMs;
     if (verdict.kind === 'empty') {
       return {
-        title: t('verdict_empty', { account }),
+        title: t('verdict_empty', { account: main.name }),
         sub:
           resetAtMs === null
             ? null
@@ -126,7 +202,7 @@ export function OverviewPage() {
     }
     return {
       title: t('verdict_runs_out', {
-        account,
+        account: main.name,
         time: formatMoment(verdict.atMs, now, language, t),
       }),
       sub: t('sub_runs_out', {
@@ -137,7 +213,7 @@ export function OverviewPage() {
   })();
 
   // The scarcest limit stays readable in the browser tab.
-  const scarcest = scarcestStatus(allStatuses)?.window.remaining ?? null;
+  const scarcest = scarcestStatus(main?.statuses ?? [])?.window.remaining ?? null;
   useEffect(() => {
     if (scarcest === null) return;
     setTabTitle(`${Math.round(scarcest)} % · ${BRAND_NAME}`);
@@ -158,6 +234,13 @@ export function OverviewPage() {
       <header className={styles.intro} data-reveal>
         <h1 className={styles[`verdict-${verdict.kind}`]}>{headline.title}</h1>
         {headline.sub && <p className={styles.lead}>{headline.sub}</p>}
+        {notes.length > 0 && (
+          <ul className={styles.notes}>
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        )}
         {running && (
           <p className={styles.running}>
             <i className={running.count > 0 ? styles.dotLive : styles.dot} aria-hidden="true" />
@@ -196,11 +279,12 @@ export function OverviewPage() {
           </Link>
         </div>
         <div className={styles.accounts}>
-          {entries.map((entry) => (
+          {sortedEntries.map((entry) => (
             <AccountCard
               key={`${entry.type}:${getQuotaCacheKey(entry.file)}`}
               entry={entry}
               quota={quotaOf(entry)}
+              readings={readingsOf(entry)}
               now={now}
               pending={isPending(entry)}
               accountName={
@@ -211,26 +295,15 @@ export function OverviewPage() {
             />
           ))}
         </div>
-        {allStatuses.some(({ window }) => elapsedShare(window, now) !== null) && (
-          <p className={styles.legend}>{t('pace_hint')}</p>
-        )}
+        {known.some(({ statuses }) =>
+          statuses.some(({ window }) => elapsedShare(window, now) !== null)
+        ) && <p className={styles.legend}>{t('pace_hint')}</p>}
       </section>
 
-      <section aria-labelledby="overview-traffic">
-        <div className={styles.sectionHead} data-reveal>
-          <h2 id="overview-traffic">
-            {t('traffic', {
-              duration: formatDuration((traffic.windowMinutes || 200) * MINUTE_MS, t),
-            })}
-          </h2>
-          <Link to="/dashboard" className={styles.textButton}>
-            {t('details')}
-          </Link>
-        </div>
-        <div className={styles.panel} data-reveal>
-          <ThroughputChart traffic={traffic} />
-        </div>
-      </section>
+      {history && <TodaySection history={history} now={now} />}
+      {historyError && !history && (
+        <p className={styles.note}>{t('today_failed', { message: historyError })}</p>
+      )}
 
       <footer className={styles.address} data-reveal>
         <span>{t('address')}</span>

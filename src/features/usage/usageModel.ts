@@ -1,0 +1,242 @@
+/** Sums, comparisons and chart data from hourly usage rows. React-free. */
+
+import type { UsageRow } from '@/services/api/usageHistory';
+import { HOUR_MS } from '@/utils/time/durations';
+import { valueOf } from './prices';
+
+export const USAGE_RANGES = ['today', 'week', 'month', 'year'] as const;
+export type UsageRange = (typeof USAGE_RANGES)[number];
+
+export const USAGE_METRICS = ['cost', 'tokens', 'requests'] as const;
+export type UsageMetric = (typeof USAGE_METRICS)[number];
+
+/** Chart series in stacking order; each keeps its colour whatever else is shown. */
+export const FAMILIES = ['opus', 'sonnet', 'gpt', 'haiku', 'fable', 'minimax', 'other'] as const;
+export type Family = (typeof FAMILIES)[number];
+
+const FAMILY_PATTERNS: [Family, RegExp][] = [
+  ['opus', /^claude-.*opus/i],
+  ['sonnet', /^claude-.*sonnet/i],
+  ['haiku', /^claude-.*haiku/i],
+  ['fable', /^claude-.*fable/i],
+  ['gpt', /^gpt-/i],
+  ['minimax', /^minimax/i],
+];
+
+export const familyOf = (model: string): Family =>
+  FAMILY_PATTERNS.find(([, pattern]) => pattern.test(model))?.[0] ?? 'other';
+
+export interface Totals {
+  requests: number;
+  failed: number;
+  tokens: number;
+  input: number;
+  cacheRead: number;
+  cacheWrite: number;
+  output: number;
+  cost: number;
+  saved: number;
+  /** Tokens of models without a known price; they are missing in cost. */
+  unpriced: number;
+  firstTokenMs: number;
+  firstTokenCount: number;
+  streamedTokens: number;
+  streamedMs: number;
+}
+
+const emptyTotals = (): Totals => ({
+  requests: 0,
+  failed: 0,
+  tokens: 0,
+  input: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+  output: 0,
+  cost: 0,
+  saved: 0,
+  unpriced: 0,
+  firstTokenMs: 0,
+  firstTokenCount: 0,
+  streamedTokens: 0,
+  streamedMs: 0,
+});
+
+function addRow(totals: Totals, row: UsageRow) {
+  const tokens = row.input + row.cacheRead + row.cacheWrite + row.output;
+  const value = valueOf(row);
+  totals.requests += row.requests;
+  totals.failed += row.failed;
+  totals.tokens += tokens;
+  totals.input += row.input;
+  totals.cacheRead += row.cacheRead;
+  totals.cacheWrite += row.cacheWrite;
+  totals.output += row.output;
+  totals.firstTokenMs += row.firstTokenMs;
+  totals.firstTokenCount += row.firstTokenCount;
+  totals.streamedTokens += row.streamedTokens;
+  totals.streamedMs += row.streamedMs;
+  if (value) {
+    totals.cost += value.cost;
+    totals.saved += value.saved;
+  } else {
+    totals.unpriced += tokens;
+  }
+}
+
+export function sumRows(rows: UsageRow[]): Totals {
+  const totals = emptyTotals();
+  rows.forEach((row) => addRow(totals, row));
+  return totals;
+}
+
+/** Share of the prompt that came from the cache, 0..100. */
+export function cacheHitRate({ input, cacheRead, cacheWrite }: Totals): number | null {
+  const prompt = input + cacheRead + cacheWrite;
+  return prompt > 0 ? (cacheRead / prompt) * 100 : null;
+}
+
+/** Output tokens per second once the answer has started. */
+export const tokensPerSecond = ({ streamedTokens, streamedMs }: Totals): number | null =>
+  streamedMs > 0 ? (streamedTokens / streamedMs) * 1000 : null;
+
+export const firstTokenSeconds = ({ firstTokenMs, firstTokenCount }: Totals): number | null =>
+  firstTokenCount > 0 ? firstTokenMs / firstTokenCount / 1000 : null;
+
+/** Start of the range that contains now, moved back by whole ranges. */
+export function rangeStart(range: UsageRange, now: number, back = 0): number {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  if (range === 'year') {
+    start.setDate(1);
+    start.setMonth(start.getMonth() - 11 - 12 * back);
+  } else {
+    const days = { today: 1, week: 7, month: 30 }[range];
+    start.setDate(start.getDate() - (days - 1) - days * back);
+  }
+  return start.getTime();
+}
+
+const between = (rows: UsageRow[], fromMs: number, toMs: number) =>
+  rows.filter((row) => row.hourMs >= fromMs && row.hourMs < toMs);
+
+/** Moves an instant back by one range at the same clock time, also across a clock change. */
+function onePeriodEarlier(range: UsageRange, ms: number): number {
+  const date = new Date(ms);
+  if (range === 'year') date.setFullYear(date.getFullYear() - 1);
+  else date.setDate(date.getDate() - { today: 1, week: 7, month: 30 }[range]);
+  return date.getTime();
+}
+
+export interface Comparison {
+  current: Totals;
+  previous: Totals;
+}
+
+/**
+ * This range against the one before it, both up to the last full hour, so a
+ * day that has just begun is not held against a whole one. Null when the
+ * recording does not cover the earlier range.
+ */
+export function compareRange(
+  rows: UsageRow[],
+  range: UsageRange,
+  now: number,
+  sinceMs: number | null
+): Comparison | null {
+  const from = rangeStart(range, now);
+  const to = Math.floor(now / HOUR_MS) * HOUR_MS;
+  const previousFrom = rangeStart(range, now, 1);
+  if (sinceMs === null || sinceMs > previousFrom || to <= from) return null;
+  return {
+    current: sumRows(between(rows, from, to)),
+    previous: sumRows(between(rows, previousFrom, onePeriodEarlier(range, to))),
+  };
+}
+
+/** Relative change in percent; null when there is nothing to compare with. */
+export const changePercent = (current: number, previous: number): number | null =>
+  previous > 0 ? (current / previous - 1) * 100 : null;
+
+export interface UsageBucket {
+  startMs: number;
+  totals: Totals;
+  byFamily: Partial<Record<Family, Totals>>;
+}
+
+const nextBucket = (range: UsageRange, startMs: number): number => {
+  if (range === 'today') return startMs + HOUR_MS;
+  const date = new Date(startMs);
+  if (range === 'year') date.setMonth(date.getMonth() + 1);
+  else date.setDate(date.getDate() + 1);
+  return date.getTime();
+};
+
+/** Hours of today, days of a week or month, months of a year; empty ones included. */
+export function usageBuckets(rows: UsageRow[], range: UsageRange, now: number): UsageBucket[] {
+  const buckets: UsageBucket[] = [];
+  const end = range === 'today' ? nextBucket('week', rangeStart('today', now)) : now + 1;
+  for (let at = rangeStart(range, now); at < end; at = nextBucket(range, at)) {
+    buckets.push({ startMs: at, totals: emptyTotals(), byFamily: {} });
+  }
+  let index = 0;
+  for (const row of [...rows].sort((a, b) => a.hourMs - b.hourMs)) {
+    if (row.hourMs < buckets[0].startMs || row.hourMs >= end) continue;
+    while (index + 1 < buckets.length && buckets[index + 1].startMs <= row.hourMs) index += 1;
+    const { totals, byFamily } = buckets[index];
+    addRow(totals, row);
+    addRow((byFamily[familyOf(row.model)] ??= emptyTotals()), row);
+  }
+  return buckets;
+}
+
+export interface Ranked {
+  name: string;
+  totals: Totals;
+}
+
+export function rankBy(
+  rows: UsageRow[],
+  nameOf: (row: UsageRow) => string,
+  metric: UsageMetric
+): Ranked[] {
+  const groups = new Map<string, Totals>();
+  for (const row of rows) {
+    const name = nameOf(row);
+    let totals = groups.get(name);
+    if (!totals) groups.set(name, (totals = emptyTotals()));
+    addRow(totals, row);
+  }
+  return Array.from(groups, ([name, totals]) => ({ name, totals })).sort(
+    (a, b) => b.totals[metric] - a.totals[metric] || b.totals.tokens - a.totals.tokens
+  );
+}
+
+/** [weekday from Monday][hour], in local time. */
+export function weekHours(rows: UsageRow[], metric: UsageMetric): number[][] {
+  const cells = Array.from({ length: 7 }, () => Array.from({ length: 24 }, emptyTotals));
+  for (const row of rows) {
+    const date = new Date(row.hourMs);
+    addRow(cells[(date.getDay() + 6) % 7][date.getHours()], row);
+  }
+  return cells.map((hours) => hours.map((totals) => totals[metric]));
+}
+
+export const rowsOfRange = (rows: UsageRow[], range: UsageRange, now: number) =>
+  between(rows, rangeStart(range, now), now + 1);
+
+/** The credential that carried the most tokens; null without any usage. */
+export function busiestAuthIndex(rows: UsageRow[]): string | null {
+  return rankBy(rows, (row) => row.authIndex, 'tokens').find(({ name }) => name)?.name ?? null;
+}
+
+const PROGRAMS: [RegExp, string][] = [
+  [/^claude-cli/i, 'Claude Code'],
+  [/^codex|^openai-codex/i, 'Codex'],
+  [/^opencode/i, 'OpenCode'],
+  [/^curl/i, 'curl'],
+  [/^mozilla/i, 'Browser'],
+];
+
+/** Readable name of a program, or null when it did not say. */
+export const programName = (client: string): string | null =>
+  client ? (PROGRAMS.find(([pattern]) => pattern.test(client))?.[1] ?? client) : null;

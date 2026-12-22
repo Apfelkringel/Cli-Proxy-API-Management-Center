@@ -1,0 +1,245 @@
+/**
+ * Usage page: how much ran through the proxy, what it was worth, and which
+ * models and programs caused it.
+ */
+
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
+import { useNow } from '@/hooks/useNow';
+import { useAuthStore } from '@/stores';
+import { UsageChart } from './UsageChart';
+import { UsageTiles } from './UsageTiles';
+import { WeekHeatmap } from './WeekHeatmap';
+import { formatCompact, formatDollars, formatNumber } from './format';
+import {
+  USAGE_METRICS,
+  USAGE_RANGES,
+  cacheHitRate,
+  compareRange,
+  familyOf,
+  programName,
+  rangeStart,
+  rankBy,
+  rowsOfRange,
+  sumRows,
+  tokensPerSecond,
+  usageBuckets,
+  weekHours,
+  type Ranked,
+  type UsageMetric,
+  type UsageRange,
+} from './usageModel';
+import { useUsageHistory } from './useUsageHistory';
+import chartStyles from './UsageChart.module.scss';
+import styles from './UsagePage.module.scss';
+
+const RANGE_KEY = 'usagePage.range';
+
+const readRange = (): UsageRange => {
+  try {
+    const stored = localStorage.getItem(RANGE_KEY);
+    return USAGE_RANGES.find((range) => range === stored) ?? 'week';
+  } catch {
+    return 'week';
+  }
+};
+
+const writeRange = (range: UsageRange) => {
+  try {
+    localStorage.setItem(RANGE_KEY, range);
+  } catch {
+    // The choice then lasts until the page is closed.
+  }
+};
+
+interface ChoiceProps<T extends string> {
+  label: string;
+  options: readonly T[];
+  value: T;
+  nameOf: (option: T) => string;
+  onChange: (option: T) => void;
+}
+
+function Choice<T extends string>({ label, options, value, nameOf, onChange }: ChoiceProps<T>) {
+  return (
+    <div className={styles.choice} role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={option === value}
+          onClick={() => onChange(option)}
+        >
+          {nameOf(option)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function UsagePage() {
+  const { t, i18n } = useTranslation('usage');
+  const language = i18n.language;
+  const now = useNow();
+  const connected = useAuthStore((state) => state.connectionStatus === 'connected');
+  const [range, setRange] = useState<UsageRange>(readRange);
+  const [metric, setMetric] = useState<UsageMetric>('cost');
+
+  // The year before is far bigger to load than its comparison is worth.
+  const fromMs = rangeStart(range, now, range === 'year' ? 0 : 1);
+  const { history, error, loading, reload } = useUsageHistory(fromMs);
+  useHeaderRefresh(reload, connected);
+
+  const view = useMemo(() => {
+    if (!history) return null;
+    const rows = rowsOfRange(history.rows, range, now);
+    return {
+      totals: sumRows(rows),
+      comparison: compareRange(history.rows, range, now, range === 'year' ? null : history.sinceMs),
+      buckets: usageBuckets(rows, range, now),
+      models: rankBy(rows, (row) => row.model, metric),
+      programs: rankBy(rows, (row) => programName(row.client) ?? '', metric),
+      hours: range === 'today' ? null : weekHours(rows, metric),
+    };
+  }, [history, metric, now, range]);
+
+  const format = (value: number) =>
+    metric === 'cost'
+      ? formatDollars(value, language)
+      : metric === 'tokens'
+        ? formatCompact(value, language)
+        : formatNumber(value, language);
+
+  const renderTable = (title: string, items: Ranked[], isModels: boolean) => {
+    const top = items[0]?.totals[metric] ?? 0;
+    return (
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">{title}</th>
+              <th scope="col">{t('metric_cost')}</th>
+              <th scope="col">{t('metric_tokens')}</th>
+              <th scope="col">{t('metric_requests')}</th>
+              <th scope="col">{t('column_cache')}</th>
+              <th scope="col">{t('column_speed')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map(({ name, totals }) => {
+              const cache = cacheHitRate(totals);
+              const speed = tokensPerSecond(totals);
+              return (
+                <tr key={name}>
+                  <th scope="row">
+                    <span className={styles.name}>{name || t('program_unknown')}</span>
+                    <span className={styles.share}>
+                      <i
+                        className={isModels ? chartStyles[familyOf(name)] : styles.shareFill}
+                        style={{ width: `${top > 0 ? (totals[metric] / top) * 100 : 0}%` }}
+                      />
+                    </span>
+                  </th>
+                  <td>
+                    {totals.unpriced > 0 && totals.cost === 0
+                      ? t('no_price')
+                      : formatDollars(totals.cost, language)}
+                  </td>
+                  <td>{formatCompact(totals.tokens, language)}</td>
+                  <td>{formatNumber(totals.requests, language)}</td>
+                  <td>{cache === null ? '–' : `${formatNumber(cache, language)} %`}</td>
+                  <td>{speed === null ? '–' : formatNumber(speed, language)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  const message = !connected
+    ? t('offline')
+    : loading
+      ? t('loading')
+      : !view
+        ? t('failed', { message: error ?? '' })
+        : view.totals.requests === 0
+          ? t('empty')
+          : null;
+
+  return (
+    <div className={`${styles.page} ${chartStyles.chart}`}>
+      <header className={styles.head}>
+        <h1>{t('title')}</h1>
+        <Choice
+          label={t('range')}
+          options={USAGE_RANGES}
+          value={range}
+          nameOf={(option) => t(`range_${option}`)}
+          onChange={(next) => {
+            setRange(next);
+            writeRange(next);
+          }}
+        />
+      </header>
+
+      {message !== null || !view ? (
+        <p className={styles.message}>{message}</p>
+      ) : (
+        <>
+          <section>
+            <UsageTiles totals={view.totals} comparison={view.comparison} range={range} />
+            <p className={styles.hint}>
+              {view.comparison && `${t(`compared_${range}`)}. `}
+              {t('cost_hint')}
+              {view.totals.unpriced > 0 &&
+                ` ${t('unpriced_hint', { tokens: formatCompact(view.totals.unpriced, language) })}`}
+            </p>
+          </section>
+
+          <section>
+            <div className={styles.sectionHead}>
+              <h2>{t(`chart_${range}`)}</h2>
+              <Choice
+                label={t('metric')}
+                options={USAGE_METRICS}
+                value={metric}
+                nameOf={(option) => t(`metric_${option}`)}
+                onChange={setMetric}
+              />
+            </div>
+            <div className={styles.panel}>
+              <UsageChart buckets={view.buckets} range={range} metric={metric} />
+            </div>
+          </section>
+
+          <section>
+            {renderTable(t('models'), view.models, true)}
+            {renderTable(t('programs'), view.programs, false)}
+          </section>
+
+          {view.hours && (
+            <section>
+              <div className={styles.sectionHead}>
+                <h2>{t('rhythm')}</h2>
+              </div>
+              <WeekHeatmap cells={view.hours} format={format} />
+            </section>
+          )}
+
+          {history?.sinceMs && (
+            <p className={styles.hint}>
+              {t('since', {
+                date: new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(
+                  history.sinceMs
+                ),
+              })}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
