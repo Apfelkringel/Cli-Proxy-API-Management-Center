@@ -32,7 +32,7 @@ export interface UseModelDiscoveryArgs {
   authIndex?: string;
 }
 
-export interface UseModelDiscoveryResult {
+interface UseModelDiscoveryResult {
   available: boolean;
   loading: boolean;
   error: string | null;

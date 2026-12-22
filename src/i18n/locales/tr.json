@@ -112,7 +112,6 @@
   "nav": {
     "dashboard": "Pano",
     "usage": "Kullanım",
-    "quick_start": "Hızlı Başlangıç",
     "ai_providers": "AI Sağlayıcıları",
     "auth_files": "Kimlik Dosyaları",
     "oauth": "OAuth Girişi",
@@ -133,7 +132,6 @@
   "nav_meta": {
     "dashboard": "İşletim Özeti",
     "usage": "Token, değer ve modeller",
-    "quick_start": "APIKEY.FUN Kurulumu",
     "ai_providers": "Yukarı Akış Model Yönlendirmesi",
     "auth_files": "Kimlik Dosyaları ve Kimlik Bilgileri",
     "oauth": "OAuth Yetkilendirmesi",
@@ -973,7 +971,6 @@
     "kimi_ai_oauth_polling_error": "Kimlik Doğrulama Durumu Kontrol Edilemedi:",
     "kimi_oauth_title": "Kimi Çin (kimi.com)",
     "kimi_oauth_button": "Kimi Çin Hesabına Giriş Yap",
-    "kimi_sign_up_button": "Hemen Kaydol",
     "kimi_oauth_hint": "Yalnızca kimi.com (Çin) Hesapları İçin; Uluslararası Hesaplar kimi.ai Girişini Kullanır.",
     "kimi_open_link": "Bağlantıyı Aç",
     "kimi_copy_link": "Bağlantıyı Kopyala",
@@ -1030,10 +1027,6 @@
     "remote_access_disabled": "Bu Giriş Yöntemi Uzak Erişim için Kullanılamaz. Lütfen localhost Üzerinden Eriş.",
     "kimi_oauth_name": "Kimi Çin",
     "kimi_ai_oauth_name": "Kimi Uluslararası",
-    "sponsor_site_china": "Çin",
-    "sponsor_site_international": "Uluslararası",
-    "sponsor_kimi_caption": "Aygıt Koduyla Giriş · Hesaplar Site Başına Ayrıdır",
-    "sponsor_sign_up": "Açık Platforma Katıl",
     "method_device": "Aygıt Kodu",
     "method_browser": "Tarayıcıyla Giriş",
     "method_plugin": "Eklenti",
@@ -1058,7 +1051,6 @@
     "login_proxy_clear": "Temizle",
     "login_proxy_invalid": "Geçersiz proxy URL'si. Bir ana bilgisayarla birlikte http, https, socks5 veya socks5h kullanın (socks5 için port gerekir); yol veya sorgu eklemeyin.",
     "login_proxy_in_use": "Giriş proxy üzerinden yapılıyor",
-    "sign_up_prompt": "Henüz Hesap Yok Mu?",
     "copied": "Kopyalandı"
   },
   "stats": {
@@ -1532,7 +1524,6 @@
         "network": {
           "title": "Ağ Yapılandırması",
           "proxy_url": "Proxy URL",
-          "proxy_url_sponsor_hint": "Uygun Proxy Yok Mu?",
           "request_retry": "İstek Yeniden Deneme Sayısı",
           "max_retry_credentials": "En Fazla Yeniden Deneme Kimlik Bilgisi",
           "max_retry_credentials_hint": "Ayarlanmamış Bırakmak için Boş Bırak. Kullanılabilir Tüm Kimlik Bilgilerini Denemek için 0 veya Negatif Tam Sayı Ayarla.",
@@ -2073,7 +2064,6 @@
     "connection_required": "Lütfen Önce Bağlantı Kur",
     "refresh_failed": "Yenileme Başarısız",
     "update_failed": "Güncelleme Başarısız",
-    "add_failed": "Ekleme Başarısız",
     "delete_failed": "Silme Başarısız",
     "upload_failed": "Yükleme Başarısız",
     "download_failed": "İndirme Başarısız",
@@ -2261,7 +2251,6 @@
     "actions": {
       "refresh": "Yenile",
       "syncing": "Eşitleniyor",
-      "new": "Yeni",
       "edit": "Düzenle",
       "view": "Gör",
       "delete": "Sil",
@@ -2275,12 +2264,9 @@
     },
     "categories": {
       "title": "Sağlayıcılar",
-      "quickFill": "Hızlı Doldur",
       "activeCount": "{{active}} / {{total}} Aktif"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "meta": "Muse (Meta)",
       "gemini": "Gemini",
       "interactions": "Interactions API",
@@ -2288,11 +2274,7 @@
       "xai": "xAI",
       "claude": "Claude",
       "vertex": "Vertex",
-      "openaiCompatibility": "OpenAI Uyumlu",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "Qiniu Cloud",
-      "kimi": "Kimi"
+      "openaiCompatibility": "OpenAI Uyumlu"
     },
     "table": {
       "metrics": {
@@ -2306,76 +2288,6 @@
       "filterPlaceholder": "Anahtar, URL veya Önek Ara…",
       "emptyBrand": "Henüz {{provider}} yapılandırması yok",
       "noMatch": "Geçerli filtrelerle eşleşen kaynak yok"
-    },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} Protokole Göre Eşleşen API Anahtarı Yapılandırmalarına Yazılır. Bu Görünüm Onları Birlikte Yönetir.",
-      "registerLink": "Buradan Kaydol",
-      "registerNow": "Hemen Kaydol",
-      "dashboardLink": "Pano",
-      "emptyRegisterHint": "Henüz Yapılandırma Yok.",
-      "apiKeyHint": "Bu Anahtar Yalnızca Seçilen Grup/Protokol Yapılandırmasına Yazılır.",
-      "usageCheck": "Kullanımı Kontrol Et",
-      "usageChecking": "Kontrol Ediliyor",
-      "usageRemaining": "Kalan: {{amount}} {{unit}}",
-      "usageBreakdown": "Kullanılan {{used}} / Sınır {{limit}}",
-      "usageStatus": "Durum: {{status}}",
-      "usageInvalid": "Geçersiz Anahtar",
-      "usageEmpty": "Uç Nokta Kullanım Verisi Döndürmedi.",
-      "usageApiKeyRequired": "API Anahtarı Gerekli",
-      "ambiguousProtocols": "{{protocols}} için birden fazla grup eşleşiyor. Bu grupları ilgili sağlayıcı düzenleyicisinde düzenleyin.",
-      "aggregationConflict": "Bu Gruplanmış Sağlayıcı Birden Fazla Arka Uç Yapılandırması veya OpenAI Anahtarı İçeriyor. Veri Kaybını Önlemek için Kaynak Yapılandırmada Düzenle.",
-      "partialMutationWarning": "Bir veya Daha Fazla Protokol Güncellenmiş Olabilecekken İşlem Başarısız Oldu. En Son Yapılandırma Yeniden Yüklendi. Yeniden Denemeden Önce İncele.",
-      "groupedKeysTitle": "Gruplanmış Anahtarlar",
-      "groupedKeysHint": "Platform Anahtarları Oluşturulurken Bir Gruba Bağlanabilir. Buradaki Her Gruplanmış Anahtar Bir Protokolü Yönetir. Model Keşfi Yalnızca O Protokolü Kullanır.",
-      "groupedKey": "Gruplanmış Anahtar #{{index}}",
-      "addGroupedKey": "Gruplanmış Anahtar Ekle",
-      "removeGroupedKey": "Gruplanmış Anahtarı Kaldır",
-      "protocol": "Grup/Protokol",
-      "protocolEndpoint": "Geçerli Protokol Uç Noktası",
-      "urlMode": "{{provider}} URL'si",
-      "urlHint": "Tüm URL'ler Aynı API Kurallarını Kullanır. Kayıt Yalnızca Geçerli Gruplanmış Protokolün Uç Noktasını Yazar.",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "Yüksek Korumalı Küresel Rota",
-        "aiCodeMirrorDomestic": "Çin Ana Karası için Optimize Edilmiş Rota",
-        "standard": "Standart URL",
-        "apikeyFunGlobal": "Küresel hızlandırma",
-        "apikeyFunMainland": "Çin ana karası için optimize edilmiş",
-        "domestic": "Çin Ana Karası Rotası",
-        "overseas": "Yurt Dışı Rotası",
-        "mainlandChina": "Çin Ana Karası (Önerilen)",
-        "global": "Küresel"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "Küresel erişim için yüksek korumalı bir rota.",
-        "aiCodeMirrorDomestic": "Çin ana karasındaki ağlar için optimize edilmiş bir rota.",
-        "domestic": "Çin Ana Karasındaki Kullanıcılar ve İş Yükleri için. Ana Kara Ağlarında Genellikle Daha Düşük Gecikme.",
-        "overseas": "Yurt Dışı Dağıtımlar, Sınır Ötesi Erişim veya Yurt Dışı Modeller Gerektiren İş Yükleri için.",
-        "mainlandChinaRecommended": "Çin Ana Karası Ağlarındaki Kullanıcılar ve İş Yükleri için Önerilir.",
-        "global": "Diğer Tüm Bölgelerdeki Kullanıcılar ve İş Yükleri için."
-      },
-      "modelsTitle": "Protokol Model Ayarları",
-      "modelsHint": "Codex API, Anthropic, Gemini ve OpenAI Uyumlu Rotalar için Model İzin Listelerini veya Takma Adları Ayrı Yapılandır.",
-      "protocolModels": {
-        "codex": "Codex API Modelleri",
-        "anthropic": "Anthropic Modelleri",
-        "gemini": "Gemini Modelleri",
-        "openai": "OpenAI Uyumlu Modeller"
-      },
-      "validation": {
-        "keyRequired": "Her Gruplanmış Anahtar için Bir API Anahtarı Gir.",
-        "protocolDuplicate": "Her Protokolün Yalnızca Bir Gruplanmış Anahtarı Olabilir."
-      },
-      "openaiEntries": "OpenAI Uyumlu Anahtarlar",
-      "codexEntries": "Codex API Anahtarları",
-      "anthropicEntries": "Anthropic Anahtarları",
-      "geminiEntries": "Gemini Anahtarları",
-      "protocols": {
-        "anthropic": "Anthropic",
-        "openai": "OpenAI Uyumlu",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
-      }
     },
     "status": {
       "active": "Aktif",
@@ -2548,15 +2460,10 @@
       "requests": "İstekler"
     },
     "picker": {
-      "featured": "Hızlı bağlantı",
-      "featuredBadge": "Önerilen",
-      "oneKey": "Tek anahtarla {{count}} protokol",
       "official": "Resmî API’ler",
       "custom": "Özel",
-      "connect": "Bağla",
       "connected": "{{count}} bağlı",
-      "onboardingTitle": "İlk yapay zekâ sağlayıcınızı bağlayın",
-      "moreQuickConnect": "Diğer hızlı bağlantı ortakları"
+      "onboardingTitle": "İlk yapay zekâ sağlayıcınızı bağlayın"
     }
   },
   "claude_reset": {

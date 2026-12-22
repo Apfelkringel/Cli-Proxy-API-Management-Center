@@ -17,6 +17,7 @@ import {
   buildNativeConnectionMembers,
   buildProviderGroups,
 } from '@/features/providers/useProviderWorkbench';
+import { PROVIDER_BRAND_ORDER } from '@/features/providers/descriptors';
 import { normalizeConfigResponse, normalizeProviderGroups } from '@/services/api/transformers';
 import type { ProviderEntryFormInput } from '@/features/providers/types';
 import type { ProviderKeyConfig } from '@/types';
@@ -564,7 +565,7 @@ test('atomic connection save never publishes or replays a late write on a new se
   }
 });
 
-test('moving a partner endpoint persists on the group without rerouting sibling credentials', async () => {
+test('moving one endpoint persists on the group without rerouting sibling credentials', async () => {
   const group = {
     name: 'combined',
     'base-url': 'https://api.moonshot.cn/v1',
@@ -591,7 +592,7 @@ test('moving a partner endpoint persists on the group without rerouting sibling 
   expect(b.groups()).toHaveLength(2);
 });
 
-test('a native multi-key Kimi connection remains native and editable after save and reload', async () => {
+test('a multi-key connection remains editable after save and reload', async () => {
   const b = backend('codex');
   const settings = { name: 'Kimi pool', 'base-url': 'https://api.moonshot.ai/v1' };
   const reload = () =>
@@ -605,7 +606,6 @@ test('a native multi-key Kimi connection remains native and editable after save 
   let view = reload();
   const section = view.find((g) => g.id === 'codex')!.nativeSections![0];
   expect(section.members).toHaveLength(2);
-  expect(view.find((g) => g.id === 'kimi')!.resources).toHaveLength(0);
   await providersApi.saveNativeConnection('codex', section.source, settings, [
     { originalKeyIndex: 0 },
     { originalKeyIndex: 1, config: { apiKey: 'fixture-rotated' } },
@@ -615,7 +615,6 @@ test('a native multi-key Kimi connection remains native and editable after save 
     'fixture-a',
     'fixture-rotated',
   ]);
-  expect(view.find((g) => g.id === 'kimi')!.resources).toEqual([]);
 });
 
 for (const family of ['gemini', 'interactions', 'claude', 'codex', 'xai'] as const) {
@@ -660,28 +659,48 @@ test('Meta and Vertex do not expose blank API-key members', () => {
   expect(config.geminiApiKeys).toEqual([]);
 });
 
-test('a partner bundle claims only representable protocols across native and compatibility views', () => {
-  const group = {
-    name: 'Kimi',
-    'base-url': 'https://api.moonshot.ai/v1',
-    keys: [{ 'api-key': 'fixture-a' }],
-  };
-  const config = normalizeConfigResponse({
-    'api-keys': {
-      codex: [group, { ...group, keys: [{ 'api-key': 'fixture-b' }] }],
-      'openai-compatibility': [{ ...group, keys: [...group.keys, { 'api-key': 'fixture-c' }] }],
-      claude: [{ ...group, 'base-url': 'https://api.moonshot.ai/anthropic' }],
-    },
-  });
-  const view = buildProviderGroups(config);
-  expect(view.find((g) => g.id === 'codex')!.nativeSections).toHaveLength(2);
-  expect(view.find((g) => g.id === 'openaiCompatibility')!.resources).toHaveLength(1);
-  expect(view.find((g) => g.id === 'claude')!.nativeSections).toHaveLength(0);
-  const bundle = view.find((g) => g.id === 'kimi')!.resources;
-  expect(bundle).toHaveLength(1);
-  expect(bundle[0].raw).toMatchObject({
-    codex: [],
-    openai: [],
-    claude: [{ config: config.claudeApiKeys![0] }],
-  });
+test('entries pointing at former partner hosts are listed in their ordinary groups', () => {
+  const hosts = [
+    'https://ai.api.tm',
+    'https://slb.api.tm',
+    'https://api.fenno.ai',
+    'https://api.qnaigc.com',
+    'https://api.modelink.ai',
+    'https://api.aicodemirror.ai',
+    'https://api.claudecode.net.cn',
+    'https://api.modelgo.ai',
+    'https://api.moonshot.ai',
+    'https://api.moonshot.cn',
+  ];
+  // One single-key group per host is the exact shape the partner bundles used to claim.
+  const groups = (path: (host: string) => string) =>
+    hosts.map((host, index) => ({
+      name: `group-${index}`,
+      'base-url': path(host),
+      keys: [{ 'api-key': `fixture-${index}` }],
+    }));
+  const anthropic = (host: string) => (host.includes('moonshot') ? `${host}/anthropic` : host);
+  const view = buildProviderGroups(
+    normalizeConfigResponse({
+      'api-keys': {
+        gemini: groups((host) => host),
+        claude: groups(anthropic),
+        codex: groups((host) => `${host}/v1`),
+        'openai-compatibility': groups((host) => `${host}/v1`),
+      },
+    })
+  );
+  const expected = hosts.map((_, index) => `fixture-${index}`);
+  for (const family of ['gemini', 'claude', 'codex']) {
+    const group = view.find((g) => g.id === family)!;
+    expect(group.resources.map((resource) => resource.apiKey)).toEqual(expected);
+    expect(group.nativeSections!.map((section) => section.members.length)).toEqual(
+      hosts.map(() => 1)
+    );
+  }
+  const compatible = view.find((g) => g.id === 'openaiCompatibility')!;
+  expect(compatible.resources.map((resource) => resource.name)).toEqual(
+    hosts.map((_, index) => `group-${index}`)
+  );
+  expect(view.map((g) => g.id)).toEqual([...PROVIDER_BRAND_ORDER]);
 });

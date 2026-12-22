@@ -7,7 +7,6 @@ import en from '@/i18n/locales/en.json';
 import type { ProviderRecentUsageMap } from '@/components/providers/utils';
 import {
   claudeToResource,
-  fennoAIToResource,
   geminiToResource,
   openaiToResource,
 } from '@/features/providers/adapters';
@@ -17,10 +16,8 @@ import { ResourceCard } from '@/features/providers/components/ResourceCard';
 import { FormDisclosure } from '@/features/providers/sheets/forms/FormSection';
 import {
   collectGroupModels,
-  getConnectionFormTarget,
   getResourceDisplayName,
   matchesResourceFilter,
-  partitionProviderGroups,
   resolveResourceUsage,
   selectVisibleResources,
 } from '@/features/providers/resourceView';
@@ -93,36 +90,10 @@ describe('resource view logic', () => {
     expect(collectGroupModels(group('gemini', resources))).toEqual(['gemini-flash', 'gemini-pro']);
   });
 
-  test('quick-fill partners are split out and ordered after regular providers', () => {
-    const { providers, quickFill } = partitionProviderGroups([
-      group('modelGo'),
-      group('aiCodeMirror'),
-      group('gemini'),
-      group('fennoAI'),
-      group('kimi'),
-      group('qiniuCloud'),
-    ]);
-    expect(providers.map((g) => g.id)).toEqual(['gemini', 'kimi']);
-    expect(quickFill.map((g) => g.id)).toEqual([
-      'modelGo',
-      'fennoAI',
-      'qiniuCloud',
-      'aiCodeMirror',
-    ]);
-  });
-
-  test('sponsor bundles carry no request health; others always resolve a status bar', () => {
-    const fenno = fennoAIToResource({
-      openai: [],
-      claude: [],
-      codex: [{ config: { apiKey: 'fenno-key', baseUrl: 'https://api.fenno.ai/v1' }, index: 0 }],
-      gemini: [],
-    });
-    expect(fenno).not.toBeNull();
-    expect(resolveResourceUsage(fenno!, emptyUsage)).toBeNull();
+  test('every resource resolves a status bar', () => {
     const usage = resolveResourceUsage(alpha, emptyUsage);
     expect(usage).toMatchObject({ success: 0, failure: 0 });
-    expect(usage!.statusData.blockDetails.length).toBeGreaterThan(0);
+    expect(usage.statusData.blockDetails.length).toBeGreaterThan(0);
     expect(getResourceDisplayName(alpha)).toBe('alpha');
   });
 });
@@ -180,116 +151,37 @@ describe('resource card', () => {
     expect(html).toContain('+1');
     expect(html).toContain(en.providersPage.table.metrics.keys);
   });
-  test('sponsor bundles show their resolved endpoint instead of repeating protocols', () => {
-    const fenno = fennoAIToResource({
-      openai: [],
-      claude: [],
-      codex: [{ config: { apiKey: 'fenno-key', baseUrl: 'https://api.fenno.ai/v1' }, index: 0 }],
-      gemini: [],
-    })!;
-    const html = card(fenno);
-    expect(html).toMatch(/title="https:\/\/api\.fenno\.ai[^"]*"/);
-    expect(html).not.toContain(en.providersPage.card.requests);
-  });
 });
 
 describe('brand tabs', () => {
-  test('list every brand and pin a quick-connect invitation for unconnected partners', () => {
+  test('list every brand as a tab, without a badge for unconnected ones', () => {
     const html = render(
       createElement(BrandTabs, {
-        groups: [group('gemini', [alpha, beta]), group('codex', [disabled]), group('fennoAI')],
+        groups: [group('gemini', [alpha, beta]), group('codex', [disabled]), group('claude')],
         activeBrand: 'gemini',
         onSelect: () => {},
         tabId: (brand: string) => `tab-${brand}`,
         panelId: 'panel',
-        onAdd: () => {},
-        partnerBrands: ['fennoAI', 'qiniuCloud'],
       })
     );
     expect(html).toContain('role="tablist"');
     const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>/g)].map((m) => m[0]);
     expect(tabs).toHaveLength(3);
-    // Partners stay in the strip, after a labelled divider, without a zero badge.
-    expect(html.indexOf(en.providersPage.categories.quickFill)).toBeLessThan(
-      html.indexOf('id="tab-fennoAI"')
-    );
+    // The strip holds nothing but its tabs.
+    expect([...html.matchAll(/<button\b/g)]).toHaveLength(3);
     expect(html).not.toContain('>0</span>');
     const active = tabs.find((tab) => tab.includes('id="tab-gemini"'))!;
     expect(active).toContain('aria-selected="true"');
     expect(active).toContain('tabindex="0"');
     expect(active).toContain('aria-controls="panel"');
     expect(tabs.find((tab) => tab.includes('id="tab-codex"'))).toContain('tabindex="-1"');
-    const invite = new RegExp(
-      `<button[^>]*aria-label="${en.providersPage.picker.moreQuickConnect}"[^>]*>`
-    ).exec(html);
-    expect(invite).not.toBeNull();
-    expect(invite![0]).toContain('FennoAI');
-    // The invitation sits outside the tablist so it is not announced as a tab.
-    expect(html.indexOf('</div>')).toBeLessThan(html.indexOf(invite![0]));
-  });
-
-  test('omit the invitation once every partner is connected', () => {
-    const html = render(
-      createElement(BrandTabs, {
-        groups: [group('gemini', [alpha])],
-        activeBrand: 'gemini',
-        onSelect: () => {},
-        tabId: (brand: string) => `tab-${brand}`,
-        panelId: 'panel',
-        onAdd: () => {},
-      })
-    );
-    expect(html).not.toContain(en.providersPage.picker.moreQuickConnect);
   });
 });
 
 describe('provider picker', () => {
-  const catalogue = [
-    group('kimi'),
-    group('gemini', [alpha]),
-    group('codex'),
-    group('openaiCompatibility'),
-    group('fennoAI'),
-    group('qiniuCloud'),
-    group('aiCodeMirror'),
-    group('modelGo'),
-  ];
+  const catalogue = [group('gemini', [alpha]), group('codex'), group('openaiCompatibility')];
 
-  test('features quick-connect partners first with connect and register actions', () => {
-    const html = render(createElement(ProviderPicker, { groups: catalogue, onPick: () => {} }));
-    const featured = html.indexOf(en.providersPage.picker.featured);
-    const official = html.indexOf(en.providersPage.picker.official);
-    expect(featured).toBeGreaterThanOrEqual(0);
-    expect(featured).toBeLessThan(official);
-    for (const name of ['FennoAI', en.providersPage.providerNames.qiniuCloud, 'ModelGo']) {
-      expect(html).toContain(`aria-label="${en.providersPage.picker.connect} ${name}"`);
-      expect(html.indexOf(name)).toBeLessThan(official);
-    }
-    const links = [...html.matchAll(/<a[^>]*target="_blank"[^>]*>/g)];
-    // Four partners plus the Kimi registration link.
-    expect(links).toHaveLength(5);
-    expect(html).toContain(
-      'https://modelgo.ai/?utm_source=cliproxyapi&amp;utm_medium=sponsorship&amp;utm_content=app&amp;campaign_id=cliproxyapi&amp;ad_group_id=app'
-    );
-    expect(html).toContain(en.providersPage.picker.oneKey.replace('{{count}}', '2'));
-  });
-
-  test('edits the full connected partner bundle but allows another ordinary connection', () => {
-    const bundle = fennoAIToResource({
-      openai: [],
-      gemini: [],
-      claude: [{ config: { apiKey: 'fixture-claude' }, index: 0 }],
-      codex: [{ config: { apiKey: 'fixture-codex' }, index: 0 }],
-    })!;
-    const partner = group('fennoAI', [bundle]);
-    expect(getConnectionFormTarget(partner)).toEqual({ mode: 'edit', resource: bundle });
-    expect(getConnectionFormTarget(group('fennoAI'))).toEqual({ mode: 'create', resource: null });
-    expect(getConnectionFormTarget(group('gemini', [alpha])).mode).toBe('create');
-    const html = render(createElement(ProviderPicker, { groups: [partner], onPick: () => {} }));
-    expect(html).toContain(`aria-label="${en.providersPage.actions.edit} FennoAI"`);
-  });
-
-  test('marks connected brands and keeps the custom entry last', () => {
+  test('marks connected brands, keeps the custom entry last and links nowhere else', () => {
     const html = render(createElement(ProviderPicker, { groups: catalogue, onPick: () => {} }));
     expect(html).toContain(en.providersPage.picker.connected.replace('{{count}}', '1'));
     expect(html.indexOf(en.providersPage.picker.custom)).toBeGreaterThan(
@@ -298,6 +190,7 @@ describe('provider picker', () => {
     expect(html.lastIndexOf(en.providersPage.providerNames.openaiCompatibility)).toBeGreaterThan(
       html.indexOf(en.providersPage.picker.custom)
     );
+    expect(html).not.toContain('<a ');
   });
 });
 

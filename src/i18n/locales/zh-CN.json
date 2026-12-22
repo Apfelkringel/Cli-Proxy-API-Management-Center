@@ -112,7 +112,6 @@
   "nav": {
     "dashboard": "仪表盘",
     "usage": "用量",
-    "quick_start": "快速开始",
     "ai_providers": "AI 提供商",
     "auth_files": "认证文件",
     "oauth": "OAuth 登录",
@@ -133,7 +132,6 @@
   "nav_meta": {
     "dashboard": "运行总览",
     "usage": "令牌、价值与模型",
-    "quick_start": "快速配置",
     "ai_providers": "上游模型路由",
     "auth_files": "Auth 文件与凭证",
     "oauth": "OAuth 授权登录",
@@ -966,7 +964,6 @@
     "kimi_ai_oauth_polling_error": "检查认证状态失败:",
     "kimi_oauth_title": "Kimi 国内站（kimi.com）",
     "kimi_oauth_button": "登录 Kimi 国内站",
-    "kimi_sign_up_button": "立即注册",
     "kimi_oauth_hint": "仅限 kimi.com 国内站账号；国际站账号请使用 kimi.ai 入口。",
     "kimi_open_link": "打开链接",
     "kimi_copy_link": "复制链接",
@@ -1023,10 +1020,6 @@
     "remote_access_disabled": "远程访问不支持此登录方式，请从本地 (localhost) 访问",
     "kimi_oauth_name": "Kimi 国内站",
     "kimi_ai_oauth_name": "Kimi 国际站",
-    "sponsor_site_china": "国内站",
-    "sponsor_site_international": "国际站",
-    "sponsor_kimi_caption": "设备码登录 · 两站账号互不相通",
-    "sponsor_sign_up": "注册开放平台",
     "method_device": "设备码",
     "method_browser": "浏览器授权",
     "method_plugin": "插件",
@@ -1051,7 +1044,6 @@
     "login_proxy_clear": "清除",
     "login_proxy_invalid": "代理 URL 无效。请使用 http、https、socks5 或 socks5h 并填写主机（socks5 需要端口），不能包含路径或查询参数。",
     "login_proxy_in_use": "本次登录通过代理",
-    "sign_up_prompt": "还没有账号？",
     "copied": "已复制"
   },
   "stats": {
@@ -1525,7 +1517,6 @@
         "network": {
           "title": "网络配置",
           "proxy_url": "代理 URL",
-          "proxy_url_sponsor_hint": "没有合适的代理？",
           "request_retry": "请求重试次数",
           "max_retry_credentials": "最大重试凭证数",
           "max_retry_credentials_hint": "留空表示不设置；设为 0 或负整数表示尝试所有可用凭证。",
@@ -2066,7 +2057,6 @@
     "connection_required": "请先建立连接",
     "refresh_failed": "刷新失败",
     "update_failed": "更新失败",
-    "add_failed": "添加失败",
     "delete_failed": "删除失败",
     "upload_failed": "上传失败",
     "download_failed": "下载失败",
@@ -2252,7 +2242,6 @@
     "actions": {
       "refresh": "刷新",
       "syncing": "同步中",
-      "new": "新建",
       "edit": "编辑",
       "view": "查看",
       "delete": "删除",
@@ -2266,12 +2255,9 @@
     },
     "categories": {
       "title": "提供商",
-      "quickFill": "快速接入",
       "activeCount": "{{active}}/{{total}} 活跃"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "meta": "Muse (Meta)",
       "gemini": "Gemini",
       "interactions": "Interactions API",
@@ -2279,11 +2265,7 @@
       "xai": "xAI",
       "claude": "Claude",
       "vertex": "Vertex",
-      "openaiCompatibility": "OpenAI 兼容",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "七牛云",
-      "kimi": "Kimi"
+      "openaiCompatibility": "OpenAI 兼容"
     },
     "table": {
       "metrics": {
@@ -2297,76 +2279,6 @@
       "filterPlaceholder": "搜索密钥、地址、前缀…",
       "emptyBrand": "还没有 {{provider}} 配置",
       "noMatch": "没有符合筛选条件的资源"
-    },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} 会按协议分别写入对应的 API Key 配置,这里只做聚合管理。",
-      "registerLink": "点此注册",
-      "registerNow": "立即注册",
-      "dashboardLink": "控制面板",
-      "emptyRegisterHint": "尚未添加配置",
-      "apiKeyHint": "此 Key 只会写入当前选择的分组/协议配置。",
-      "usageCheck": "查询额度",
-      "usageChecking": "查询中",
-      "usageRemaining": "剩余额度: {{amount}} {{unit}}",
-      "usageBreakdown": "已用 {{used}} / 总额 {{limit}}",
-      "usageStatus": "状态: {{status}}",
-      "usageInvalid": "Key 无效",
-      "usageEmpty": "端点未返回额度数据",
-      "usageApiKeyRequired": "API 密钥必填",
-      "ambiguousProtocols": "多个分组匹配以下协议：{{protocols}}。请在对应的提供商编辑器中编辑这些分组。",
-      "aggregationConflict": "此聚合提供商包含多条后端配置或多个 OpenAI 密钥。为避免数据丢失，请在源码配置中编辑。",
-      "partialMutationWarning": "操作失败，但一个或多个协议可能已更新。已重新读取最新配置，请检查后再重试。",
-      "groupedKeysTitle": "分组 Key",
-      "groupedKeysHint": "平台创建 Key 时可能需要选择分组,这里每个分组 Key 只管理一个协议,模型也只从该协议拉取。",
-      "groupedKey": "分组 Key #{{index}}",
-      "addGroupedKey": "添加分组 Key",
-      "removeGroupedKey": "删除分组 Key",
-      "protocol": "分组/协议",
-      "protocolEndpoint": "当前协议地址",
-      "urlMode": "{{provider}} URL",
-      "urlHint": "不同 URL 的使用规范一致,保存时只会写入当前分组协议对应地址。",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "全球高保线路",
-        "aiCodeMirrorDomestic": "国内优化线路",
-        "standard": "普通 URL",
-        "apikeyFunGlobal": "全球加速",
-        "apikeyFunMainland": "大陆优化",
-        "domestic": "国内线路",
-        "overseas": "海外线路",
-        "mainlandChina": "中国大陆（推荐）",
-        "global": "全球"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "适用于全球访问的高防护线路。",
-        "aiCodeMirrorDomestic": "针对中国大陆网络优化的线路。",
-        "domestic": "面向中国大陆用户和部署在中国大陆网络环境中的业务，通常可获得更低延迟。",
-        "overseas": "面向海外部署、跨境访问或需要访问境外模型的业务。",
-        "mainlandChinaRecommended": "推荐中国大陆用户和部署在中国大陆网络环境中的业务使用。",
-        "global": "适用于全球其他地区的用户和部署环境。"
-      },
-      "modelsTitle": "协议模型配置",
-      "modelsHint": "可分别限制或别名映射 Codex API、Anthropic、Gemini 与 OpenAI 兼容入口的模型。",
-      "protocolModels": {
-        "codex": "Codex API 模型",
-        "anthropic": "Anthropic 模型",
-        "gemini": "Gemini 模型",
-        "openai": "OpenAI 兼容模型"
-      },
-      "validation": {
-        "keyRequired": "请为每个分组 Key 填写 API Key。",
-        "protocolDuplicate": "每个协议只能添加一个分组 Key。"
-      },
-      "openaiEntries": "OpenAI 兼容密钥数",
-      "codexEntries": "Codex API 密钥数",
-      "anthropicEntries": "Anthropic 密钥数",
-      "geminiEntries": "Gemini 密钥数",
-      "protocols": {
-        "anthropic": "Anthropic",
-        "openai": "OpenAI 兼容",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
-      }
     },
     "status": {
       "active": "活跃",
@@ -2539,15 +2451,10 @@
       "requests": "请求记录"
     },
     "picker": {
-      "featured": "快速接入",
-      "featuredBadge": "推荐",
-      "oneKey": "一个 Key 接入 {{count}} 种协议",
       "official": "官方 API",
       "custom": "自定义",
-      "connect": "接入",
       "connected": "已接入 {{count}}",
-      "onboardingTitle": "接入第一个 AI 提供商",
-      "moreQuickConnect": "更多快速接入"
+      "onboardingTitle": "接入第一个 AI 提供商"
     }
   },
   "claude_reset": {

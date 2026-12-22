@@ -34,7 +34,6 @@ const cx = (...classes: Array<string | false | undefined>) => classes.filter(Boo
    说明文字（description / hint）默认不占版面：标题后挂一个 InfoTip 承载，
    同时以视觉隐藏的元素留在 DOM 里，控件的 aria-describedby 照旧指向它。
    需要常驻页面的说明（安全提示、不可逆后果）传 keepDescriptionVisible / keepHintVisible。
-   不是「说明」的可见附加内容（链接等可交互内容）走 aside，不进 InfoTip、不挂 aria-describedby。
    错误始终可见。
    ====================================================================== */
 
@@ -71,11 +70,6 @@ type SettingCopy = {
    * 只给「不读就会出错」的说明用：安全相关、破坏性或不可逆后果、含链接等可交互内容。
    */
   keepDescriptionVisible?: boolean;
-  /**
-   * 标题下方常驻的附加内容，但不是对控件的说明（如代理 URL 的赞助链接）：
-   * 原样可见、可被键盘访问，不进 InfoTip，也不进控件的 aria-describedby。
-   */
-  aside?: ReactNode;
   error?: string;
   /**
    * 两列布局下独占一整行——只为语义而设（长 URL、总开关置顶）。
@@ -110,7 +104,6 @@ function SettingRow({
   label,
   description,
   keepDescriptionVisible = false,
-  aside,
   error,
   wide,
   ids,
@@ -161,7 +154,6 @@ function SettingRow({
             {description}
           </DescriptionText>
         ) : null}
-        {aside ? <div className={styles.rowAside}>{aside}</div> : null}
         {error ? (
           <div id={ids.errorId} className={styles.rowError}>
             {error}
