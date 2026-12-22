@@ -357,6 +357,7 @@
     "filter_empty": "空文件",
     "filter_unknown": "其他",
     "type_virtual": "虚拟认证文件",
+    "type_display_only": "仅供显示，代理不使用",
     "models_button": "模型",
     "models_title": "支持的模型",
     "models_loading": "正在加载模型列表…",

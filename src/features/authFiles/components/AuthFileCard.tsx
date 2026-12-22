@@ -103,6 +103,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
 
   const isRuntimeOnly = isRuntimeOnlyAuthFile(file);
   const isConfigKey = isConfigKeyAccount(file);
+  const isDisplayOnly = file.displayOnly === true;
   const providerKey = normalizeProviderKey(String(file.type ?? file.provider ?? 'unknown'));
   const isAistudio = providerKey === 'aistudio';
   const showModelsButton = !isRuntimeOnly || isAistudio;
@@ -111,7 +112,8 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const typeLabel = getTypeLabel(t, providerKey);
 
   const quotaType = resolveAuthFileQuotaType(file, quotaFilterType);
-  const showQuotaLayout = Boolean(quotaType) && (!isRuntimeOnly || isConfigKey) && !compact;
+  const showQuotaLayout =
+    Boolean(quotaType) && (!isRuntimeOnly || isConfigKey || isDisplayOnly) && !compact;
 
   const successCount = file.successCount ?? 0;
   const failureCount = file.failureCount ?? 0;
@@ -143,7 +145,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const accountTitle = [
     identity.fullName,
     !isConfigKey && file.size ? formatFileSize(file.size) : '',
-    isConfigKey ? '' : `${t('auth_files.file_modified')}: ${formatModified(file)}`,
+    isConfigKey || isDisplayOnly ? '' : `${t('auth_files.file_modified')}: ${formatModified(file)}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -197,7 +199,13 @@ export function AuthFileCard(props: AuthFileCardProps) {
           )}
           {isRuntimeOnly && (
             <p className={styles.account}>
-              {t(isConfigKey ? 'common.api_key' : 'auth_files.type_virtual')}
+              {t(
+                isDisplayOnly
+                  ? 'auth_files.type_display_only'
+                  : isConfigKey
+                    ? 'common.api_key'
+                    : 'auth_files.type_virtual'
+              )}
             </p>
           )}
           {showFileName && identity.secondary && (
@@ -281,129 +289,143 @@ export function AuthFileCard(props: AuthFileCardProps) {
         />
       )}
 
-      <div className={styles.health}>
-        <div className={styles.healthHead}>
-          <span>{t('auth_files.card_requests')}</span>
-          <span className={styles.healthCounts}>
-            {successCount > 0 && (
-              <span className={styles.countOk}>
-                {t('stats.success')} {successCount.toLocaleString(i18n.language)}
+      {!isDisplayOnly && (
+        <>
+          <div className={styles.health}>
+            <div className={styles.healthHead}>
+              <span>{t('auth_files.card_requests')}</span>
+              <span className={styles.healthCounts}>
+                {successCount > 0 && (
+                  <span className={styles.countOk}>
+                    {t('stats.success')} {successCount.toLocaleString(i18n.language)}
+                  </span>
+                )}
+                {failureCount > 0 && (
+                  <span className={styles.countFail}>
+                    {t('stats.failure')} {failureCount.toLocaleString(i18n.language)}
+                  </span>
+                )}
+                {successCount + failureCount === 0 && <span>0</span>}
               </span>
-            )}
-            {failureCount > 0 && (
-              <span className={styles.countFail}>
-                {t('stats.failure')} {failureCount.toLocaleString(i18n.language)}
-              </span>
-            )}
-            {successCount + failureCount === 0 && <span>0</span>}
-          </span>
-        </div>
-        {hasTraffic && <ProviderStatusBar statusData={statusData} styles={styles} />}
-        {(priorityValue !== undefined || weightValue !== undefined) && (
-          <div className={styles.metaRow}>
-            {priorityValue !== undefined && (
-              <span className={styles.metaPriority} title={t('auth_files.priority_hint')}>
-                <span className={styles.metaMetricLabel}>{t('auth_files.priority_display')}</span>
-                <span>{priorityValue}</span>
-              </span>
-            )}
-            {weightValue !== undefined && (
-              <span className={styles.metaWeight} title={t('auth_files.weight_tooltip')}>
-                <span className={styles.metaMetricLabel}>{t('auth_files.weight_display')}</span>
-                <span>{weightValue}</span>
-              </span>
+            </div>
+            {hasTraffic && <ProviderStatusBar statusData={statusData} styles={styles} />}
+            {(priorityValue !== undefined || weightValue !== undefined) && (
+              <div className={styles.metaRow}>
+                {priorityValue !== undefined && (
+                  <span className={styles.metaPriority} title={t('auth_files.priority_hint')}>
+                    <span className={styles.metaMetricLabel}>
+                      {t('auth_files.priority_display')}
+                    </span>
+                    <span>{priorityValue}</span>
+                  </span>
+                )}
+                {weightValue !== undefined && (
+                  <span className={styles.metaWeight} title={t('auth_files.weight_tooltip')}>
+                    <span className={styles.metaMetricLabel}>{t('auth_files.weight_display')}</span>
+                    <span>{weightValue}</span>
+                  </span>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
 
-      <footer className={styles.actions}>
-        <div className={styles.actionsMain}>
-          {isConfigKey && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate('/ai-providers')}
-              title={t('nav_meta.ai_providers')}
-            >
-              <IconSettings size={14} />
-              {t('nav.ai_providers')}
-            </Button>
-          )}
-          {showModelsButton && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => onShowModels(file)}
-              title={t('auth_files.models_button')}
-              disabled={disableControls}
-            >
-              <IconModelCluster size={14} />
-              {t('auth_files.models_button')}
-            </Button>
-          )}
-          {!isRuntimeOnly && (
-            <div className={styles.utilityActions}>
-              {showManualRefreshButton && (
+          <footer className={styles.actions}>
+            <div className={styles.actionsMain}>
+              {isConfigKey && (
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => onManualRefresh(file)}
-                  className={styles.iconButton}
-                  title={t('auth_files.manual_refresh_button')}
-                  disabled={
-                    disableControls ||
-                    file.disabled ||
-                    statusUpdating[getAuthFileRefreshKey(file)] === true ||
-                    isManualRefreshing
-                  }
+                  onClick={() => navigate('/ai-providers')}
+                  title={t('nav_meta.ai_providers')}
                 >
-                  {isManualRefreshing ? <LoadingSpinner size={14} /> : <IconRefreshCw size={15} />}
+                  <IconSettings size={14} />
+                  {t('nav.ai_providers')}
                 </Button>
               )}
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onDownload(file.name)}
-                className={styles.iconButton}
-                title={t('auth_files.download_button')}
-                disabled={disableControls}
-              >
-                <IconDownload size={15} />
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onOpenPrefixProxyEditor(file)}
-                className={styles.iconButton}
-                title={t('auth_files.prefix_proxy_button')}
-                disabled={disableControls || isManualRefreshing}
-              >
-                <IconSettings size={15} />
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => onDelete(file.name)}
-                className={styles.iconButton}
-                title={t('auth_files.delete_button')}
-                disabled={disableControls || deleting === file.name || isManualRefreshing}
-              >
-                {deleting === file.name ? <LoadingSpinner size={14} /> : <IconTrash2 size={15} />}
-              </Button>
+              {showModelsButton && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onShowModels(file)}
+                  title={t('auth_files.models_button')}
+                  disabled={disableControls}
+                >
+                  <IconModelCluster size={14} />
+                  {t('auth_files.models_button')}
+                </Button>
+              )}
+              {!isRuntimeOnly && (
+                <div className={styles.utilityActions}>
+                  {showManualRefreshButton && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onManualRefresh(file)}
+                      className={styles.iconButton}
+                      title={t('auth_files.manual_refresh_button')}
+                      disabled={
+                        disableControls ||
+                        file.disabled ||
+                        statusUpdating[getAuthFileRefreshKey(file)] === true ||
+                        isManualRefreshing
+                      }
+                    >
+                      {isManualRefreshing ? (
+                        <LoadingSpinner size={14} />
+                      ) : (
+                        <IconRefreshCw size={15} />
+                      )}
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onDownload(file.name)}
+                    className={styles.iconButton}
+                    title={t('auth_files.download_button')}
+                    disabled={disableControls}
+                  >
+                    <IconDownload size={15} />
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onOpenPrefixProxyEditor(file)}
+                    className={styles.iconButton}
+                    title={t('auth_files.prefix_proxy_button')}
+                    disabled={disableControls || isManualRefreshing}
+                  >
+                    <IconSettings size={15} />
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => onDelete(file.name)}
+                    className={styles.iconButton}
+                    title={t('auth_files.delete_button')}
+                    disabled={disableControls || deleting === file.name || isManualRefreshing}
+                  >
+                    {deleting === file.name ? (
+                      <LoadingSpinner size={14} />
+                    ) : (
+                      <IconTrash2 size={15} />
+                    )}
+                  </Button>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        {!isRuntimeOnly && (
-          <SelectionCheckbox
-            checked={selected}
-            onChange={() => onToggleSelect(file.name)}
-            className={styles.selection}
-            ariaLabel={t('auth_files.card_select', { name: file.name })}
-            title={t('auth_files.card_select', { name: file.name })}
-          />
-        )}
-      </footer>
+            {!isRuntimeOnly && (
+              <SelectionCheckbox
+                checked={selected}
+                onChange={() => onToggleSelect(file.name)}
+                className={styles.selection}
+                ariaLabel={t('auth_files.card_select', { name: file.name })}
+                title={t('auth_files.card_select', { name: file.name })}
+              />
+            )}
+          </footer>
+        </>
+      )}
     </article>
   );
 }

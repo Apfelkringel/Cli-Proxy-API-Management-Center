@@ -359,6 +359,7 @@
     "filter_empty": "Leer",
     "filter_unknown": "Andere",
     "type_virtual": "Virtuelles Konto",
+    "type_display_only": "Nur Anzeige, läuft nicht über den Proxy",
     "models_button": "Modelle",
     "models_title": "Unterstützte Modelle",
     "models_loading": "Modellliste wird geladen...",

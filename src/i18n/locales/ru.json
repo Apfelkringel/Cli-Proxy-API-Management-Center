@@ -363,6 +363,7 @@
     "filter_empty": "Пусто",
     "filter_unknown": "Другое",
     "type_virtual": "Виртуальный файл авторизации",
+    "type_display_only": "Только просмотр, прокси не использует",
     "models_button": "Модели",
     "models_title": "Поддерживаемые модели",
     "models_loading": "Загрузка списка моделей...",

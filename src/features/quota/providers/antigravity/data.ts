@@ -34,6 +34,7 @@ import {
   AntigravityValidationError,
   getAntigravityValidationError,
 } from '@/services/api/antigravityValidation';
+import { limitSourcesApi } from '@/services/api/limitSources';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 import type { QuotaProviderData } from '../types';
 
@@ -125,6 +126,15 @@ const fetchAntigravityQuota = async (
   file: AuthFileItem,
   t: TFunction
 ): Promise<AntigravityQuotaData> => {
+  if (file.displayOnly) {
+    const payload = await limitSourcesApi.antigravity();
+    return {
+      groups: buildAntigravityQuotaGroups(payload),
+      subscription: null,
+      serverTimeOffsetMs: null,
+    };
+  }
+
   const rawAuthIndex = file['auth_index'] ?? file.authIndex;
   const authIndex = normalizeAuthIndex(rawAuthIndex);
   if (!authIndex) {

@@ -76,6 +76,8 @@ export interface AuthFileItem {
   /** Backend-selected quota plugin; authoritative when supplied by v8 credentials. */
   quotaPluginId?: string;
   runtimeOnly?: boolean | string;
+  /** Only its limits are shown; the proxy sends this account no requests. */
+  displayOnly?: boolean;
   disabled?: boolean;
   unavailable?: boolean;
   status?: string;

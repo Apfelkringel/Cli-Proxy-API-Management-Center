@@ -359,6 +359,7 @@
     "filter_empty": "Boş",
     "filter_unknown": "Diğer",
     "type_virtual": "Sanal Kimlik Dosyası",
+    "type_display_only": "Yalnızca gösterim, proxy kullanmaz",
     "models_button": "Modeller",
     "models_title": "Desteklenen Modeller",
     "models_loading": "Model Listesi Yükleniyor...",

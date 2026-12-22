@@ -1,8 +1,12 @@
 import type { TFunction } from 'i18next';
+import { resolveAntigravityGroupLabelKey } from '@/features/quota/providers/antigravity/labels';
 import type { LimitWindow } from './limitModel';
 
 export function windowName(window: LimitWindow, t: TFunction<'overview'>): string {
-  if (window.label) return window.label;
+  if (window.label) {
+    const key = resolveAntigravityGroupLabelKey(window.label);
+    return key ? t(`antigravity_quota.${key}`, { ns: 'translation' }) : window.label;
+  }
   // The last MiniMax window of a day ends after four hours.
   if (window.periodHours === 5 || window.id === 'five-hour') return t('window_five_hour');
   if (window.periodHours === 168) return t('window_week');

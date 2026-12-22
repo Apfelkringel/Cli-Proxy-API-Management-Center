@@ -57,6 +57,7 @@ import {
   countCodexCreditOverageKeys,
 } from './providers/codex/creditOverage';
 import { minimaxAccounts } from './providers/minimax/data';
+import { useDisplayOnlyAccounts } from './displayOnlyAccounts';
 import type { QuotaProviderType } from './providers/types';
 import { useDevinQuotaAutoLoad } from './providers/devin/useDevinQuotaAutoLoad';
 import { useQuotaActions } from './hooks/useQuotaActions';
@@ -82,7 +83,11 @@ export function QuotaPage() {
   const [authFiles, setFiles] = useState<AuthFileItem[]>([]);
   const config = useConfigStore((state) => state.config);
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
-  const files = useMemo(() => [...authFiles, ...minimaxAccounts(config)], [authFiles, config]);
+  const displayOnly = useDisplayOnlyAccounts();
+  const files = useMemo(
+    () => [...authFiles, ...minimaxAccounts(config), ...displayOnly],
+    [authFiles, config, displayOnly]
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<QuotaTabId>(() => readQuotaUiState()?.tab ?? 'all');
