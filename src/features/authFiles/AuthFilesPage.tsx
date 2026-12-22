@@ -66,6 +66,7 @@ import { useQuotaBatchLoader } from '@/features/quota/hooks/useQuotaBatchLoader'
 import { classifyQuotaFiles } from '@/features/quota/logic';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
 import { minimaxAccounts } from '@/features/quota/providers/minimax/data';
+import { useDisplayOnlyAccounts } from '@/features/quota/displayOnlyAccounts';
 import type { QuotaStore } from '@/features/quota/providers/types';
 import {
   useAuthStore,
@@ -190,9 +191,10 @@ export function AuthFilesPage() {
   const { usageByProvider, refreshRecentRequests } = useProviderRecentRequests({
     enabled: connectionStatus === 'connected',
   });
+  const displayOnly = useDisplayOnlyAccounts();
   const files = useMemo(
-    () => [...authFiles, ...minimaxAccounts(config, usageByProvider)],
-    [authFiles, config, usageByProvider]
+    () => [...authFiles, ...minimaxAccounts(config, usageByProvider), ...displayOnly],
+    [authFiles, config, usageByProvider, displayOnly]
   );
 
   const recoveryFile =

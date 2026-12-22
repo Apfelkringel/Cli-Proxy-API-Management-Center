@@ -310,6 +310,7 @@
     "filter_empty": "Trống",
     "filter_unknown": "Khác",
     "type_virtual": "File xác thực ảo",
+    "type_display_only": "Chỉ hiển thị, proxy không sử dụng",
     "models_button": "Model",
     "models_title": "Model được hỗ trợ",
     "models_loading": "Đang tải danh sách model...",

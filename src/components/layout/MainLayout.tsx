@@ -56,6 +56,7 @@ import {
 import { APIKEY_FUN_DISPLAY_NAME } from '@/features/providers/sponsor';
 import { hasApiKeyFunConfig } from '@/features/providers/sponsorBundle';
 import { minimaxAccounts } from '@/features/quota/providers/minimax/data';
+import { useDisplayOnlyAccounts } from '@/features/quota/displayOnlyAccounts';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
@@ -331,6 +332,7 @@ export function MainLayout() {
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
   const clearCache = useConfigStore((state) => state.clearCache);
   const config = useConfigStore((state) => state.config);
+  const displayOnly = useDisplayOnlyAccounts();
 
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
@@ -612,7 +614,9 @@ export function MainLayout() {
     : [];
 
   const accountCount =
-    authFilesCount === null ? undefined : authFilesCount + minimaxAccounts(config).length;
+    authFilesCount === null
+      ? undefined
+      : authFilesCount + minimaxAccounts(config).length + displayOnly.length;
 
   const navGroups: SidebarNavGroup[] = [
     {

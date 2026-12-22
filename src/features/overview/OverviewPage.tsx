@@ -17,6 +17,7 @@ import { useQuotaBatchLoader } from '@/features/quota/hooks/useQuotaBatchLoader'
 import { classifyQuotaFiles, type QuotaFileEntry } from '@/features/quota/logic';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
 import { minimaxAccounts } from '@/features/quota/providers/minimax/data';
+import { useDisplayOnlyAccounts } from '@/features/quota/displayOnlyAccounts';
 import type { QuotaStore } from '@/features/quota/providers/types';
 import { busiestAuthIndex, rangeStart } from '@/features/usage/usageModel';
 import { useUsageHistory } from '@/features/usage/useUsageHistory';
@@ -74,9 +75,10 @@ export function OverviewPage() {
     reload: reloadHistory,
   } = useUsageHistory(rangeStart('today', now) - HISTORY_DAYS * DAY_MS);
 
+  const displayOnly = useDisplayOnlyAccounts();
   const entries = useMemo(
-    () => classifyQuotaFiles([...(authFiles ?? []), ...minimaxAccounts(config)]),
-    [authFiles, config]
+    () => classifyQuotaFiles([...(authFiles ?? []), ...minimaxAccounts(config), ...displayOnly]),
+    [authFiles, config, displayOnly]
   );
   const loader = useQuotaBatchLoader();
   const { batchLoading, isBusy, loadQuota } = loader;
@@ -118,13 +120,16 @@ export function OverviewPage() {
     return {
       name: providerLabel(entry.type, entry.type),
       authIndex: authIndexOf(entry),
+      displayOnly: entry.file.displayOnly === true,
       failed: quotaOf(entry)?.status === 'error',
       statuses,
       verdict: overallVerdict(statuses),
     };
   });
   /** An account whose numbers failed to load must not hide behind the others. */
-  const missing = accounts.find((account) => account.failed && account.statuses.length === 0);
+  const missing = accounts.find(
+    (account) => account.failed && account.statuses.length === 0 && !account.displayOnly
+  );
 
   const isPending = (entry: QuotaFileEntry) => {
     const status = quotaOf(entry)?.status ?? 'idle';
@@ -137,13 +142,17 @@ export function OverviewPage() {
   // The headline speaks for the account that does the work; a side account
   // that runs dry only gets a note.
   const busiest = useMemo(() => busiestAuthIndex(history?.rows ?? []), [history]);
+  const isBusiest = (authIndex: string | null) => busiest !== null && authIndex === busiest;
   const sortedEntries = [...entries].sort(
-    (a, b) => Number(authIndexOf(b) === busiest) - Number(authIndexOf(a) === busiest)
+    (a, b) =>
+      Number(isBusiest(authIndexOf(b))) - Number(isBusiest(authIndexOf(a))) ||
+      Number(a.file.displayOnly === true) - Number(b.file.displayOnly === true)
   );
   const known = accounts.filter((account) => account.statuses.length > 0);
   // While its numbers are missing, another account must not take its place.
   const main =
-    accounts.find((account) => account.authIndex === busiest) ?? (waiting ? undefined : known[0]);
+    accounts.find((account) => isBusiest(account.authIndex)) ??
+    (waiting ? undefined : known.find((account) => !account.displayOnly));
   const verdict: Verdict = main?.verdict ?? { kind: 'none' };
   const notes = known
     .filter((account) => account !== main)

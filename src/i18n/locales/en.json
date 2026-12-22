@@ -359,6 +359,7 @@
     "filter_empty": "Empty",
     "filter_unknown": "Other",
     "type_virtual": "Virtual auth file",
+    "type_display_only": "Display only, not used by the proxy",
     "models_button": "Models",
     "models_title": "Supported models",
     "models_loading": "Loading model list...",
