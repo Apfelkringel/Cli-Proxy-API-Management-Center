@@ -74,5 +74,17 @@
   "advice_beforeExpiry": "{{account}}: your free reset expires {{time}}, before the limit is used up. Redeem it shortly before.",
   "advice_expires": "It expires {{time}}.",
   "advice_link": "Go to limits",
-  "used_by": "Used by: {{models}}"
+  "used_by": "Used by: {{models}}",
+  "switch_lasts": "Give about {{percent}}% of the Opus work to Sonnet, and {{account}} lasts until the reset. Estimated from API prices.",
+  "switch_longer": "With Sonnet instead of Opus, {{account}} lasts until about {{time}}. Estimated from API prices.",
+  "alerts_off": "Notify me",
+  "alerts_on": "Notify me: on",
+  "alerts_enabled": "While the overview is open, your browser tells you when a limit gets low or is back, and before a free reset expires.",
+  "alerts_disabled": "You will get no more notifications.",
+  "alerts_blocked": "Your browser blocks notifications. Allow them in the settings of this site.",
+  "alert_back": "{{account}} is available again",
+  "alert_low": "{{account}} is almost used up",
+  "alert_empty": "{{account}} is used up",
+  "alert_empty_until": "{{account}} is used up, back {{time}}",
+  "alert_expiring": "{{account}}: your free reset expires {{time}}"
 }

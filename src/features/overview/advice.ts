@@ -1,8 +1,11 @@
-/** When to spend a free reset so that it brings the most. React-free. */
+/** What helps when a limit will not last. React-free. */
 
 import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
 import type { CodexRateLimitResetCredit } from '@/types/quota';
-import { DAY_MS } from '@/utils/time/durations';
+import { valueOf } from '@/features/usage/prices';
+import { familyOf } from '@/features/usage/usageModel';
+import type { UsageRow } from '@/services/api/usageHistory';
+import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
 import type { LimitStatus } from './limitModel';
 
 export interface ResetOffer {
@@ -76,4 +79,47 @@ export function resetAdvice(
   }
   if (forecast.kind === 'unknown' || expiresAtMs === null || onlyWhenEmpty) return null;
   return isWorthIt(expiresAtMs) ? { kind: 'beforeExpiry', atMs: expiresAtMs, expiresAtMs } : null;
+}
+
+export type ModelSwitch =
+  /** Moving this percentage of the work makes the limit last. */
+  | { kind: 'lasts'; percent: number }
+  /** Even moving all of it only stretches the limit. */
+  | { kind: 'longer'; atMs: number };
+
+const CHEAPER_MODEL = 'claude-sonnet-5-6';
+
+/**
+ * How far the limit would go with Sonnet instead of Opus. Providers do not say
+ * how they weigh models, so API prices stand in for it.
+ */
+export function modelSwitch(
+  { window, forecast }: LimitStatus,
+  rows: UsageRow[],
+  now: number
+): ModelSwitch | null {
+  const { resetAtMs, periodHours } = window;
+  if (forecast.kind !== 'runsOut' || resetAtMs === null || !periodHours || periodHours <= 24) {
+    return null;
+  }
+  const startMs = resetAtMs - periodHours * HOUR_MS;
+  let cost = 0;
+  let saved = 0;
+  for (const row of rows) {
+    if (row.hourMs < startMs) continue;
+    const value = valueOf(row);
+    // An unknown price would count as free and turn the switch into a loss.
+    if (!value) continue;
+    cost += value.cost;
+    if (familyOf(row.model) === 'opus') {
+      saved += value.cost - (valueOf({ ...row, model: CHEAPER_MODEL })?.cost ?? value.cost);
+    }
+  }
+  if (saved <= 0) return null;
+
+  // At a fraction of the pace, what is left lasts that much longer.
+  const atMs = now + (forecast.atMs - now) / (1 - saved / cost);
+  if (atMs < resetAtMs) return { kind: 'longer', atMs };
+  const neededCut = 1 - (forecast.atMs - now) / (resetAtMs - now);
+  return { kind: 'lasts', percent: Math.ceil((neededCut / (saved / cost)) * 100) };
 }

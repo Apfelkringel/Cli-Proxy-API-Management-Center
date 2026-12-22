@@ -74,5 +74,17 @@
   "advice_beforeExpiry": "{{account}}: Deine freie Zurücksetzung verfällt {{time}}, bevor das Limit leer ist. Löse sie kurz vorher ein.",
   "advice_expires": "Sie verfällt {{time}}.",
   "advice_link": "Zu den Limits",
-  "used_by": "Verbraucht von: {{models}}"
+  "used_by": "Verbraucht von: {{models}}",
+  "switch_lasts": "Gib etwa {{percent}} % der Opus-Arbeit an Sonnet, dann reicht {{account}} bis zur Zurücksetzung. Geschätzt nach API-Preisen.",
+  "switch_longer": "Mit Sonnet statt Opus reicht {{account}} etwa bis {{time}}. Geschätzt nach API-Preisen.",
+  "alerts_off": "Bescheid geben",
+  "alerts_on": "Bescheid geben: an",
+  "alerts_enabled": "Solange die Übersicht offen ist, meldet sich dein Browser: wenn ein Limit knapp wird oder wieder frei ist und bevor eine freie Zurücksetzung verfällt.",
+  "alerts_disabled": "Du bekommst keine Mitteilungen mehr.",
+  "alerts_blocked": "Dein Browser blockiert Mitteilungen. Erlaube sie in den Einstellungen dieser Seite.",
+  "alert_back": "{{account}} ist wieder frei",
+  "alert_low": "{{account}} ist fast aufgebraucht",
+  "alert_empty": "{{account}} ist aufgebraucht",
+  "alert_empty_until": "{{account}} ist aufgebraucht, neu {{time}}",
+  "alert_expiring": "{{account}}: Deine freie Zurücksetzung verfällt {{time}}"
 }

@@ -53,5 +53,7 @@
   "loading": "Loading usage …",
   "failed": "Usage could not be loaded: {{message}}",
   "empty": "Nothing ran in this period yet.",
-  "since": "Recorded since {{date}}."
+  "since": "Recorded since {{date}}.",
+  "driver_up": "Biggest increase: {{model}} (+{{value}}).",
+  "driver_down": "Biggest decrease: {{model}} (−{{value}})."
 }

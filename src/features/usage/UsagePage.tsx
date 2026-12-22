@@ -16,6 +16,7 @@ import {
   USAGE_METRICS,
   USAGE_RANGES,
   cacheHitRate,
+  changeDrivers,
   compareRange,
   familyOf,
   modelName,
@@ -95,9 +96,11 @@ export function UsagePage() {
   const view = useMemo(() => {
     if (!history) return null;
     const rows = rowsOfRange(history.rows, range, now);
+    const sinceMs = range === 'year' ? null : history.sinceMs;
     return {
       totals: sumRows(rows),
-      comparison: compareRange(history.rows, range, now, range === 'year' ? null : history.sinceMs),
+      comparison: compareRange(history.rows, range, now, sinceMs),
+      drivers: changeDrivers(history.rows, range, now, sinceMs),
       buckets: usageBuckets(rows, range, now),
       models: rankBy(rows, (row) => row.model, metric),
       programs: rankBy(rows, (row) => programName(row.client) ?? '', metric),
@@ -194,6 +197,21 @@ export function UsagePage() {
         <>
           <section>
             <UsageTiles totals={view.totals} comparison={view.comparison} range={range} />
+            {(view.drivers?.up || view.drivers?.down) && (
+              <p className={styles.drivers}>
+                {(['up', 'down'] as const)
+                  .flatMap((direction) => {
+                    const driver = view.drivers?.[direction];
+                    return driver
+                      ? t(`driver_${direction}`, {
+                          model: driver.model,
+                          value: formatDollars(driver.value, language),
+                        })
+                      : [];
+                  })
+                  .join(' ')}
+              </p>
+            )}
             <p className={styles.hint}>
               {view.comparison && `${t(`compared_${range}`)}. `}
               {t('cost_hint')}

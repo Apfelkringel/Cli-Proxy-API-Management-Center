@@ -53,5 +53,7 @@
   "loading": "Verbrauch wird geladen …",
   "failed": "Der Verbrauch konnte nicht geladen werden: {{message}}",
   "empty": "In diesem Zeitraum lief noch nichts.",
-  "since": "Aufgezeichnet seit {{date}}."
+  "since": "Aufgezeichnet seit {{date}}.",
+  "driver_up": "Größter Zuwachs: {{model}} (+{{value}}).",
+  "driver_down": "Größter Rückgang: {{model}} (−{{value}})."
 }

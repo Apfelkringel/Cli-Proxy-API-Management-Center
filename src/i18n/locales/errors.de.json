@@ -25,5 +25,6 @@
   "cause_rejected": "Der Anbieter hat die Anfrage abgelehnt",
   "help_rejected": "Die Meldung unten nennt den Grund.",
   "cause_other": "Unbekannter Fehler",
-  "help_other": "Im Protokoll steht die ganze Anfrage."
+  "help_other": "Im Protokoll steht die ganze Anfrage.",
+  "sample": "Ausgewertet sind die neuesten {{total}} Protokolle."
 }

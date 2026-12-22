@@ -25,5 +25,6 @@
   "cause_rejected": "The provider rejected the request",
   "help_rejected": "The message below gives the reason.",
   "cause_other": "Unknown error",
-  "help_other": "The log holds the whole request."
+  "help_other": "The log holds the whole request.",
+  "sample": "Based on the newest {{total}} logs."
 }

@@ -2,11 +2,13 @@ import { describe, expect, test } from 'bun:test';
 import {
   claudeResetOffers,
   codexResetOffers,
+  modelSwitch,
   resetAdvice,
   type ResetOffer,
 } from '@/features/overview/advice';
 import { limitStatuses, type LimitWindow } from '@/features/overview/limitModel';
 import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
+import { normalizeUsageHistory } from '@/services/api/usageHistory';
 import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
 
 const NOW = Date.UTC(2026, 11, 22, 12);
@@ -115,5 +117,41 @@ describe('reset offers', () => {
         { ...credit, status: 'redeemed' },
       ]).map(({ count }) => count)
     ).toEqual([1, 0]);
+  });
+});
+
+describe('model switch', () => {
+  const usage = (model: string, atMs = NOW - DAY_MS) =>
+    normalizeUsageHistory({ rows: [{ h: atMs / 1000, m: model, n: 1, i: 1e6, o: 1e6 }] }).rows;
+  const weekly = (remaining: number, resetInDays: number) => {
+    const all = statuses(remaining, resetInDays);
+    return all[all.length - 1];
+  };
+
+  test('says how much work has to move so that the limit lasts', () => {
+    // 60 % used in 3.5 of 7 days: a cut by a third is needed, Sonnet halves the cost.
+    expect(modelSwitch(weekly(40, 3.5), usage('claude-opus-5-6'), NOW)).toEqual({
+      kind: 'lasts',
+      percent: 67,
+    });
+  });
+
+  test('says how far it stretches when even all of it is not enough', () => {
+    // 80 % used in 3.5 days leaves 0.875 days, twice that with Sonnet.
+    const advice = modelSwitch(weekly(20, 3.5), usage('claude-opus-5-6'), NOW);
+    expect(advice?.kind).toBe('longer');
+    expect(advice?.kind === 'longer' && (advice.atMs - NOW) / DAY_MS).toBeCloseTo(1.75);
+  });
+
+  test('leaves out models without a known price', () => {
+    const rows = [...usage('claude-opus-5-6'), ...usage('claude-opus-4-1-20250805')];
+    expect(modelSwitch(weekly(40, 3.5), rows, NOW)).toEqual({ kind: 'lasts', percent: 67 });
+  });
+
+  test('stays silent without Opus, without need and for older usage', () => {
+    expect(modelSwitch(weekly(40, 3.5), usage('claude-sonnet-5-6'), NOW)).toBeNull();
+    expect(modelSwitch(weekly(70, 3.5), usage('claude-opus-5-6'), NOW)).toBeNull();
+    const older = usage('claude-opus-5-6', NOW - 5 * DAY_MS);
+    expect(modelSwitch(weekly(40, 3.5), older, NOW)).toBeNull();
   });
 });

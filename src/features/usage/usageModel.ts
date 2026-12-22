@@ -133,24 +133,29 @@ export interface Comparison {
 }
 
 /**
- * This range against the one before it, both up to the last full hour, so a
+ * This range and the one before it, both up to the last full hour, so a
  * day that has just begun is not held against a whole one. Null when the
  * recording does not cover the earlier range.
  */
+function comparedRows(rows: UsageRow[], range: UsageRange, now: number, sinceMs: number | null) {
+  const from = rangeStart(range, now);
+  const to = Math.floor(now / HOUR_MS) * HOUR_MS;
+  const previousFrom = rangeStart(range, now, 1);
+  if (sinceMs === null || sinceMs > previousFrom || to <= from) return null;
+  return {
+    current: between(rows, from, to),
+    previous: between(rows, previousFrom, onePeriodEarlier(range, to)),
+  };
+}
+
 export function compareRange(
   rows: UsageRow[],
   range: UsageRange,
   now: number,
   sinceMs: number | null
 ): Comparison | null {
-  const from = rangeStart(range, now);
-  const to = Math.floor(now / HOUR_MS) * HOUR_MS;
-  const previousFrom = rangeStart(range, now, 1);
-  if (sinceMs === null || sinceMs > previousFrom || to <= from) return null;
-  return {
-    current: sumRows(between(rows, from, to)),
-    previous: sumRows(between(rows, previousFrom, onePeriodEarlier(range, to))),
-  };
+  const compared = comparedRows(rows, range, now, sinceMs);
+  return compared && { current: sumRows(compared.current), previous: sumRows(compared.previous) };
 }
 
 /** Relative change in percent; null when there is nothing to compare with. */
@@ -246,6 +251,40 @@ export function modelName(model: string): string {
   const [, family, major, minor] = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(model) ?? [];
   if (!family) return model;
   return `${family[0].toUpperCase()}${family.slice(1)} ${minor ? `${major}.${minor}` : major}`;
+}
+
+export interface ChangeDrivers {
+  /** The model whose value grew or shrank most; the change in dollars. */
+  up: { model: string; value: number } | null;
+  down: { model: string; value: number } | null;
+}
+
+/** Smaller changes than this share of the earlier value explain nothing. */
+const MIN_DRIVER_SHARE = 0.05;
+
+/** Which models made this range differ from the one before it. */
+export function changeDrivers(
+  rows: UsageRow[],
+  range: UsageRange,
+  now: number,
+  sinceMs: number | null
+): ChangeDrivers | null {
+  const compared = comparedRows(rows, range, now, sinceMs);
+  if (!compared) return null;
+
+  const changes = new Map<string, number>();
+  const add = (part: UsageRow[], sign: 1 | -1) =>
+    rankBy(part, (row) => modelName(row.model), 'cost').forEach(({ name, totals }) =>
+      changes.set(name, (changes.get(name) ?? 0) + sign * totals.cost)
+    );
+  add(compared.current, 1);
+  add(compared.previous, -1);
+
+  const relevant = sumRows(compared.previous).cost * MIN_DRIVER_SHARE;
+  const sorted = [...changes].sort((a, b) => b[1] - a[1]);
+  const driver = (change: [string, number] | undefined, sign: 1 | -1) =>
+    change && change[1] * sign > relevant ? { model: change[0], value: change[1] * sign } : null;
+  return { up: driver(sorted[0], 1), down: driver(sorted[sorted.length - 1], -1) };
 }
 
 export interface ModelShare {

@@ -33,7 +33,14 @@ import { providerLabel } from '@/utils/providerLabel';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { DAY_MS, MINUTE_MS } from '@/utils/time/durations';
 import { AccountCard } from './AccountCard';
-import { claudeResetOffers, codexResetOffers, resetAdvice, type ResetOffer } from './advice';
+import {
+  claudeResetOffers,
+  codexResetOffers,
+  modelSwitch,
+  resetAdvice,
+  type ResetOffer,
+} from './advice';
+import type { LimitAlert } from './alerts';
 import {
   decisiveStatuses,
   elapsedShare,
@@ -43,6 +50,7 @@ import {
   paceBudget,
   scarcestStatus,
   type LimitStatus,
+  type LimitWindow,
   type Verdict,
 } from './limitModel';
 import { TodaySection } from './TodaySection';
@@ -50,6 +58,7 @@ import { formatDuration, formatMoment } from './time';
 import { useAccounts } from './useAccounts';
 import { useClaudeResetGrants } from './useClaudeResetGrants';
 import { useInFlight } from './useInFlight';
+import { useAlertSwitch, useLimitAlerts } from './useLimitAlerts';
 import { windowName } from './windowName';
 import styles from './OverviewPage.module.scss';
 
@@ -89,7 +98,8 @@ export function OverviewPage() {
   );
   const loader = useQuotaBatchLoader();
   const { batchLoading, isBusy, loadQuota } = loader;
-  useQuotaAutoLoad(entries, loader, connected);
+  const alertSwitch = useAlertSwitch();
+  useQuotaAutoLoad(entries, loader, connected, alertSwitch.enabled);
 
   const reload = useCallback(async () => {
     if (!isBusy()) markRequested(entries, Date.now());
@@ -140,14 +150,17 @@ export function OverviewPage() {
     const statuses = decisiveStatuses(
       limitStatuses(knownWindows(entry.type, quotaOf(entry), readingsOf(entry), now), now)
     );
+    const offers = resetOffersOf(entry);
     return {
+      key: `${entry.type}:${getQuotaCacheKey(entry.file)}`,
       name: providerLabel(entry.type, entry.type),
       authIndex: authIndexOf(entry),
       displayOnly: entry.file.displayOnly === true,
       failed: quotaOf(entry)?.status === 'error',
       statuses,
       verdict: overallVerdict(statuses),
-      advice: resetAdvice(statuses, resetOffersOf(entry), now),
+      offers,
+      advice: resetAdvice(statuses, offers, now),
     };
   });
   /** An account whose numbers failed to load must not hide behind the others. */
@@ -178,12 +191,13 @@ export function OverviewPage() {
     accounts.find((account) => isBusiest(account.authIndex)) ??
     (waiting ? undefined : known.find((account) => !account.displayOnly));
   const verdict: Verdict = main?.verdict ?? { kind: 'none' };
+  // Accounts without a shared limit have separate pools; the others may still have room.
+  const nameWithPool = (name: string, window: LimitWindow | null) =>
+    window?.label ? `${name} (${windowName(window, t)})` : name;
   const notes = known
     .filter((account) => account !== main)
     .flatMap(({ name, statuses, verdict: side }) => {
-      // Accounts without a shared limit have separate pools; the others may still have room.
-      const poolName = ({ window }: LimitStatus) =>
-        window.label ? `${name} (${windowName(window, t)})` : name;
+      const poolName = ({ window }: LimitStatus) => nameWithPool(name, window);
       if (side.kind === 'empty') {
         const { resetAtMs } = side.status.window;
         return resetAtMs === null
@@ -213,6 +227,41 @@ export function OverviewPage() {
       ? text
       : `${text} ${t('advice_expires', { time: moment(advice.expiresAtMs) })}`;
   });
+
+  const cheaper =
+    main?.verdict.kind === 'runsOut'
+      ? modelSwitch(
+          main.verdict.status,
+          (history?.rows ?? NO_USAGE).filter((row) => row.authIndex === main.authIndex),
+          now
+        )
+      : null;
+  const switchTip =
+    main &&
+    cheaper &&
+    (cheaper.kind === 'lasts'
+      ? t('switch_lasts', { account: main.name, percent: cheaper.percent })
+      : t('switch_longer', {
+          account: main.name,
+          time: formatMoment(cheaper.atMs, now, language, t),
+        }));
+
+  const alertText = ({ kind, accountKey, window, atMs }: LimitAlert) => {
+    const name = accounts.find(({ key }) => key === accountKey)?.name ?? '';
+    const account = nameWithPool(name, window);
+    const time = atMs === null ? null : formatMoment(atMs, now, language, t);
+    return kind === 'empty' && time
+      ? t('alert_empty_until', { account, time })
+      : t(`alert_${kind}`, { account, time });
+  };
+  useLimitAlerts(accounts, now, alertSwitch.enabled, alertText);
+  const toggleAlerts = async () => {
+    const state = await alertSwitch.toggle();
+    showNotification(
+      t({ on: 'alerts_enabled', off: 'alerts_disabled', blocked: 'alerts_blocked' }[state]),
+      state === 'blocked' ? 'warning' : 'success'
+    );
+  };
 
   const headline = (() => {
     if (verdict.kind === 'none' && waiting) return { title: t('verdict_loading'), sub: null };
@@ -298,8 +347,9 @@ export function OverviewPage() {
             ))}
           </ul>
         )}
-        {tips.length > 0 && (
+        {(tips.length > 0 || switchTip) && (
           <ul className={styles.tips}>
+            {switchTip && <li>{switchTip}</li>}
             {[...new Set(tips)].map((tip) => (
               <li key={tip}>
                 {tip} <Link to="/quota">{t('advice_link')}</Link>
@@ -340,6 +390,11 @@ export function OverviewPage() {
           >
             {batchLoading ? t('refreshing') : t('refresh')}
           </button>
+          {alertSwitch.supported && (
+            <button type="button" className={styles.textButton} onClick={() => void toggleAlerts()}>
+              {t(alertSwitch.enabled ? 'alerts_on' : 'alerts_off')}
+            </button>
+          )}
           <Link to="/oauth" className={styles.textButton}>
             {t('add_account')}
           </Link>
