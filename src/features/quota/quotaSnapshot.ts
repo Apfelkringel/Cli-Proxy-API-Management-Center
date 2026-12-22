@@ -4,7 +4,8 @@
  *
  * The stored copy always mirrors the successful states in the quota store, so
  * whatever clears or fails there (sign-out, a replaced account, a failed
- * reload) disappears here too. It is read once, right after the page loaded.
+ * reload) disappears here too. It is read once, at the first sign-in after the
+ * page loaded, so every route changes the copy and not only the limit pages.
  */
 
 import { useAuthStore, useQuotaStore } from '@/stores';
@@ -15,6 +16,10 @@ import type { QuotaFileEntry } from './logic';
 import { QUOTA_ADAPTERS, getQuotaMap, getQuotaSetter, type QuotaCardState } from './providers';
 
 const STORAGE_KEY = 'cli-proxy-limits';
+/** Limits younger than this are not asked for again. */
+export const QUOTA_REFRESH_MS = 5 * 60_000;
+/** Devin loads once per page and would never replace a restored number. */
+const KEPT_TYPES = QUOTA_TAB_ORDER.filter((type) => type !== 'devin');
 
 const snapshotKey = (type: string, cacheKey: string) => `${type}:${cacheKey}`;
 
@@ -38,13 +43,12 @@ const writeItems = (server: string, items: Record<string, unknown>) => {
 };
 
 export function createQuotaSnapshots() {
-  let started = false;
   /** When a state object arrived; a state that stays in place keeps its age. */
   const arrivedAt = new WeakMap<object, number>();
 
   const mirror = () => {
     const items: Record<string, { at: number; state: QuotaCardState }> = {};
-    for (const type of QUOTA_TAB_ORDER) {
+    for (const type of KEPT_TYPES) {
       for (const [cacheKey, state] of Object.entries(getQuotaMap(QUOTA_ADAPTERS[type]))) {
         if (state.status !== 'success') continue;
         const at = arrivedAt.get(state) ?? Date.now();
@@ -55,26 +59,44 @@ export function createQuotaSnapshots() {
     writeItems(useAuthStore.getState().apiBase, items);
   };
 
-  return {
-    /** Restores numbers younger than `maxAgeMs` and keeps the copy current from then on. */
-    start(entries: QuotaFileEntry[], maxAgeMs: number) {
-      if (started) return;
-      started = true;
-      const now = Date.now();
-      const items = readItems(useAuthStore.getState().apiBase);
-      for (const { type, file } of entries) {
-        const cacheKey = getQuotaCacheKey(file);
-        const item = items[snapshotKey(type, cacheKey)];
-        if (!isRecord(item) || !isRecord(item.state) || item.state.status !== 'success') continue;
-        const at = item.at;
-        if (typeof at !== 'number' || at > now || now - at >= maxAgeMs) continue;
-        if (getQuotaMap(QUOTA_ADAPTERS[type])[cacheKey]) continue;
-        const state = item.state as unknown as QuotaCardState;
+  const restore = () => {
+    const now = Date.now();
+    const items = Object.entries(readItems(useAuthStore.getState().apiBase));
+    for (const type of KEPT_TYPES) {
+      const prefix = snapshotKey(type, '');
+      const restored: Record<string, QuotaCardState> = {};
+      for (const [key, item] of items) {
+        if (!key.startsWith(prefix) || !isRecord(item)) continue;
+        const { at, state } = item;
+        if (!isRecord(state) || state.status !== 'success') continue;
+        if (typeof at !== 'number' || at > now || now - at >= QUOTA_REFRESH_MS) continue;
         arrivedAt.set(state, at);
-        getQuotaSetter(QUOTA_ADAPTERS[type])((prev) => ({ ...prev, [cacheKey]: state }));
+        restored[key.slice(prefix.length)] = state as unknown as QuotaCardState;
       }
-      mirror();
-      useQuotaStore.subscribe(mirror);
+      if (Object.keys(restored).length > 0) {
+        getQuotaSetter(QUOTA_ADAPTERS[type])((prev) => ({ ...prev, ...restored }));
+      }
+    }
+  };
+
+  return {
+    /** Call before the first sign-in, which empties the store. Returns the cleanup. */
+    start() {
+      let stopMirror: (() => void) | null = null;
+      const stopAuth = useAuthStore.subscribe((auth, previous) => {
+        if (stopMirror) return;
+        const failed =
+          previous.connectionStatus === 'connecting' && auth.connectionStatus !== 'connecting';
+        if (auth.isAuthenticated) restore();
+        // A rejected sign-in ends the old session, so its numbers go as well.
+        else if (!failed) return;
+        mirror();
+        stopMirror = useQuotaStore.subscribe(mirror);
+      });
+      return () => {
+        stopAuth();
+        stopMirror?.();
+      };
     },
 
     /** Arrival of the numbers shown for this account, or null without any. */
@@ -84,3 +106,5 @@ export function createQuotaSnapshots() {
     },
   };
 }
+
+export const quotaSnapshots = createQuotaSnapshots();

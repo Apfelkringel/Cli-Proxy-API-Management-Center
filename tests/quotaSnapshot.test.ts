@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import type { QuotaFileEntry } from '@/features/quota/logic';
-import { createQuotaSnapshots } from '@/features/quota/quotaSnapshot';
-import { useQuotaStore } from '@/stores';
+import { QUOTA_REFRESH_MS, createQuotaSnapshots } from '@/features/quota/quotaSnapshot';
+import { useAuthStore, useQuotaStore } from '@/stores';
 
 const KEY = 'cli-proxy-limits';
-const MAX_AGE = 5 * 60_000;
 const entry = { type: 'codex', file: { name: 'a.json' } } as unknown as QuotaFileEntry;
 const success = (planType: string) => ({ status: 'success' as const, windows: [], planType });
 const shown = () => useQuotaStore.getState().codexQuota['a.json'];
@@ -12,6 +11,33 @@ const put = (state: object) => useQuotaStore.getState().setCodexQuota({ 'a.json'
 
 const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 let stored: Map<string, string>;
+let closePage = () => {};
+const authBefore = useAuthStore.getState();
+
+const signIn = (accepted = true) => {
+  useAuthStore.setState({ connectionStatus: 'connecting' });
+  useQuotaStore.getState().clearQuotaCache();
+  useAuthStore.setState({
+    isAuthenticated: accepted,
+    connectionStatus: accepted ? 'connected' : 'error',
+  });
+};
+
+/** A new page starts signed out with an empty store but finds the tab's storage. */
+const openPage = () => {
+  closePage();
+  useQuotaStore.getState().clearQuotaCache();
+  useAuthStore.setState({ isAuthenticated: false, connectionStatus: 'disconnected' });
+  const page = createQuotaSnapshots();
+  closePage = page.start();
+  return page;
+};
+
+const reloadPage = () => {
+  const page = openPage();
+  signIn();
+  return page;
+};
 
 beforeEach(() => {
   stored = new Map();
@@ -26,20 +52,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  closePage();
+  closePage = () => {};
+  useAuthStore.setState(authBefore, true);
   useQuotaStore.getState().clearQuotaCache();
   if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
   else Reflect.deleteProperty(globalThis, 'sessionStorage');
 });
-
-/** A new page starts with an empty store but finds the tab's storage. */
-const reloadPage = () => {
-  const kept = stored.get(KEY);
-  useQuotaStore.getState().clearQuotaCache();
-  if (kept !== undefined) stored.set(KEY, kept);
-  const page = createQuotaSnapshots();
-  page.start([entry], MAX_AGE);
-  return page;
-};
 
 const edit = (change: (item: { at: unknown }) => void) => {
   const parsed = JSON.parse(stored.get(KEY) as string);
@@ -48,7 +67,7 @@ const edit = (change: (item: { at: unknown }) => void) => {
 };
 
 test('fresh numbers come back after a reload with their age', () => {
-  createQuotaSnapshots().start([entry], MAX_AGE);
+  reloadPage();
   put(success('plus'));
   const at = Date.now() - 60_000;
   edit((item) => (item.at = at));
@@ -58,7 +77,7 @@ test('fresh numbers come back after a reload with their age', () => {
 });
 
 test('updates elsewhere do not make old numbers look new', () => {
-  createQuotaSnapshots().start([entry], MAX_AGE);
+  reloadPage();
   put(success('plus'));
   const at = Date.now() - 60_000;
   edit((item) => (item.at = at));
@@ -69,7 +88,7 @@ test('updates elsewhere do not make old numbers look new', () => {
 });
 
 test('a failed reload, a replaced account and a sign-out drop the copy', () => {
-  createQuotaSnapshots().start([entry], MAX_AGE);
+  reloadPage();
   const { clearQuotaCache } = useQuotaStore.getState();
   for (const drop of [
     () => put({ status: 'error', windows: [] }),
@@ -84,8 +103,8 @@ test('a failed reload, a replaced account and a sign-out drop the copy', () => {
 });
 
 test('old, future and malformed copies are ignored', () => {
-  for (const at of [Date.now() - MAX_AGE, Date.now() + 60_000, 'x', null]) {
-    createQuotaSnapshots().start([entry], MAX_AGE);
+  for (const at of [Date.now() - QUOTA_REFRESH_MS, Date.now() + 60_000, 'x', null]) {
+    reloadPage();
     put(success('plus'));
     edit((item) => (item.at = at));
     reloadPage();
@@ -93,4 +112,13 @@ test('old, future and malformed copies are ignored', () => {
   }
   stored.set(KEY, '{broken');
   expect(reloadPage).not.toThrow();
+});
+
+test('a rejected sign-in drops the copy', () => {
+  reloadPage();
+  put(success('plus'));
+  openPage();
+  signIn(false);
+  signIn();
+  expect(shown()).toBeUndefined();
 });
