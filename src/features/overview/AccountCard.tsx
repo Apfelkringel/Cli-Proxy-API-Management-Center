@@ -98,7 +98,9 @@ export function AccountCard({ entry, quota, now, pending, accountName }: Account
 
   const emptyText =
     quota?.status === 'error'
-      ? t('account_error', { message: quota.error ?? '' })
+      ? quota.errorStatus === 429
+        ? t('account_rate_limited', { account: name })
+        : t('account_error', { message: quota.error ?? '' })
       : quota?.status === 'success'
         ? t('account_no_limits')
         : pending

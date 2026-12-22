@@ -29,6 +29,7 @@ import { MINUTE_MS } from '@/utils/time/durations';
 import { AccountCard } from './AccountCard';
 import {
   decisiveStatuses,
+  elapsedShare,
   limitStatuses,
   limitWindows,
   overallVerdict,
@@ -76,8 +77,11 @@ export function OverviewPage() {
 
   const accounts = entries.map((entry) => ({
     name: providerLabel(entry.type, entry.type),
+    failed: quotaOf(entry)?.status === 'error',
     statuses: decisiveStatuses(limitStatuses(limitWindows(entry.type, quotaOf(entry)), now)),
   }));
+  /** An account whose numbers failed to load must not hide behind the others. */
+  const missing = accounts.find((account) => account.failed && account.statuses.length === 0);
   const allStatuses = accounts.flatMap((account) => account.statuses);
   const verdict = overallVerdict(allStatuses);
   const isPending = (entry: QuotaFileEntry) => {
@@ -93,6 +97,12 @@ export function OverviewPage() {
       if (waiting) return { title: t('verdict_loading'), sub: null };
       if (!connected) return { title: t('verdict_offline'), sub: null };
       return { title: t('verdict_none'), sub: entries.length === 0 ? t('sub_none') : null };
+    }
+    if (missing && (verdict.kind === 'unknown' || verdict.kind === 'good')) {
+      return {
+        title: t('verdict_incomplete'),
+        sub: t('sub_incomplete', { account: missing.name }),
+      };
     }
     if (verdict.kind === 'unknown') return { title: t('verdict_unknown'), sub: t('sub_unknown') };
     if (verdict.kind === 'good') return { title: t('verdict_good'), sub: t('sub_good') };
@@ -199,7 +209,9 @@ export function OverviewPage() {
             />
           ))}
         </div>
-        {allStatuses.length > 0 && <p className={styles.legend}>{t('pace_hint')}</p>}
+        {allStatuses.some(({ window }) => elapsedShare(window, now) !== null) && (
+          <p className={styles.legend}>{t('pace_hint')}</p>
+        )}
       </section>
 
       <section aria-labelledby="overview-traffic">

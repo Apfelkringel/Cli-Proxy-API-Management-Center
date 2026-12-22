@@ -54,5 +54,8 @@
   "free_resets_until_other": "die erste verfällt {{time}}",
   "verdict_unknown": "Limits sind da",
   "sub_unknown": "Für eine Prognose ist es noch zu früh.",
-  "account_idle": "Noch nicht geladen. Klick auf „Limits neu laden“."
+  "account_idle": "Noch nicht geladen. Klick auf „Limits neu laden“.",
+  "account_rate_limited": "{{account}} nimmt gerade keine Limit-Abfrage an. Spätestens in fünf Minuten folgt automatisch ein neuer Versuch.",
+  "verdict_incomplete": "Ein paar Zahlen fehlen",
+  "sub_incomplete": "Von {{account}} sind die Limits gerade nicht abrufbar."
 }

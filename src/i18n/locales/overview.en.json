@@ -54,5 +54,8 @@
   "free_resets_until_other": "the first expires {{time}}",
   "verdict_unknown": "Limits available",
   "sub_unknown": "It is too early for a forecast.",
-  "account_idle": "Not loaded yet. Use “Reload limits”."
+  "account_idle": "Not loaded yet. Use “Reload limits”.",
+  "account_rate_limited": "{{account}} is not accepting limit queries right now. The next try follows automatically within five minutes.",
+  "verdict_incomplete": "Some numbers are missing",
+  "sub_incomplete": "The limits of {{account}} cannot be read right now."
 }

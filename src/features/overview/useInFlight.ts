@@ -29,5 +29,5 @@ export function useInFlight(enabled: boolean): InFlightRequests | null {
   }, [load]);
   useInterval(() => void load(), enabled ? POLL_MS : null);
 
-  return requests;
+  return enabled ? requests : null;
 }

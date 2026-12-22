@@ -59,7 +59,7 @@ import {
 import type { QuotaProviderType } from './providers/types';
 import { useDevinQuotaAutoLoad } from './providers/devin/useDevinQuotaAutoLoad';
 import { useQuotaActions } from './hooks/useQuotaActions';
-import { useQuotaAutoLoad } from './hooks/useQuotaAutoLoad';
+import { markRequested, useQuotaAutoLoad } from './hooks/useQuotaAutoLoad';
 import { useQuotaBatchLoader } from './hooks/useQuotaBatchLoader';
 import { readQuotaUiState, writeQuotaUiState } from './uiState';
 import styles from './QuotaPage.module.scss';
@@ -292,14 +292,6 @@ export function QuotaPage() {
   /* ---------- 加载与操作 ---------- */
 
   const { batchLoading, isBusy, loadQuota } = useQuotaBatchLoader();
-  // Devin has its own one-time loader below.
-  const autoEntries = useMemo(() => entries.filter((entry) => entry.type !== 'devin'), [entries]);
-  useQuotaAutoLoad(
-    autoEntries,
-    loadQuota,
-    isBusy,
-    !disableControls && filesGeneration === sessionGeneration
-  );
   const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
 
   const pendingRefreshRef = useRef<number | null>(null);
@@ -334,9 +326,29 @@ export function QuotaPage() {
         disableControls
       )
     ) {
+      if (!isBusy()) markRequested(pageItems, Date.now());
       void loadQuota(pageItems);
     }
-  }, [disableControls, error, filesGeneration, loading, loadQuota, pageItems, sessionGeneration]);
+  }, [
+    disableControls,
+    error,
+    filesGeneration,
+    isBusy,
+    loading,
+    loadQuota,
+    pageItems,
+    sessionGeneration,
+  ]);
+
+  // After the refresh effect above: a requested refresh must claim the loader first.
+  // Devin has its own one-time loader below.
+  const autoEntries = useMemo(() => entries.filter((entry) => entry.type !== 'devin'), [entries]);
+  useQuotaAutoLoad(
+    autoEntries,
+    loadQuota,
+    isBusy,
+    !disableControls && !loading && !error && filesGeneration === sessionGeneration
+  );
 
   useDevinQuotaAutoLoad(
     pageItems,
