@@ -2,6 +2,8 @@ import { afterEach, expect, test } from 'bun:test';
 import type { TFunction } from 'i18next';
 import { getAuthFileListResults } from '@/features/authFiles/logic';
 import { limitWindows } from '@/features/overview/limitModel';
+import { windowName } from '@/features/overview/windowName';
+import i18n from '@/i18n';
 import { displayOnlyAccounts } from '@/features/quota/displayOnlyAccounts';
 import { classifyQuotaFiles } from '@/features/quota/logic';
 import { ANTIGRAVITY_CONFIG } from '@/features/quota/providers/antigravity/data';
@@ -73,4 +75,8 @@ test('its limits come from the proxy machine, never from a request to Google', a
   expect(limitWindows('antigravity', quota)).toMatchObject([
     { remaining: 0, resetAtMs: Date.parse('2026-12-24T09:00:08Z'), periodHours: 168 },
   ]);
+  await i18n.changeLanguage('de');
+  expect(windowName(limitWindows('antigravity', quota)[0], i18n.getFixedT('de', 'overview'))).toBe(
+    'Gemini-Modelle'
+  );
 });

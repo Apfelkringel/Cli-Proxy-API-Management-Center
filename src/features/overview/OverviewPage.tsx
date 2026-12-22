@@ -39,6 +39,7 @@ import {
   knownWindows,
   overallVerdict,
   scarcestStatus,
+  type LimitStatus,
   type Verdict,
 } from './limitModel';
 import { TodaySection } from './TodaySection';
@@ -157,18 +158,21 @@ export function OverviewPage() {
   const notes = known
     .filter((account) => account !== main)
     .flatMap(({ name, statuses, verdict: side }) => {
+      // Accounts without a shared limit have separate pools; the others may still have room.
+      const poolName = ({ window }: LimitStatus) =>
+        window.label ? `${name} (${windowName(window, t)})` : name;
       if (side.kind === 'empty') {
         const { resetAtMs } = side.status.window;
         return resetAtMs === null
-          ? t('note_empty', { account: name })
+          ? t('note_empty', { account: poolName(side.status) })
           : t('note_empty_until', {
-              account: name,
+              account: poolName(side.status),
               time: formatMoment(resetAtMs, now, language, t),
             });
       }
       if (side.kind === 'runsOut') {
         return t('note_runs_out', {
-          account: name,
+          account: poolName(side.status),
           time: formatMoment(side.atMs, now, language, t),
         });
       }
