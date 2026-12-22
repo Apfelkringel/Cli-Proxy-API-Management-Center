@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import {
   buildWildcardSearch,
+  findSharedAccountNames,
   matchesAuthFileSearch,
+  readStatusMessage,
   resolveAuthFileQuotaType,
   sortAuthFiles,
 } from '../src/features/authFiles/logic';
@@ -220,5 +222,27 @@ describe('sortAuthFiles', () => {
       'b.json',
       'a.json',
     ]);
+  });
+});
+
+describe('account card texts', () => {
+  test('a JSON error shows its sentence, other status texts stay', () => {
+    const limit = '{"error":{"type":"usage_limit_reached","message":"The usage limit has been reached"}}';
+    expect(readStatusMessage(limit)).toEqual({
+      text: 'The usage limit has been reached',
+      usageLimit: true,
+    });
+    expect(readStatusMessage('token expired')).toEqual({ text: 'token expired', usageLimit: false });
+    expect(readStatusMessage('{"code":7}')).toEqual({ text: '{"code":7}', usageLimit: false });
+  });
+
+  test('only accounts of the same provider count as sharing a name', () => {
+    const file = (name: string, type: string) => ({ name, type, email: 'a@example.com' });
+    const shared = findSharedAccountNames([
+      file('codex-1.json', 'codex'),
+      file('codex-2.json', 'codex'),
+      file('claude-1.json', 'claude'),
+    ]);
+    expect([...shared]).toEqual(['codex:a@example.com']);
   });
 });

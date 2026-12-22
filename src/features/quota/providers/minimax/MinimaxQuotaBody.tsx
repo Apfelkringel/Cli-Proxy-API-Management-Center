@@ -36,7 +36,9 @@ export function MinimaxQuotaBody({ quota, classes }: QuotaBodyProps<MinimaxQuota
             <div className={classes.quotaRowHeader}>
               <span className={classes.quotaModel}>{t(WINDOW_LABELS[window.id])}</span>
               <div className={classes.quotaMeta}>
-                <span className={classes.quotaPercent}>{`${Math.round(remaining)}%`}</span>
+                <span className={classes.quotaPercent}>
+                  {t('plugin_quota.remaining_percent', { percent: Math.round(remaining) })}
+                </span>
                 {resetDisplay && (
                   <QuotaResetLabel display={resetDisplay} classes={classes} soon={soon} />
                 )}

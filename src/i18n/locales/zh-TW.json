@@ -221,6 +221,7 @@
     "routing_strategy_fill_first": "fill-first（優先填滿）"
   },
   "auth_files": {
+    "more_actions": "更多操作",
     "sync_catalog_button": "更新模型目錄",
     "sync_catalog_success": "模型目錄已更新，有變更的供應商：{{providers}}",
     "sync_catalog_unchanged": "模型目錄已是最新。",
@@ -238,7 +239,6 @@
     "delete_all_button": "刪除全部",
     "search_empty_title": "沒有符合的憑證",
     "search_empty_desc": "換個關鍵字，或清除篩選條件。",
-    "file_size": "大小",
     "file_modified": "修改時間",
     "card_select": "選取驗證檔案 {{name}}",
     "card_toggle": "啟用驗證檔案 {{name}}",
@@ -366,7 +366,6 @@
     "models_unsupported_desc": "請更新 CLI Proxy API 到最新版本後重試",
     "models_excluded_badge": "已排除",
     "models_excluded_hint": "此 OAuth 模型已被排除",
-    "status_toggle_label": "啟用",
     "status_enabled_success": "已啟用「{{name}}」",
     "status_disabled_success": "已停用「{{name}}」",
     "batch_status_success": "已成功更新 {{count}} 個檔案",

@@ -221,6 +221,7 @@
     "routing_strategy_fill_first": "fill-first (ưu tiên lấp đầy)"
   },
   "auth_files": {
+    "more_actions": "Thao tác khác",
     "sync_catalog_button": "Đồng bộ danh mục mô hình",
     "sync_catalog_success": "Đã đồng bộ danh mục mô hình. Nhà cung cấp được cập nhật: {{providers}}",
     "sync_catalog_unchanged": "Đã đồng bộ danh mục mô hình. Không có thay đổi.",
@@ -238,7 +239,6 @@
     "delete_all_button": "Xóa tất cả",
     "search_empty_title": "Không có file phù hợp",
     "search_empty_desc": "Hãy thử đổi bộ lọc hoặc xóa ô tìm kiếm.",
-    "file_size": "Kích thước",
     "file_modified": "Đã sửa",
     "health_status_label": "Sức khỏe",
     "health_status_healthy": "Khỏe mạnh",
@@ -319,7 +319,6 @@
     "models_unsupported_desc": "Vui lòng cập nhật CLI Proxy API lên phiên bản mới nhất và thử lại",
     "models_excluded_badge": "Đã tắt",
     "models_excluded_hint": "Model OAuth này đã bị tắt",
-    "status_toggle_label": "Đang bật",
     "status_enabled_success": "\"{{name}}\" đã được bật",
     "status_disabled_success": "\"{{name}}\" đã được tắt",
     "batch_status_success": "Đã cập nhật thành công {{count}} file",

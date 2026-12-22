@@ -228,7 +228,7 @@
   cursor: pointer;
   font-size: 12px;
   font-weight: 550;
-  color: var(--danger-color);
+  color: var(--text-tertiary);
   white-space: nowrap;
   transition:
     background-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out),
@@ -252,6 +252,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .deleteAction:hover:not(:disabled) {
+    color: var(--danger-color);
     background: var(--destructive-10);
     border-color: var(--destructive-30);
   }

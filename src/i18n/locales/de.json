@@ -221,6 +221,7 @@
     "routing_strategy_fill_first": "fill-first (nach Priorität)"
   },
   "auth_files": {
+    "more_actions": "Weitere Aktionen",
     "sync_catalog_button": "Modellkatalog abgleichen",
     "sync_catalog_success": "Modellkatalog abgeglichen. Aktualisierte Anbieter: {{providers}}",
     "sync_catalog_unchanged": "Modellkatalog abgeglichen. Keine Änderungen.",
@@ -238,7 +239,6 @@
     "delete_all_button": "Alle löschen",
     "search_empty_title": "Keine passenden Konten",
     "search_empty_desc": "Ändere die Filter oder leere das Suchfeld.",
-    "file_size": "Größe",
     "file_modified": "Geändert",
     "card_select": "Konto {{name}} auswählen",
     "card_toggle": "Konto {{name}} aktivieren",
@@ -368,7 +368,6 @@
     "models_unsupported_desc": "Bitte aktualisiere CLI Proxy API auf die neueste Version und versuche es erneut",
     "models_excluded_badge": "Deaktiviert",
     "models_excluded_hint": "Dieses OAuth-Modell ist deaktiviert",
-    "status_toggle_label": "Aktiviert",
     "status_enabled_success": "„{{name}}“ aktiviert",
     "status_disabled_success": "„{{name}}“ deaktiviert",
     "batch_status_success": "{{count}} Konten aktualisiert",

@@ -4,6 +4,7 @@
  */
 
 import type { AuthFileItem } from '@/types';
+import { isRecord } from '@/utils/helpers';
 import { isPluginQuotaFile, normalizeQuotaProviderKey, resolveAuthProvider } from '@/utils/quota';
 import {
   QUOTA_PROVIDER_TYPES,
@@ -82,7 +83,10 @@ export const sortAuthFiles = (files: AuthFileItem[], mode: AuthFilesSortMode): A
   const copy = [...files];
   if (mode === 'default') {
     const providerKeys = new Map(
-      copy.map((file) => [file, normalizeProviderKey(String(file.provider ?? file.type ?? 'unknown'))])
+      copy.map((file) => [
+        file,
+        normalizeProviderKey(String(file.provider ?? file.type ?? 'unknown')),
+      ])
     );
     copy.sort((a, b) => {
       const providerCompare = (providerKeys.get(a) ?? '').localeCompare(providerKeys.get(b) ?? '');
@@ -126,4 +130,32 @@ export function getAuthFileListResults(
     .filter((file) => !isRuntimeOnlyAuthFile(file))
     .map((file) => file.name);
   return { sorted, selectableNames };
+}
+
+/** The provider's own sentence from a JSON error; any other status text stays as it is. */
+export function readStatusMessage(raw: string): { text: string; usageLimit: boolean } {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const error = isRecord(parsed) && isRecord(parsed.error) ? parsed.error : parsed;
+    if (isRecord(error)) {
+      const message = typeof error.message === 'string' ? error.message.trim() : '';
+      return { text: message || raw, usageLimit: error.type === 'usage_limit_reached' };
+    }
+  } catch {
+    // Most status messages are plain text.
+  }
+  return { text: raw, usageLimit: false };
+}
+
+/** Account names on more than one card, which need the file name to tell them apart. */
+export function findSharedAccountNames(files: AuthFileItem[]): Set<string> {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const file of files) {
+    const provider = normalizeProviderKey(String(file.type ?? file.provider ?? ''));
+    const key = `${provider}:${deriveAuthFileIdentity(file).primary}`;
+    if (seen.has(key)) shared.add(key);
+    seen.add(key);
+  }
+  return shared;
 }

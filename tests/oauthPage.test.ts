@@ -21,7 +21,7 @@ import type { ProviderFlowState } from '@/features/oauth/hooks/useOAuthFlows';
 import { resolveCallbackUrl, XAI_CALLBACK_URL } from '@/features/oauth/callbackUrl';
 import { resolveFlowView, splitAuthUrl } from '@/features/oauth/flowView';
 import { buildPluginOAuthProviderCards, OAUTH_PROVIDERS } from '@/features/oauth/providers';
-import { getTypeColor } from '@/features/authFiles/constants';
+import { TYPE_COLORS } from '@/utils/quota';
 import {
   KIMI_CHINESE_AFFILIATE_URL,
   KIMI_INTERNATIONAL_AFFILIATE_URL,
@@ -348,15 +348,15 @@ describe('OAuth dialog secondary text', () => {
   });
 });
 
-describe('Google(SIWG) credential badge', () => {
+describe('Google(SIWG) provider colors', () => {
   test('has its own colors in both themes instead of the dashed unknown-type style', () => {
-    const light = getTypeColor('google-ultra', 'light');
-    const dark = getTypeColor('google-ultra', 'dark');
-    expect(light).not.toEqual(getTypeColor('not-a-provider', 'light'));
-    expect(dark).not.toEqual(getTypeColor('not-a-provider', 'dark'));
+    const { light, dark } = TYPE_COLORS['google-ultra'];
+    expect(light).not.toEqual(TYPE_COLORS.unknown.light);
+    expect(dark).toBeDefined();
+    expect(dark).not.toEqual(TYPE_COLORS.unknown.dark);
     expect(light.border).toBeUndefined();
     expect(dark).not.toEqual(light);
-    // Shares the Gemini icon, so the badge color is what tells the two apart.
-    expect(light).not.toEqual(getTypeColor('gemini', 'light'));
+    // Shares the Gemini icon, so the color is what tells the two apart.
+    expect(light).not.toEqual(TYPE_COLORS.gemini.light);
   });
 });

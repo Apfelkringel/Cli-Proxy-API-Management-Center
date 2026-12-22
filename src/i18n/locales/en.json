@@ -221,6 +221,7 @@
     "routing_strategy_fill_first": "fill-first (prioritize)"
   },
   "auth_files": {
+    "more_actions": "More actions",
     "sync_catalog_button": "Sync model catalog",
     "sync_catalog_success": "Model catalog synced. Updated providers: {{providers}}",
     "sync_catalog_unchanged": "Model catalog synced. No changes.",
@@ -238,7 +239,6 @@
     "delete_all_button": "Delete All",
     "search_empty_title": "No matching files",
     "search_empty_desc": "Try changing the filters or clearing the search box.",
-    "file_size": "Size",
     "file_modified": "Modified",
     "card_select": "Select credential {{name}}",
     "card_toggle": "Enable credential {{name}}",
@@ -368,7 +368,6 @@
     "models_unsupported_desc": "Please update CLI Proxy API to the latest version and try again",
     "models_excluded_badge": "Disabled",
     "models_excluded_hint": "This OAuth model is disabled",
-    "status_toggle_label": "Enabled",
     "status_enabled_success": "\"{{name}}\" enabled",
     "status_disabled_success": "\"{{name}}\" disabled",
     "batch_status_success": "{{count}} files updated successfully",

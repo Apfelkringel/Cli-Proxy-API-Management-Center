@@ -27,7 +27,9 @@
   background: color-mix(in srgb, var(--bg-primary) 55%, var(--bg-tertiary));
 }
 
-.cardDisabled > :not(.actions) {
+.cardDisabled > :not(.actions, .head),
+.cardDisabled .mark,
+.cardDisabled .identity {
   opacity: 0.68;
 }
 
@@ -53,70 +55,95 @@
   }
 }
 
-/* ---------- 头部：选择 + 供应商药丸 / 账号 ---------- */
+/* ---------- 头部：图标（悬停时换成选择框）+ 账号 + 开关 ---------- */
 
 .head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 28px;
+  gap: 12px;
 }
 
-.selection {
+.mark {
+  position: relative;
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.logoImage {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .logo,
+  .selection {
+    transition: opacity var(--dur-press) var(--ease-out-strong);
+  }
+
+  .selection {
+    position: absolute;
+    inset: 0;
+    justify-content: center;
+    opacity: 0;
+  }
+
+  .card:hover .selection,
+  .selection:focus-within,
+  .cardSelected .selection {
+    opacity: 1;
+  }
+
+  .card:hover .selection,
+  .cardSelected .selection {
+    background: var(--bg-primary);
+  }
+
+  .card:hover .mark:has(.selection) .logo,
+  .mark:focus-within .logo,
+  .cardSelected .logo {
+    opacity: 0;
+  }
 }
 
 .identity {
-  display: flex;
   flex: 1;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
   min-width: 0;
+}
+
+.provider {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
-  line-height: 1.6;
-}
-
-/* 品牌药丸与账号按盒子中心对齐，避免不同字号的基线造成视觉偏移。 */
-.providerBadge {
-  flex-shrink: 0;
-  max-width: 100%;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.runtimeLabel {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--text-tertiary);
-}
-
-/* 窄卡片保留基本阅读宽度；空间不足时换行，不截断邮箱或项目 ID。 */
-.account {
-  flex: 1 1 12ch;
-  min-width: 0;
-  letter-spacing: -0.005em;
+  font-weight: 650;
+  line-height: 1.35;
   color: var(--text-primary);
+}
+
+.account {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
-/* 无账号线索时主行回落到文件名，沿用 mono 语汇。
-   必须声明在 .account 之后——两者同为单类选择器，letter-spacing 靠源序决胜。 */
-.accountMono {
-  font-family: $font-mono;
-  letter-spacing: -0.01em;
-}
-
-/* 副行：满卡宽的文件名。email 在 codex 名字的中段，必须能换行才不丢信息，
-   overflow-wrap + -webkit-box 的组合与本文件 .warning span 同配方。 */
 .fileName {
-  margin: -4px 0 0;
+  margin: 0;
   font-family: $font-mono;
   font-size: 11px;
   line-height: 1.45;
@@ -239,12 +266,13 @@
   }
 }
 
-/* ---------- 健康区：eyebrow + 计数 + 状态条 ---------- */
+/* ---------- 请求：贴着页脚，各卡片底部对齐 ---------- */
 
 .health {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
+  margin-top: auto;
 }
 
 .healthHead {
@@ -252,41 +280,22 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-}
-
-.healthLabel {
-  font-family: $font-mono;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--text-tertiary);
 }
 
 .healthCounts {
   display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  font-family: $font-mono;
-  font-size: 11.5px;
+  gap: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .countOk {
-  color: var(--text-quaternary);
+  color: var(--text-secondary);
 }
 
 .countFail {
-  color: var(--text-quaternary);
-}
-
-/* 绿色只给活的流量：有计数才点亮 */
-.countLive.countOk {
-  color: var(--viz-success);
-}
-
-.countLive.countFail {
   color: var(--viz-failure);
 }
 
@@ -312,7 +321,7 @@
 }
 
 .statusBlock {
-  height: 14px;
+  height: 8px;
   border-radius: 2px;
 }
 
@@ -403,7 +412,7 @@
   color: var(--text-secondary);
 }
 
-/* ---------- 元数据行：size · modified · priority · WRR weight ---------- */
+/* ---------- priority · WRR weight ---------- */
 
 .metaRow {
   display: flex;
@@ -414,11 +423,6 @@
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
-}
-
-.metaDivider {
-  color: var(--text-quaternary);
-  user-select: none;
 }
 
 .metaPriority,
@@ -473,7 +477,6 @@
 /* ---------- 页脚动作区 ---------- */
 
 .actions {
-  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -520,13 +523,8 @@
   height: 30px;
   padding: 0;
   background: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text-secondary);
-}
-
-.card .actions .iconButton:global(.btn-danger) {
-  color: var(--danger-color);
-  border-color: color-mix(in srgb, var(--danger-color) 28%, transparent);
+  border: 1px solid transparent;
+  color: var(--text-tertiary);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -556,26 +554,7 @@
   transform: scale(0.96);
 }
 
-.toggleWrap {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.toggleLabel {
-  font-size: 11px;
-  color: var(--text-tertiary);
-  white-space: nowrap;
-}
-
 @include mobile {
-  .toggleWrap {
-    width: 100%;
-    justify-content: space-between;
-  }
-
   .actionsMain {
     width: 100%;
   }

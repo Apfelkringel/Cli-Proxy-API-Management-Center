@@ -221,6 +221,7 @@
     "routing_strategy_fill_first": "Fill-First (Önceliklendir)"
   },
   "auth_files": {
+    "more_actions": "Diğer işlemler",
     "sync_catalog_button": "Model kataloğunu eşitle",
     "sync_catalog_success": "Model kataloğu eşitlendi. Güncellenen sağlayıcılar: {{providers}}",
     "sync_catalog_unchanged": "Model kataloğu eşitlendi. Değişiklik yok.",
@@ -238,7 +239,6 @@
     "delete_all_button": "Tümünü Sil",
     "search_empty_title": "Eşleşen Dosya Yok",
     "search_empty_desc": "Süzgeçleri Değiştirmeyi veya Arama Kutusunu Temizlemeyi Dene.",
-    "file_size": "Boyut",
     "file_modified": "Değiştirilme",
     "card_select": "{{name}} Kimlik Bilgisini Seç",
     "card_toggle": "{{name}} Kimlik Bilgisini Etkinleştir",
@@ -368,7 +368,6 @@
     "models_unsupported_desc": "CLIProxyAPI Sürümünü En Sona Güncelle ve Yeniden Dene",
     "models_excluded_badge": "Devre Dışı",
     "models_excluded_hint": "Bu OAuth Modeli Devre Dışı",
-    "status_toggle_label": "Etkin",
     "status_enabled_success": "“{{name}}” Etkinleştirildi",
     "status_disabled_success": "“{{name}}” Devre Dışı Bırakıldı",
     "batch_status_success": "{{count}} Dosya Başarıyla Güncellendi",

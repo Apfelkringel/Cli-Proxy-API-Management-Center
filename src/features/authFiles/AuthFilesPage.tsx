@@ -34,9 +34,9 @@ import { BatchActionBar } from '@/features/authFiles/components/BatchActionBar';
 import { ModelRulesEntry } from '@/features/authFiles/components/ModelRulesEntry';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { VaultHeader } from '@/features/authFiles/components/VaultHeader';
-import { VaultPulse } from '@/features/authFiles/components/VaultPulse';
 import { invalidateAuthFileDerivedCaches } from '@/features/authFiles/cacheInvalidation';
-import { getAuthFileListResults } from '@/features/authFiles/logic';
+import { findSharedAccountNames, getAuthFileListResults } from '@/features/authFiles/logic';
+import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import { useAuthFilesData } from '@/features/authFiles/hooks/useAuthFilesData';
 import { useModelCatalogSync } from '@/features/authFiles/hooks/useModelCatalogSync';
 import { useAuthFilesModels } from '@/features/authFiles/hooks/useAuthFilesModels';
@@ -57,6 +57,13 @@ import {
   type AuthFilesSortMode,
 } from '@/features/authFiles/uiState';
 import { useProviderRecentRequests } from '@/components/providers/hooks/useProviderRecentRequests';
+import {
+  loadsAutomatically,
+  markRequested,
+  useQuotaAutoLoad,
+} from '@/features/quota/hooks/useQuotaAutoLoad';
+import { useQuotaBatchLoader } from '@/features/quota/hooks/useQuotaBatchLoader';
+import { classifyQuotaFiles } from '@/features/quota/logic';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
 import { minimaxAccounts } from '@/features/quota/providers/minimax/data';
 import type { QuotaStore } from '@/features/quota/providers/types';
@@ -193,6 +200,17 @@ export function AuthFilesPage() {
       ? files.find((file) => getAuthFileRefreshKey(file) === recoveryTarget.key)
       : undefined;
   const statusBarCache = useAuthFilesStatusBarCache(files);
+  const sharedAccountNames = useMemo(() => findSharedAccountNames(files), [files]);
+
+  /* ---------- Limits: load on open and stay current, like the overview ---------- */
+
+  const quotaEntries = useMemo(() => classifyQuotaFiles(files), [files]);
+  const quotaLoader = useQuotaBatchLoader();
+  const { isBusy: isQuotaBusy, loadQuota } = quotaLoader;
+  // Compact cards show no limits, so nothing needs to be asked for.
+  const showsQuota = connectionStatus === 'connected' && isCurrentLayer && !compactMode;
+  const autoLoadQuota = showsQuota && loadsAutomatically(quotaEntries);
+  useQuotaAutoLoad(quotaEntries, quotaLoader, showsQuota && uiStateHydrated);
 
   const { excluded, excludedError, modelAlias, modelAliasError, loadExcluded, loadModelAlias } =
     useAuthFilesOauth();
@@ -392,7 +410,10 @@ export function AuthFilesPage() {
   const initialLoadDoneRef = useRef(false);
 
   const handleHeaderRefresh = useCallback(async () => {
+    const refreshQuota = autoLoadQuota && !isQuotaBusy();
+    if (refreshQuota) markRequested(quotaEntries, Date.now());
     await Promise.all([
+      refreshQuota ? loadQuota(quotaEntries, { silent: true }) : undefined,
       loadFiles({ background: true }),
       loadExcluded(),
       loadModelAlias(),
@@ -400,7 +421,17 @@ export function AuthFilesPage() {
       // Without the config only the MiniMax cards are missing.
       fetchConfig().catch(() => undefined),
     ]);
-  }, [loadFiles, loadExcluded, loadModelAlias, refreshRecentRequests, fetchConfig]);
+  }, [
+    autoLoadQuota,
+    isQuotaBusy,
+    loadQuota,
+    quotaEntries,
+    loadFiles,
+    loadExcluded,
+    loadModelAlias,
+    refreshRecentRequests,
+    fetchConfig,
+  ]);
 
   useHeaderRefresh(handleHeaderRefresh);
 
@@ -594,6 +625,10 @@ export function AuthFilesPage() {
       key={getQuotaCacheKey(file)}
       file={file}
       compact={compactMode}
+      autoLoadQuota={autoLoadQuota}
+      showFileName={sharedAccountNames.has(
+        `${normalizeProviderKey(String(file.type ?? file.provider ?? ''))}:${deriveAuthFileIdentity(file).primary}`
+      )}
       selected={selectedFiles.has(file.name)}
       resolvedTheme={resolvedTheme}
       disableControls={disableControls}
@@ -651,8 +686,6 @@ export function AuthFilesPage() {
         style={{ display: 'none' }}
         onChange={handleFileChange}
       />
-
-      <VaultPulse files={files} statusBarCache={statusBarCache} />
 
       <section className={styles.workbench} aria-label={t('auth_files.title_section')}>
         <ProviderTabs

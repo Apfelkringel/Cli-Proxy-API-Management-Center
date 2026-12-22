@@ -221,6 +221,7 @@
     "routing_strategy_fill_first": "fill-first (приоритет)"
   },
   "auth_files": {
+    "more_actions": "Другие действия",
     "sync_catalog_button": "Синхронизировать каталог моделей",
     "sync_catalog_success": "Каталог моделей синхронизирован. Обновлены провайдеры: {{providers}}",
     "sync_catalog_unchanged": "Каталог моделей синхронизирован. Изменений нет.",
@@ -238,7 +239,6 @@
     "delete_all_button": "Удалить всё",
     "search_empty_title": "Файлы не найдены",
     "search_empty_desc": "Попробуйте изменить фильтры или очистить строку поиска.",
-    "file_size": "Размер",
     "file_modified": "Изменён",
     "card_select": "Выбрать файл авторизации {{name}}",
     "card_toggle": "Включить файл авторизации {{name}}",
@@ -372,7 +372,6 @@
     "models_unsupported_desc": "Обновите CLI Proxy API до последней версии и повторите попытку",
     "models_excluded_badge": "Отключена",
     "models_excluded_hint": "Эта OAuth-модель отключена",
-    "status_toggle_label": "Включено",
     "status_enabled_success": "\"{{name}}\" включён",
     "status_disabled_success": "\"{{name}}\" отключён",
     "batch_status_success": "{{count}} файлов обновлено",
