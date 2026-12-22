@@ -391,11 +391,7 @@ export function OverviewPage() {
             {batchLoading ? t('refreshing') : t('refresh')}
           </button>
           {alertSwitch.supported && (
-            <button
-              type="button"
-              className={styles.textButton}
-              onClick={() => void toggleAlerts()}
-            >
+            <button type="button" className={styles.textButton} onClick={() => void toggleAlerts()}>
               {t(alertSwitch.enabled ? 'alerts_on' : 'alerts_off')}
             </button>
           )}
