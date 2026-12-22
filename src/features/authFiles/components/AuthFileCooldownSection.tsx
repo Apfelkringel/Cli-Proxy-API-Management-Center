@@ -59,7 +59,12 @@ function CooldownDetails({
   const duration = (seconds: number) => {
     if (seconds < 60) return t('auth_files.cooldown_seconds', { count: seconds });
     if (seconds < 3600) return t('auth_files.cooldown_minutes', { count: Math.ceil(seconds / 60) });
-    return t('auth_files.cooldown_hours', { count: Math.ceil(seconds / 3600) });
+    if (seconds < 2 * 86_400) {
+      return t('auth_files.cooldown_hours', { count: Math.ceil(seconds / 3600) });
+    }
+    return new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'day' }).format(
+      Math.ceil(seconds / 86_400)
+    );
   };
   const scopeLabel = credentialWide
     ? modelCount > 0

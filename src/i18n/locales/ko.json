@@ -221,6 +221,7 @@
     "routing_strategy_fill_first": "fill-first (우선 채우기)"
   },
   "auth_files": {
+    "more_actions": "추가 작업",
     "sync_catalog_button": "모델 카탈로그 동기화",
     "sync_catalog_success": "모델 카탈로그가 동기화되었습니다. 업데이트된 제공업체: {{providers}}",
     "sync_catalog_unchanged": "모델 카탈로그가 동기화되었습니다. 변경 사항이 없습니다.",
@@ -238,7 +239,6 @@
     "delete_all_button": "모두 삭제",
     "search_empty_title": "일치하는 파일이 없습니다",
     "search_empty_desc": "필터를 변경하거나 검색어를 지우고 다시 시도해 보세요.",
-    "file_size": "크기",
     "file_modified": "수정 일시",
     "card_select": "{{name}} 자격 증명 선택",
     "card_toggle": "{{name}} 자격 증명 활성화",
@@ -368,7 +368,6 @@
     "models_unsupported_desc": "CLI Proxy API를 최신 버전으로 업데이트한 후 다시 시도하세요",
     "models_excluded_badge": "비활성화됨",
     "models_excluded_hint": "이 OAuth 모델은 비활성화되어 있습니다",
-    "status_toggle_label": "활성화",
     "status_enabled_success": "\"{{name}}\"을(를) 활성화했습니다",
     "status_disabled_success": "\"{{name}}\"을(를) 비활성화했습니다",
     "batch_status_success": "{{count}}개 파일을 성공적으로 업데이트했습니다",

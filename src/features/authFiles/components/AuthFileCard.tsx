@@ -14,25 +14,28 @@ import {
   IconSettings,
   IconTrash2,
 } from '@/components/ui/icons';
+import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
 import type { AuthFileItem } from '@/types';
 import { statusBarDataFromRecentRequests } from '@/utils/recentRequests';
 import { formatDateTimeValue, formatFileSize } from '@/utils/format';
 import {
   formatModified,
+  getAuthFileIcon,
   getAuthFileStatusMessage,
+  getThemeSurfaceIconBackground,
   hasAuthFileStatusWarning,
-  getTypeColor,
   getTypeLabel,
   isConfigKeyAccount,
   isRuntimeOnlyAuthFile,
+  isThemeSurfaceIconProvider,
   normalizeProviderKey,
   supportsAuthFileManualRefresh,
   type AuthFileQuotaFilter,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
 import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
-import { resolveAuthFileQuotaType } from '@/features/authFiles/logic';
+import { readStatusMessage, resolveAuthFileQuotaType } from '@/features/authFiles/logic';
 import type { AuthFileStatusBarData } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import { AuthFileQuotaSection } from '@/features/authFiles/components/AuthFileQuotaSection';
 import { InfoTip } from '@/components/ui/Tooltip';
@@ -45,6 +48,9 @@ import styles from './AuthFileCard.module.scss';
 export type AuthFileCardProps = {
   file: AuthFileItem;
   compact: boolean;
+  autoLoadQuota: boolean;
+  /** Another card has the same account name. */
+  showFileName: boolean;
   selected: boolean;
   resolvedTheme: ResolvedTheme;
   disableControls: boolean;
@@ -73,6 +79,8 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const {
     file,
     compact,
+    autoLoadQuota,
+    showFileName,
     selected,
     resolvedTheme,
     disableControls,
@@ -101,7 +109,6 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const showManualRefreshButton = !isRuntimeOnly && supportsAuthFileManualRefresh(providerKey);
   const isManualRefreshing = manualRefreshing[getAuthFileRefreshKey(file)] === true;
   const typeLabel = getTypeLabel(t, providerKey);
-  const typeColor = getTypeColor(providerKey, resolvedTheme);
 
   const quotaType = resolveAuthFileQuotaType(file, quotaFilterType);
   const showQuotaLayout = Boolean(quotaType) && (!isRuntimeOnly || isConfigKey) && !compact;
@@ -120,13 +127,28 @@ export function AuthFileCard(props: AuthFileCardProps) {
   // message) moves into the prompt's tip instead of a second warning above it.
   const needsSignIn = needsRecoverySignIn(file.recovery);
   const signInLabel = needsSignIn ? recoverySignInLabel(t, file.recovery) : '';
-  const showStatusWarning = Boolean(rawStatusMessage && hasStatusWarning && !needsSignIn);
+  const statusMessage = readStatusMessage(rawStatusMessage);
+  // The pause and the limit below already say this; compact cards show no limit.
+  const explainedByPause =
+    !compact && statusMessage.usageLimit && Boolean(file.cooldownSnapshot?.records?.length);
+  const showStatusWarning = Boolean(
+    rawStatusMessage && hasStatusWarning && !needsSignIn && !explainedByPause
+  );
 
   const priorityValue = Number.isSafeInteger(file.priority) ? file.priority : undefined;
   const weightValue = Number.isSafeInteger(file.weight) ? file.weight : undefined;
   const noteValue = typeof file.note === 'string' ? file.note.trim() : '';
   // Lead with account identity and use the file name as secondary text.
   const identity = deriveAuthFileIdentity(file);
+  const accountTitle = [
+    identity.fullName,
+    !isConfigKey && file.size ? formatFileSize(file.size) : '',
+    isConfigKey ? '' : `${t('auth_files.file_modified')}: ${formatModified(file)}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const hasTraffic = statusData.totalSuccess + statusData.totalFailure > 0;
+  const siwcStatus = supportsSiwcBinding(file) ? getSiwcBindingStatus(file) : 'unbound';
   const siwcExpires = file.siwcExpiresAt
     ? formatDateTimeValue(file.siwcExpiresAt, i18n.language)
     : '';
@@ -150,45 +172,62 @@ export function AuthFileCard(props: AuthFileCardProps) {
   return (
     <article className={cardClasses} style={cardStyle}>
       <header className={styles.head}>
+        <span className={styles.mark}>
+          <span
+            className={styles.logo}
+            style={
+              isThemeSurfaceIconProvider(providerKey)
+                ? { background: getThemeSurfaceIconBackground(resolvedTheme) }
+                : undefined
+            }
+          >
+            <ProviderArtwork
+              provider={providerKey}
+              src={getAuthFileIcon(providerKey, resolvedTheme)}
+              className={styles.logoImage}
+            >
+              <span aria-hidden="true">{typeLabel.slice(0, 1).toUpperCase()}</span>
+            </ProviderArtwork>
+          </span>
+          {!isRuntimeOnly && (
+            <SelectionCheckbox
+              checked={selected}
+              onChange={() => onToggleSelect(file.name)}
+              className={styles.selection}
+              ariaLabel={t('auth_files.card_select', { name: file.name })}
+              title={t('auth_files.card_select', { name: file.name })}
+            />
+          )}
+        </span>
+        <div className={styles.identity}>
+          <h3 className={styles.provider}>{typeLabel}</h3>
+          {identity.primary !== typeLabel && (
+            <p className={styles.account} title={accountTitle}>
+              {identity.primary}
+            </p>
+          )}
+          {isRuntimeOnly && (
+            <p className={styles.account}>
+              {t(isConfigKey ? 'common.api_key' : 'auth_files.type_virtual')}
+            </p>
+          )}
+          {showFileName && identity.secondary && (
+            <p className={styles.fileName}>{identity.secondary}</p>
+          )}
+        </div>
         {!isRuntimeOnly && (
-          <SelectionCheckbox
-            checked={selected}
-            onChange={() => onToggleSelect(file.name)}
-            className={styles.selection}
-            ariaLabel={t('auth_files.card_select', { name: file.name })}
-            title={t('auth_files.card_select', { name: file.name })}
+          <ToggleSwitch
+            ariaLabel={t('auth_files.card_toggle', { name: file.name })}
+            checked={!file.disabled}
+            disabled={
+              disableControls ||
+              statusUpdating[getAuthFileRefreshKey(file)] === true ||
+              isManualRefreshing
+            }
+            onChange={(value) => onToggleStatus(file, value)}
           />
         )}
-        <h3 className={styles.identity}>
-          <span
-            className={styles.providerBadge}
-            style={{
-              backgroundColor: typeColor.bg,
-              color: typeColor.text,
-              ...(typeColor.border ? { border: typeColor.border } : {}),
-            }}
-          >
-            {typeLabel}
-          </span>
-          <span
-            className={`${styles.account} ${identity.kind === 'fileName' ? styles.accountMono : ''}`}
-            title={identity.primary}
-          >
-            {identity.primary}
-          </span>
-        </h3>
-        {isRuntimeOnly && (
-          <span className={styles.runtimeLabel}>
-            {t(isConfigKey ? 'common.api_key' : 'auth_files.type_virtual')}
-          </span>
-        )}
       </header>
-
-      {identity.secondary && (
-        <p className={styles.fileName} title={identity.fullName}>
-          {identity.secondary}
-        </p>
-      )}
 
       {!compact && noteValue && (
         <p className={styles.note} title={noteValue}>
@@ -199,7 +238,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
       {showStatusWarning && (
         <div className={styles.warning} title={rawStatusMessage}>
           <IconInfo className={styles.warningIcon} size={14} />
-          <span>{rawStatusMessage}</span>
+          <span>{statusMessage.text}</span>
         </div>
       )}
 
@@ -233,64 +272,9 @@ export function AuthFileCard(props: AuthFileCardProps) {
         onReset={authIndexKey ? () => onCooldownReset(file) : undefined}
       />
 
-      <div className={styles.health}>
-        <div className={styles.healthHead}>
-          <span className={styles.healthLabel}>{t('auth_files.card_requests')}</span>
-          <span className={styles.healthCounts}>
-            <span
-              className={`${styles.countOk} ${successCount > 0 ? styles.countLive : ''}`}
-              title={t('stats.success')}
-            >
-              {t('stats.success')} {successCount}
-            </span>
-            <span
-              className={`${styles.countFail} ${failureCount > 0 ? styles.countLive : ''}`}
-              title={t('stats.failure')}
-            >
-              {t('stats.failure')} {failureCount}
-            </span>
-          </span>
-        </div>
-        <ProviderStatusBar statusData={statusData} styles={styles} />
-      </div>
-
-      {!isConfigKey && (
-        <div className={styles.metaRow}>
-          <span title={t('auth_files.file_size')}>
-            {file.size ? formatFileSize(file.size) : '-'}
-          </span>
-          <span className={styles.metaDivider} aria-hidden="true">
-            ·
-          </span>
-          <span title={t('auth_files.file_modified')}>{formatModified(file)}</span>
-          {priorityValue !== undefined && (
-            <>
-              <span className={styles.metaDivider} aria-hidden="true">
-                ·
-              </span>
-              <span className={styles.metaPriority} title={t('auth_files.priority_hint')}>
-                <span className={styles.metaMetricLabel}>{t('auth_files.priority_display')}</span>
-                <span>{priorityValue}</span>
-              </span>
-            </>
-          )}
-          {weightValue !== undefined && (
-            <>
-              <span className={styles.metaDivider} aria-hidden="true">
-                ·
-              </span>
-              <span className={styles.metaWeight} title={t('auth_files.weight_tooltip')}>
-                <span className={styles.metaMetricLabel}>{t('auth_files.weight_display')}</span>
-                <span>{weightValue}</span>
-              </span>
-            </>
-          )}
-        </div>
-      )}
-
-      {supportsSiwcBinding(file) && (
+      {siwcStatus !== 'unbound' && (
         <div className={styles.siwcRow}>
-          <SiwcStatusBadge status={getSiwcBindingStatus(file)} />
+          <SiwcStatusBadge status={siwcStatus} />
           {siwcExpires && (
             <span className={styles.siwcExpires} title={file.siwcExpiresAt}>
               {t('siwc.expires', { date: siwcExpires })}
@@ -300,8 +284,49 @@ export function AuthFileCard(props: AuthFileCardProps) {
       )}
 
       {showQuotaLayout && quotaType && (
-        <AuthFileQuotaSection file={file} quotaType={quotaType} disableControls={disableControls} />
+        <AuthFileQuotaSection
+          file={file}
+          quotaType={quotaType}
+          disableControls={disableControls}
+          autoLoad={autoLoadQuota}
+        />
       )}
+
+      <div className={styles.health}>
+        <div className={styles.healthHead}>
+          <span>{t('auth_files.card_requests')}</span>
+          <span className={styles.healthCounts}>
+            {successCount > 0 && (
+              <span className={styles.countOk}>
+                {t('stats.success')} {successCount.toLocaleString(i18n.language)}
+              </span>
+            )}
+            {failureCount > 0 && (
+              <span className={styles.countFail}>
+                {t('stats.failure')} {failureCount.toLocaleString(i18n.language)}
+              </span>
+            )}
+            {successCount + failureCount === 0 && <span>0</span>}
+          </span>
+        </div>
+        {hasTraffic && <ProviderStatusBar statusData={statusData} styles={styles} />}
+        {(priorityValue !== undefined || weightValue !== undefined) && (
+          <div className={styles.metaRow}>
+            {priorityValue !== undefined && (
+              <span className={styles.metaPriority} title={t('auth_files.priority_hint')}>
+                <span className={styles.metaMetricLabel}>{t('auth_files.priority_display')}</span>
+                <span>{priorityValue}</span>
+              </span>
+            )}
+            {weightValue !== undefined && (
+              <span className={styles.metaWeight} title={t('auth_files.weight_tooltip')}>
+                <span className={styles.metaMetricLabel}>{t('auth_files.weight_display')}</span>
+                <span>{weightValue}</span>
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
       <footer className={styles.actions}>
         <div className={styles.actionsMain}>
@@ -380,21 +405,6 @@ export function AuthFileCard(props: AuthFileCardProps) {
             </div>
           )}
         </div>
-        {!isRuntimeOnly && (
-          <div className={styles.toggleWrap}>
-            <span className={styles.toggleLabel}>{t('auth_files.status_toggle_label')}</span>
-            <ToggleSwitch
-              ariaLabel={t('auth_files.card_toggle', { name: file.name })}
-              checked={!file.disabled}
-              disabled={
-                disableControls ||
-                statusUpdating[getAuthFileRefreshKey(file)] === true ||
-                isManualRefreshing
-              }
-              onChange={(value) => onToggleStatus(file, value)}
-            />
-          </div>
-        )}
       </footer>
     </article>
   );

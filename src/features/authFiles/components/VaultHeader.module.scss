@@ -1,6 +1,6 @@
 @use '../../../styles/mixins' as *;
 
-/* 凭证库头部：与仪表盘同语汇（▍eyebrow / 紧排标题 / mono 遥测 / 墨色药丸） */
+/* 凭证库头部：紧排标题 / 计数行 / 墨色药丸 */
 
 .header {
   display: flex;
@@ -32,22 +32,10 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 8px;
-  font-family: $font-mono;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
   color: var(--text-secondary);
-
-  /* 终端游标承接 eyebrow 退场后的结构记号，与下方谱条的绿色竖条同语汇 */
-  &::before {
-    content: '▍';
-    color: var(--viz-success);
-    font-size: 13px;
-    line-height: 1;
-    align-self: center;
-    margin-right: 1px;
-  }
 }
 
 .metaDot {
@@ -158,6 +146,52 @@
 @media (hover: hover) and (pointer: fine) {
   .ghostAction:hover:not(:disabled) {
     color: var(--text-primary);
+  }
+}
+
+/* ---------- 「更多」菜单 ---------- */
+
+.more {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: $z-dropdown;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--floating-surface);
+  box-shadow: var(--floating-shadow);
+
+  button {
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    cursor: pointer;
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--text-primary);
+
+    &:hover:not(:disabled) {
+      background: var(--bg-tertiary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
   }
 }
 

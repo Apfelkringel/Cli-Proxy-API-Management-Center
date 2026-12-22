@@ -15,13 +15,12 @@ import iconKimiLight from '@/assets/icons/kimi-light.svg';
 import iconMinimax from '@/assets/icons/minimax.svg';
 import iconQwen from '@/assets/icons/qwen.svg';
 import iconVertex from '@/assets/icons/vertex.svg';
-import type { AuthFileItem, ResolvedTheme, ThemeColors } from '@/types';
+import type { AuthFileItem, ResolvedTheme } from '@/types';
 import { normalizeOAuthProviderKey } from '@/utils/providerKeys';
 import { parseTimestamp } from '@/utils/timestamp';
-import { TYPE_COLORS } from '@/utils/quota';
 import { fileNeedsRecoverySignIn } from './recoveryValue';
 
-export type { ResolvedTheme, ThemeColors, TypeColorSet } from '@/types';
+export type { ResolvedTheme } from '@/types';
 export type AuthFileModelItem = {
   id: string;
   display_name?: string;
@@ -93,9 +92,6 @@ export const AUTH_FILE_MANUAL_REFRESH_PROVIDERS = new Set([
   'kimi',
   'xai',
 ]);
-
-// 标签类型颜色配置：权威版本在 @/utils/quota/constants.ts，此处仅转发
-export { TYPE_COLORS } from '@/utils/quota';
 
 export const AUTH_FILE_ICONS: Record<string, AuthFileIconAsset> = {
   antigravity: iconAntigravity,
@@ -184,11 +180,6 @@ export const getTypeLabel = (t: TFunction, type: string): string => {
   if (translated !== key) return translated;
   if (providerKey === 'iflow') return 'iFlow';
   return type.charAt(0).toUpperCase() + type.slice(1);
-};
-
-export const getTypeColor = (type: string, resolvedTheme: ResolvedTheme): ThemeColors => {
-  const set = TYPE_COLORS[normalizeProviderKey(type)] || TYPE_COLORS.unknown;
-  return resolvedTheme === 'dark' && set.dark ? set.dark : set.light;
 };
 
 export const getAuthFileIcon = (type: string, resolvedTheme: ResolvedTheme): string | null => {

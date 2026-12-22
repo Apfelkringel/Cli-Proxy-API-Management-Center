@@ -16,16 +16,24 @@ $quota-font-size: 11.5px;
 .quotaSection {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 10px 11px;
+  gap: 14px;
   font-size: $quota-font-size;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
-  background: color-mix(in srgb, var(--bg-secondary) 55%, transparent);
+}
+
+/* 套餐在前，剩余额度紧随其后，附加信息垫底 —— 与各 provider 的渲染顺序无关。 */
+.quotaSection > .codexResetCreditsError {
+  order: -3;
+}
+
+.quotaSection > .codexPlan {
+  order: -2;
+}
+
+.quotaSection > .quotaRow:has(.quotaBar) {
+  order: -1;
 }
 
 .quotaMessage {
-  font-family: $font-mono;
   font-size: $quota-font-size;
   font-weight: 400;
   line-height: 1.5;
@@ -62,8 +70,32 @@ button.quotaMessageAction {
 .quotaCardActions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
   gap: 6px;
+}
+
+.quotaAge {
+  margin-left: auto;
+  font-size: $quota-font-size;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.quotaCardActions .quotaRefreshButton {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  color: var(--text-tertiary);
+
+  &:only-child {
+    margin-left: auto;
+  }
+
+  @media (pointer: coarse) {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 .quotaResetCreditButton {
@@ -84,7 +116,40 @@ button.quotaMessageAction {
 .quotaRow {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+}
+
+/* 额度窗口：名称与剩余百分比一行，水位条，重置时间在下 —— 长名称不再与日期抢宽度。 */
+.quotaRow:has(> .quotaBar) {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: baseline;
+
+  .quotaRowHeader,
+  .quotaMeta {
+    display: contents;
+  }
+
+  .quotaModel {
+    grid-area: 1 / 1 / 2 / 4;
+    width: auto;
+  }
+
+  .quotaPercent {
+    grid-area: 1 / 4;
+    font-size: 19px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  > .quotaBar {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+
+  .quotaReset,
+  .quotaResetRelative {
+    grid-row: 3;
+  }
 }
 
 .quotaRowHeader {
@@ -96,7 +161,7 @@ button.quotaMessageAction {
 
 .quotaModel {
   min-width: 0;
-  font-size: $quota-font-size;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text-secondary);
   @include text-ellipsis;
@@ -133,7 +198,6 @@ button.quotaMessageAction {
   align-items: baseline;
   gap: 6px;
   flex-shrink: 0;
-  font-family: $font-mono;
   font-size: $quota-font-size;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -145,7 +209,7 @@ button.quotaMessageAction {
 }
 
 .quotaReset {
-  color: var(--text-quaternary);
+  color: var(--text-tertiary);
 }
 
 /* Compact host: same contract class as QuotaBody.module.scss, tighter gutter. */
@@ -165,7 +229,6 @@ button.quotaMessageAction {
 }
 
 .quotaAmount {
-  font-family: $font-mono;
   font-size: $quota-font-size;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -175,7 +238,7 @@ button.quotaMessageAction {
 /* ---------- 进度条（QuotaProgressBar 注入，Meter 风 6px 轨道） ---------- */
 
 .quotaBar {
-  height: 6px;
+  height: 8px;
   border-radius: $radius-full;
   background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   overflow: hidden;
@@ -224,14 +287,12 @@ button.quotaMessageAction {
 }
 
 .codexPlanValue {
-  font-family: $font-mono;
   font-size: $quota-font-size;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 .premiumPlanValue {
-  font-family: $font-mono;
   font-size: $quota-font-size;
   font-weight: 650;
   color: var(--amber-text);
@@ -244,7 +305,6 @@ button.quotaMessageAction {
  * 浅色取青玉墨 #4f5a3c（对白底约 7:1）；深色取羊脂白 #e6dec4，
  * 两者都是玉的颜色，与 amber 的金色明确区分。 */
 .elitePlanValue {
-  font-family: $font-mono;
   font-size: $quota-font-size;
   font-weight: 650;
   color: #4f5a3c;
@@ -334,7 +394,6 @@ button.quotaMessageAction {
   flex-shrink: 0;
   margin-left: auto;
   white-space: nowrap;
-  font-family: $font-mono;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }

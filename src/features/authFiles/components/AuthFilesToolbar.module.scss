@@ -251,6 +251,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .deleteAction:not(:hover) {
+    color: var(--text-tertiary);
+  }
+
   .deleteAction:hover:not(:disabled) {
     background: var(--destructive-10);
     border-color: var(--destructive-30);
