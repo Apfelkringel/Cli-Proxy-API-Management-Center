@@ -21,6 +21,10 @@ $quota-font-size: 11.5px;
 }
 
 /* 套餐在前，剩余额度紧随其后，附加信息垫底 —— 与各 provider 的渲染顺序无关。 */
+.quotaSection > .codexResetCreditsError {
+  order: -3;
+}
+
 .quotaSection > .codexPlan {
   order: -2;
 }
@@ -86,6 +90,11 @@ button.quotaMessageAction {
 
   &:only-child {
     margin-left: auto;
+  }
+
+  @media (pointer: coarse) {
+    width: 40px;
+    height: 40px;
   }
 }
 

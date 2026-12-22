@@ -128,9 +128,9 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const needsSignIn = needsRecoverySignIn(file.recovery);
   const signInLabel = needsSignIn ? recoverySignInLabel(t, file.recovery) : '';
   const statusMessage = readStatusMessage(rawStatusMessage);
-  // The pause below already says that the limit is used up, and until when.
+  // The pause and the limit below already say this; compact cards show no limit.
   const explainedByPause =
-    statusMessage.usageLimit && Boolean(file.cooldownSnapshot?.records?.length);
+    !compact && statusMessage.usageLimit && Boolean(file.cooldownSnapshot?.records?.length);
   const showStatusWarning = Boolean(
     rawStatusMessage && hasStatusWarning && !needsSignIn && !explainedByPause
   );

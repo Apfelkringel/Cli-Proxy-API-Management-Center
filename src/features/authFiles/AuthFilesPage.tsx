@@ -625,7 +625,7 @@ export function AuthFilesPage() {
       key={getQuotaCacheKey(file)}
       file={file}
       compact={compactMode}
-      autoLoadQuota={autoLoadQuota}
+      autoLoadQuota={autoLoadQuota && quotaEntries.some((entry) => entry.file === file)}
       showFileName={sharedAccountNames.has(
         `${normalizeProviderKey(String(file.type ?? file.provider ?? ''))}:${deriveAuthFileIdentity(file).primary}`
       )}

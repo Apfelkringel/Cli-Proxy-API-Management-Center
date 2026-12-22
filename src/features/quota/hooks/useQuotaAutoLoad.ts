@@ -53,10 +53,14 @@ export function useQuotaAutoLoad(
     void loadQuota(due, { silent: true });
   }, [enabled, entries, isBusy, loadQuota]);
 
+  // A changed account drops its numbers while the list itself may stay the same.
+  const cacheGeneration = useQuotaStore((state) => state.cacheGeneration);
+  const fileGenerations = useQuotaStore((state) => state.fileGenerations);
+
   // Accounts arrive from two sources, so some may turn up while others load.
   useEffect(() => {
     if (!batchLoading) loadDue();
-  }, [batchLoading, loadDue]);
+  }, [batchLoading, cacheGeneration, fileGenerations, loadDue]);
 
   useEffect(() => {
     document.addEventListener('visibilitychange', loadDue);
