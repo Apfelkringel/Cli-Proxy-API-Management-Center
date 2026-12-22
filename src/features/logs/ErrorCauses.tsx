@@ -83,40 +83,47 @@ export function ErrorCauses({ logs, onOpen }: ErrorCausesProps) {
     );
 
   return (
-    <ul className={styles.causes}>
-      {groups.map((group) => {
-        const { cause, model, program, message, count, latest } = group;
-        const link = CAUSE_LINKS[cause];
-        const alternatives = cause === 'model' && model ? alternativeModels(model, offered) : [];
-        return (
-          <li key={latest.name} className={styles.cause}>
-            <div className={styles.text}>
-              <h3>{t(`cause_${cause}`)}</h3>
-              <p className={styles.facts}>
-                {model && <span title={model}>{modelName(model)}</span>}
-                {program && <span>{program}</span>}
-                <span>{t('times', { count })}</span>
-                {latest.modified && <span>{t('last', { time: formatTime(latest.modified) })}</span>}
-              </p>
-              <p>
-                {t(cause === 'rejected' && !message ? 'help_other' : `help_${cause}`)}
-                {alternatives.length > 0 &&
-                  ` ${t('alternatives', { models: alternatives.join(', ') })}`}
-                {link && (
-                  <>
-                    {' '}
-                    <Link to={link}>{t(`link_${cause}`)}</Link>
-                  </>
-                )}
-              </p>
-              {message && <p className={styles.message}>{message}</p>}
-            </div>
-            <Button variant="secondary" size="sm" onClick={() => onOpen(latest)}>
-              {t('open')}
-            </Button>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {logs.length > MAX_LOGS && (
+        <p className={styles.sample}>{t('sample', { total: MAX_LOGS })}</p>
+      )}
+      <ul className={styles.causes}>
+        {groups.map((group) => {
+          const { cause, model, program, message, count, latest } = group;
+          const link = CAUSE_LINKS[cause];
+          const alternatives = cause === 'model' && model ? alternativeModels(model, offered) : [];
+          return (
+            <li key={latest.name} className={styles.cause}>
+              <div className={styles.text}>
+                <h3>{t(`cause_${cause}`)}</h3>
+                <p className={styles.facts}>
+                  {model && <span title={model}>{modelName(model)}</span>}
+                  {program && <span>{program}</span>}
+                  <span>{t('times', { count })}</span>
+                  {latest.modified && (
+                    <span>{t('last', { time: formatTime(latest.modified) })}</span>
+                  )}
+                </p>
+                <p>
+                  {t(cause === 'rejected' && !message ? 'help_other' : `help_${cause}`)}
+                  {alternatives.length > 0 &&
+                    ` ${t('alternatives', { models: alternatives.join(', ') })}`}
+                  {link && (
+                    <>
+                      {' '}
+                      <Link to={link}>{t(`link_${cause}`)}</Link>
+                    </>
+                  )}
+                </p>
+                {message && <p className={styles.message}>{message}</p>}
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => onOpen(latest)}>
+                {t('open')}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

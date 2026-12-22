@@ -52,6 +52,8 @@ export function useAlertSwitch() {
     const answer = await Notification.requestPermission();
     setPermission(answer);
     setWanted(answer === 'granted');
+    // What changed while it was off is old news.
+    writeMemory({});
     return answer === 'granted' ? 'on' : 'blocked';
   };
 

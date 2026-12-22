@@ -107,10 +107,12 @@ export function modelSwitch(
   let saved = 0;
   for (const row of rows) {
     if (row.hourMs < startMs) continue;
-    const value = valueOf(row)?.cost ?? 0;
-    cost += value;
+    const value = valueOf(row);
+    // An unknown price would count as free and turn the switch into a loss.
+    if (!value) continue;
+    cost += value.cost;
     if (familyOf(row.model) === 'opus') {
-      saved += value - (valueOf({ ...row, model: CHEAPER_MODEL })?.cost ?? value);
+      saved += value.cost - (valueOf({ ...row, model: CHEAPER_MODEL })?.cost ?? value.cost);
     }
   }
   if (saved <= 0) return null;

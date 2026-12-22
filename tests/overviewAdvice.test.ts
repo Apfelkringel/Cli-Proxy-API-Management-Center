@@ -143,6 +143,11 @@ describe('model switch', () => {
     expect(advice?.kind === 'longer' && (advice.atMs - NOW) / DAY_MS).toBeCloseTo(1.75);
   });
 
+  test('leaves out models without a known price', () => {
+    const rows = [...usage('claude-opus-5-6'), ...usage('claude-opus-4-1-20250805')];
+    expect(modelSwitch(weekly(40, 3.5), rows, NOW)).toEqual({ kind: 'lasts', percent: 67 });
+  });
+
   test('stays silent without Opus, without need and for older usage', () => {
     expect(modelSwitch(weekly(40, 3.5), usage('claude-sonnet-5-6'), NOW)).toBeNull();
     expect(modelSwitch(weekly(70, 3.5), usage('claude-opus-5-6'), NOW)).toBeNull();
