@@ -7,11 +7,7 @@ import { QuotaMeter } from '../../components/QuotaMeter';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
 import { collectQuotaRowInstants, pickUrgentRowId } from '../../resetSchedule';
 import type { QuotaBodyProps } from '../../types';
-
-const WINDOW_LABELS = {
-  'five-hour': 'minimax_quota.five_hour',
-  weekly: 'minimax_quota.weekly',
-} as const;
+import { MINIMAX_WINDOW_LABELS } from './data';
 
 export function MinimaxQuotaBody({ quota, classes }: QuotaBodyProps<MinimaxQuotaState>) {
   const { t, i18n } = useTranslation();
@@ -34,7 +30,7 @@ export function MinimaxQuotaBody({ quota, classes }: QuotaBodyProps<MinimaxQuota
             title={soon ? t('quota_management.soonest_row_hint') : undefined}
           >
             <div className={classes.quotaRowHeader}>
-              <span className={classes.quotaModel}>{t(WINDOW_LABELS[window.id])}</span>
+              <span className={classes.quotaModel}>{t(MINIMAX_WINDOW_LABELS[window.id])}</span>
               <div className={classes.quotaMeta}>
                 <span className={classes.quotaPercent}>
                   {t('plugin_quota.remaining_percent', { percent: Math.round(remaining) })}

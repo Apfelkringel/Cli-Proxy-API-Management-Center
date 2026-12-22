@@ -508,7 +508,8 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
       limits: windows
         .filter((window) => typeof window.usedPercent === 'number')
         .map((window) => ({
-          label: window.label ?? '',
+          // MiniMax windows carry no label, only their id.
+          label: window.label ?? window.id ?? '',
           remaining: clampPercent(100 - (window.usedPercent as number)),
         })),
       resetCredits,

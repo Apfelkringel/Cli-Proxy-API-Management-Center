@@ -18,6 +18,7 @@ import {
   cacheHitRate,
   compareRange,
   familyOf,
+  modelName,
   programName,
   rangeStart,
   rankBy,
@@ -133,7 +134,9 @@ export function UsagePage() {
               return (
                 <tr key={name}>
                   <th scope="row">
-                    <span className={styles.name}>{name || t('program_unknown')}</span>
+                    <span className={styles.name} title={isModels ? name : undefined}>
+                      {isModels ? modelName(name) : name || t('program_unknown')}
+                    </span>
                     <span className={styles.share}>
                       <i
                         className={isModels ? chartStyles[familyOf(name)] : styles.shareFill}

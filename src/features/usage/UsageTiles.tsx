@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { formatChange, formatCompact, formatDollars, formatNumber } from './format';
 import {
   cacheHitRate,
@@ -50,16 +51,18 @@ export function UsageTiles({ totals, comparison, range }: UsageTilesProps) {
       value: formatNumber(totals.requests, language),
       change: change(({ requests }) => requests),
       note:
-        totals.failed > 0
-          ? t('requests_failed', {
+        totals.failed > 0 ? (
+          <Link to="/logs?tab=errors">
+            {t('requests_failed', {
               count: totals.failed,
               value: formatNumber(totals.failed, language),
-            })
-          : totals.requests > 0
-            ? t('requests_note', {
-                tokens: formatCompact(totals.tokens / totals.requests, language),
-              })
-            : null,
+            })}
+          </Link>
+        ) : totals.requests > 0 ? (
+          t('requests_note', {
+            tokens: formatCompact(totals.tokens / totals.requests, language),
+          })
+        ) : null,
     },
     {
       id: 'cache',

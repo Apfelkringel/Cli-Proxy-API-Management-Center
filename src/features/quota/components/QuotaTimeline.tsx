@@ -15,9 +15,11 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import i18n from 'i18next';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
 import { getQuotaCacheKey, getQuotaDisplayName } from '@/utils/quota/identity';
+import { getTypeLabel } from '@/features/authFiles/constants';
 import { useNow } from '@/hooks/useNow';
 import { InfoTip } from '@/components/ui/Tooltip';
 import type { ResolvedTheme, ThemeColors } from '@/types';
@@ -34,7 +36,11 @@ import {
 import type { TimelineLane, TimelineMode } from '../quotaTimelineModel';
 import type { QuotaFileEntry } from '../logic';
 import type { QuotaCardState } from '../providers';
-import { resolveAntigravityGroupLabelKey } from '../providers/antigravity/labels';
+import {
+  resolveAntigravityBucketLabelKey,
+  resolveAntigravityGroupLabelKey,
+} from '../providers/antigravity/labels';
+import { MINIMAX_WINDOW_LABELS } from '../providers/minimax/data';
 import styles from './QuotaTimeline.module.scss';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
@@ -55,7 +61,6 @@ export interface QuotaTimelineProps {
    * off the entry, and lanes see exactly what the cards see.
    */
   quotaFor: (entry: QuotaFileEntry) => QuotaCardState | undefined;
-  displayNameFor: (name: string) => string;
   resolvedTheme: ResolvedTheme;
   /** Injectable for tests/screenshots; defaults to the real clock. */
   now?: number;
@@ -65,10 +70,23 @@ export interface QuotaTimelineProps {
   initialOffset?: number;
 }
 
+/** One mail address can have accounts at several providers, so both are named. */
+function laneName({ type, file }: QuotaTimelineProps['entries'][number], t: TFunction): string {
+  const provider = getTypeLabel(t, type === 'plugin' ? (file.provider ?? type) : type);
+  const account = getQuotaDisplayName(file);
+  return account === provider ? account : `${provider} · ${account}`;
+}
+
+function limitLabel(provider: string, label: string, t: TFunction): string {
+  if (provider === 'meta') return t(label);
+  if (label === 'five-hour' || label === 'weekly') return t(MINIMAX_WINDOW_LABELS[label]);
+  const key = provider === 'antigravity' && resolveAntigravityBucketLabelKey(label, undefined);
+  return key ? t(`antigravity_quota.${key}`) : label;
+}
+
 export function QuotaTimeline({
   entries,
   quotaFor,
-  displayNameFor,
   resolvedTheme,
   now: nowProp,
   initialMode = 'weekly',
@@ -96,14 +114,11 @@ export function QuotaTimeline({
     () =>
       entries.map((entry) => ({
         name: getQuotaCacheKey(entry.file),
-        displayName:
-          entry.type === 'devin'
-            ? getQuotaDisplayName(entry.file)
-            : displayNameFor(entry.file.name),
+        displayName: laneName(entry, t),
         provider: entry.type,
         quota: quotaFor(entry),
       })),
-    [entries, quotaFor, displayNameFor]
+    [entries, quotaFor, t]
   );
 
   // Keep the timeline hidden until at least one loaded credential exposes a
@@ -380,7 +395,7 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
         <div className={styles.laneLimits}>
           {lane.limits.map((limit) => (
             <span key={limit.label} className={styles.laneLimit}>
-              {lane.provider === 'meta' ? t(limit.label) : limit.label} <b>{limit.remaining}%</b>
+              {limitLabel(lane.provider, limit.label, t)} <b>{limit.remaining}%</b>
             </span>
           ))}
         </div>
