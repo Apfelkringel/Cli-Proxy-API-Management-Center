@@ -4,6 +4,7 @@ import { priceOf, valueOf } from '@/features/usage/prices';
 import {
   busiestAuthIndex,
   cacheHitRate,
+  changeDrivers,
   compareRange,
   familyOf,
   modelName,
@@ -209,4 +210,20 @@ test('shares count one account since the window began and drop the crumbs', () =
   expect(shares.map(({ name }) => name)).toEqual(['Opus 5.6', 'Sonnet 5.6']);
   expect(shares.map(({ percent }) => Math.round(percent))).toEqual([75, 25]);
   expect(modelShares([], 'x', 0)).toEqual([]);
+});
+
+test('names the models behind a change against the time before', () => {
+  const million = 1e6;
+  const rows = [
+    row(at(14, 9), { input: 5 * million }),
+    row(at(14, 9), { model: 'claude-sonnet-5-6', input: million }),
+    row(at(20, 9), { input: million }),
+    row(at(20, 9), { model: 'claude-sonnet-5-6', input: 4 * million }),
+  ];
+  expect(changeDrivers(rows, 'week', NOW, at(1, 0))).toEqual({
+    up: { model: 'Sonnet 5.6', value: 6 },
+    down: { model: 'Opus 5.6', value: 16 },
+  });
+  expect(changeDrivers(rows.slice(0, 1), 'week', NOW, at(1, 0))?.up).toBeNull();
+  expect(changeDrivers(rows, 'week', NOW, at(20, 0))).toBeNull();
 });

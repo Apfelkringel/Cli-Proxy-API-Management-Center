@@ -1,7 +1,8 @@
 /**
  * Keeps limits current without a click: on open and every five minutes, but
- * only while the page is visible. Shared bookkeeping stops the overview and
- * the limits page from asking the provider twice.
+ * only while the page is visible, unless someone waits for a notification.
+ * Shared bookkeeping stops the overview and the limits page from asking the
+ * provider twice.
  */
 
 import { useCallback, useEffect } from 'react';
@@ -41,17 +42,19 @@ export const markRequested = (entries: QuotaFileEntry[], now: number) =>
 export function useQuotaAutoLoad(
   entries: QuotaFileEntry[],
   { batchLoading, isBusy, loadQuota }: ReturnType<typeof useQuotaBatchLoader>,
-  enabled: boolean
+  enabled: boolean,
+  inBackground = false
 ) {
   const loadDue = useCallback(() => {
     // A busy loader drops the call; the effect below runs again once it is done.
-    if (!enabled || isBusy() || document.visibilityState !== 'visible') return;
+    if (!enabled || isBusy()) return;
+    if (!inBackground && document.visibilityState !== 'visible') return;
     const now = Date.now();
     const due = dueEntries(entries, now);
     if (due.length === 0) return;
     markRequested(due, now);
     void loadQuota(due, { silent: true });
-  }, [enabled, entries, isBusy, loadQuota]);
+  }, [enabled, entries, inBackground, isBusy, loadQuota]);
 
   // A changed account drops its numbers while the list itself may stay the same.
   const cacheGeneration = useQuotaStore((state) => state.cacheGeneration);

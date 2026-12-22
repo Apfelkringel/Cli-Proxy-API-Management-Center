@@ -80,6 +80,17 @@
   overflow-wrap: anywhere;
 }
 
+.drivers {
+  margin: 22px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-primary);
+
+  & + .hint {
+    margin-top: 8px;
+  }
+}
+
 .hint {
   max-width: 80ch;
   margin: 20px 0 0;
