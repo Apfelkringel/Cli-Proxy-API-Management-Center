@@ -48,3 +48,36 @@
     outline-offset: 2px;
   }
 }
+
+/* A limit: name and percent on one line, the bar, then the reset time, so a long name never
+   competes with the date. Rows without a bar keep their own layout. */
+@mixin quota-row-grid {
+  &:has(> .quotaBar) {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: baseline;
+
+    .quotaRowHeader,
+    .quotaMeta {
+      display: contents;
+    }
+
+    .quotaModel {
+      grid-area: 1 / 1 / 2 / 4;
+      width: auto;
+    }
+
+    .quotaPercent {
+      grid-area: 1 / 4;
+    }
+
+    > .quotaBar {
+      grid-area: 2 / 1 / 3 / -1;
+    }
+
+    .quotaReset,
+    .quotaResetRelative {
+      grid-row: 3;
+    }
+  }
+}

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { niceCeil } from '@/features/dashboard/utils';
-import { formatCompact, formatDollars, formatNumber } from './format';
+import { formatCompact, formatDollars, formatNumber, niceCeil } from './format';
 import {
   FAMILIES,
   type Family,

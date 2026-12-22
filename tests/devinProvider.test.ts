@@ -4,7 +4,7 @@ import {
   OAUTH_PROVIDER_PRESETS,
   supportsAuthFileManualRefresh,
 } from '@/features/authFiles/constants';
-import { providerLabel } from '@/features/dashboard/utils';
+import { providerLabel } from '@/utils/providerLabel';
 import { PROVIDER_LOGOS } from '@/features/providers/brandLogos';
 import { normalizeAuthFilesResponse } from '@/services/api/authFiles';
 import { TYPE_COLORS } from '@/utils/quota/constants';

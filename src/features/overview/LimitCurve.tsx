@@ -34,7 +34,13 @@ export function LimitCurve({ status, readings, now }: LimitCurveProps) {
     days.push(midnight.getTime());
     midnight.setDate(midnight.getDate() + 1);
   }
-  const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: 'short' });
+  // A month has no room for every weekday, so it gets one date a week.
+  const isLong = days.length > 10;
+  const ticks = isLong ? days.filter((_, index) => index % 7 === 3) : days;
+  const tickName = new Intl.DateTimeFormat(
+    i18n.language,
+    isLong ? { day: 'numeric', month: 'short' } : { weekday: 'short' }
+  );
 
   return (
     <div className={`${styles.curve} ${styles[`tone-${status.forecast.kind}`]}`}>
@@ -44,7 +50,7 @@ export function LimitCurve({ status, readings, now }: LimitCurveProps) {
         role="img"
         aria-label={t('curve', { percent: Math.round(status.window.remaining) })}
       >
-        {days.map((day) => (
+        {ticks.map((day) => (
           <line key={day} className={styles.curveDay} x1={x(day)} x2={x(day)} y1={0} y2={HEIGHT} />
         ))}
         <line className={styles.curvePace} x1={0} y1={0} x2={WIDTH} y2={HEIGHT} />
@@ -64,16 +70,16 @@ export function LimitCurve({ status, readings, now }: LimitCurveProps) {
         )}
       </svg>
       <p aria-hidden="true">
-        {days
+        {ticks
           .filter((day) => endMs - day > 12 * HOUR_MS)
           .map((day) => (
             <span
               key={day}
               style={{
-                left: `${((Math.min(day + DAY_MS / 2, endMs) - startMs) / (endMs - startMs)) * 100}%`,
+                left: `${((Math.min(isLong ? day : day + DAY_MS / 2, endMs) - startMs) / (endMs - startMs)) * 100}%`,
               }}
             >
-              {weekday.format(day)}
+              {tickName.format(day)}
             </span>
           ))}
       </p>

@@ -27,3 +27,15 @@ export const formatChange = (percent: number, language: string) =>
   `${new Intl.NumberFormat(language, { maximumFractionDigits: 0, signDisplay: 'exceptZero' })
     .format(Math.round(percent))
     .replace('-', '−')} %`;
+
+/** Finer than 1/2/5, so a peak of 112 does not leave half the chart empty. */
+const STEP_LADDER = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] as const;
+
+/** Rounds up to a value that reads well on an axis. */
+export function niceCeil(value: number): number {
+  if (value <= 0) return 1;
+  const magnitude = 10 ** Math.floor(Math.log10(value));
+  const normalized = value / magnitude;
+  const step = STEP_LADDER.find((candidate) => normalized <= candidate) ?? 10;
+  return step * magnitude;
+}

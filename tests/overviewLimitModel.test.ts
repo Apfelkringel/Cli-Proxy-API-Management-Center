@@ -6,6 +6,7 @@ import {
   limitStatuses,
   limitWindows,
   overallVerdict,
+  paceBudget,
   scarcestStatus,
   type LimitWindow,
 } from '@/features/overview/limitModel';
@@ -47,6 +48,27 @@ describe('forecastWindow', () => {
     expect(forecastWindow(week(95, 6.9), NOW).kind).toBe('unknown');
     expect(forecastWindow(week(0, -0.1), NOW).kind).toBe('unknown');
     expect(forecastWindow({ ...week(50, 1), resetAtMs: null }, NOW).kind).toBe('unknown');
+  });
+});
+
+describe('paceBudget', () => {
+  test('compares what may go per day with what went so far', () => {
+    // 80 % in 3.5 days so far, 20 % left for the other 3.5 days.
+    const budget = paceBudget(week(20, 3.5), NOW);
+    expect(budget?.unit).toBe('day');
+    expect(budget?.allowed).toBeCloseTo(20 / 3.5);
+    expect(budget?.actual).toBeCloseTo(80 / 3.5);
+  });
+
+  test('counts in hours on the last day', () => {
+    const budget = paceBudget(week(12, 0.5), NOW);
+    expect(budget?.unit).toBe('hour');
+    expect(budget?.allowed).toBeCloseTo(1);
+  });
+
+  test('says nothing without a reset or at its very start', () => {
+    expect(paceBudget({ ...week(50, 1), resetAtMs: null }, NOW)).toBeNull();
+    expect(paceBudget(week(100, 7), NOW)).toBeNull();
   });
 });
 

@@ -76,12 +76,12 @@ const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: strin
 
 const resources = [
   {
-    href: 'https://github.com/router-for-me/CLIProxyAPI',
+    href: 'https://github.com/Apfelkringel/CLIProxyAPI',
     Icon: IconGithub,
     label: 'system_info.link_main_repo',
   },
   {
-    href: 'https://github.com/router-for-me/Cli-Proxy-API-Management-Center',
+    href: 'https://github.com/Apfelkringel/Cli-Proxy-API-Management-Center',
     Icon: IconCode,
     label: 'system_info.link_webui_repo',
   },

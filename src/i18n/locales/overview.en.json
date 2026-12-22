@@ -6,7 +6,7 @@
   "verdict_runs_out": "{{account}} lasts until {{time}}",
   "verdict_empty": "{{account}} is used up",
   "sub_good": "At your current pace every limit lasts until its next reset.",
-  "sub_runs_out": "{{window}}: at this pace it ends {{duration}} before the reset.",
+  "sub_runs_out": "{{window}}: that is {{duration}} before the reset.",
   "sub_empty": "{{window}}: back {{time}}.",
   "sub_none": "Sign in to an account to see how much is left.",
   "running_one": "{{count}} request running",
@@ -66,5 +66,13 @@
   "today_title": "Today",
   "today_empty": "Nothing went through the proxy today.",
   "today_failed": "Today's usage could not be loaded: {{message}}",
-  "usage_link": "See all usage"
+  "usage_link": "See all usage",
+  "budget_day": "It lasts with at most {{allowed}}% per day; so far it is {{actual}}%.",
+  "budget_hour": "It lasts with at most {{allowed}}% per hour; so far it is {{actual}}%.",
+  "advice_now": "{{account}}: redeem your free reset now to continue right away.",
+  "advice_whenEmpty": "{{account}}: redeem your free reset once the limit is used up, about {{time}}.",
+  "advice_beforeExpiry": "{{account}}: your free reset expires {{time}}, before the limit is used up. Redeem it shortly before.",
+  "advice_expires": "It expires {{time}}.",
+  "advice_link": "Go to limits",
+  "used_by": "Used by: {{models}}"
 }

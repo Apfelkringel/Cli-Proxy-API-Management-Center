@@ -1,6 +1,16 @@
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -177,7 +187,9 @@ export function LogsPage() {
   const config = useConfigStore((state) => state.config);
   const requestLogEnabled = config?.requestLog ?? false;
 
-  const [activeTab, setActiveTab] = useState<TabType>('logs');
+  // Without a log file only the error logs have something to show.
+  const [chosenTab, setActiveTab] = useState<TabType | null>(null);
+  const activeTab = chosenTab ?? (config && !config.loggingToFile ? 'errors' : 'logs');
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [hideManagementLogs, setHideManagementLogs] = useLocalStorage(
@@ -465,7 +477,10 @@ export function LogsPage() {
     async (raw: string) => {
       const ok = await copyToClipboard(raw);
       if (ok) {
-        showNotification(t('logs.copy_success', { defaultValue: 'Copied to clipboard' }), 'success');
+        showNotification(
+          t('logs.copy_success', { defaultValue: 'Copied to clipboard' }),
+          'success'
+        );
       } else {
         showNotification(t('logs.copy_failed', { defaultValue: 'Copy failed' }), 'error');
       }
@@ -573,7 +588,8 @@ export function LogsPage() {
                   cpaNeedsFileLogging
                     ? 'logs.cpa_file_logging_required'
                     : 'logs.file_logging_required'
-                )}
+                )}{' '}
+                <Link to="/config?field=loggingToFile">{t('nav.config_management')}</Link>
               </div>
             )}
             {error && (
