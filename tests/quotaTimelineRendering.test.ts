@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { beforeAll, describe, expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '../src/i18n/index';
@@ -19,6 +19,10 @@ const baseProps = {
   resolvedTheme: 'light' as const,
   now: new Date(2026, 6, 29, 12).getTime(),
 };
+
+beforeAll(async () => {
+  await i18n.changeLanguage('en');
+});
 
 describe('QuotaTimeline rendering', () => {
   test('shows the selected period date instead of always labelling it Today', () => {
