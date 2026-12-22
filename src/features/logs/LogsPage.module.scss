@@ -549,6 +549,22 @@
     flex-wrap: wrap;
   }
 }
+.errorFiles {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+
+  summary {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  &[open] summary {
+    margin-bottom: 12px;
+  }
+}
 .errorLogViewer {
   display: flex;
   flex-direction: column;

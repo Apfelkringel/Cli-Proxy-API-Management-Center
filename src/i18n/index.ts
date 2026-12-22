@@ -12,6 +12,8 @@ import ru from './locales/ru.json';
 import vi from './locales/vi.json';
 import ko from './locales/ko.json';
 import tr from './locales/tr.json';
+import errorsDe from './locales/errors.de.json';
+import errorsEn from './locales/errors.en.json';
 import overviewDe from './locales/overview.de.json';
 import overviewEn from './locales/overview.en.json';
 import usageDe from './locales/usage.de.json';
@@ -22,15 +24,15 @@ i18n.use(initReactI18next).init({
   resources: {
     'zh-CN': { translation: zhCN },
     'zh-TW': { translation: zhTW },
-    en: { translation: en, overview: overviewEn, usage: usageEn },
-    de: { translation: de, overview: overviewDe, usage: usageDe },
+    en: { translation: en, errors: errorsEn, overview: overviewEn, usage: usageEn },
+    de: { translation: de, errors: errorsDe, overview: overviewDe, usage: usageDe },
     ru: { translation: ru },
     vi: { translation: vi },
     ko: { translation: ko },
     tr: { translation: tr },
   },
   lng: getInitialLanguage(),
-  // The overview and usage texts exist in German and English only.
+  // The errors, overview and usage texts exist in German and English only.
   fallbackLng: 'en',
   interpolation: {
     escapeValue: false, // React 已经转义

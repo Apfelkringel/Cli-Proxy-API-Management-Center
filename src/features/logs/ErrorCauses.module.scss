@@ -1,0 +1,75 @@
+@use '../../styles/variables' as *;
+
+.loading {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.causes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cause {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 16px 0;
+
+  & + & {
+    border-top: 1px solid var(--border-color);
+  }
+
+  &:first-child {
+    padding-top: 0;
+  }
+}
+
+.text {
+  min-width: 0;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.4;
+    color: var(--text-primary);
+  }
+
+  p {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .message {
+    font-family: $font-mono;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+}
+
+@media (max-width: 480px) {
+  .cause {
+    flex-direction: column;
+  }
+}

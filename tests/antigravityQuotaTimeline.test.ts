@@ -88,13 +88,15 @@ describe('Antigravity grouped timeline', () => {
   });
 
   test('renders each pool label separately from long account names in both views', () => {
-    const accountName = 'a-very-long-account-name-that-would-hide-the-quota-group@example.com';
+    const email = 'a-very-long-account-name-that-would-hide-the-quota-group@example.com';
+    const accountName = `${i18n.t('auth_files.filter_antigravity')} · ${email}`;
     for (const initialMode of ['weekly', 'session'] as const) {
       const markup = renderToStaticMarkup(
         createElement(QuotaTimeline, {
-          entries: [{ type: 'antigravity', file: { name: 'account.json', type: 'antigravity' } }],
+          entries: [
+            { type: 'antigravity', file: { name: 'account.json', type: 'antigravity', email } },
+          ],
           quotaFor: () => quota,
-          displayNameFor: () => accountName,
           resolvedTheme: 'light',
           now,
           initialMode,
@@ -114,6 +116,7 @@ describe('Antigravity grouped timeline', () => {
       expect(
         markup.match(new RegExp(`title="${accountName}">${accountName}</span>`, 'g'))
       ).toHaveLength(3);
+      expect(markup).toContain(i18n.t('antigravity_quota.weekly_limit'));
       expect(markup).not.toContain('role="status"');
     }
   });

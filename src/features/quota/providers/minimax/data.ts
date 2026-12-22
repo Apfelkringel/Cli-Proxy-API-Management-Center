@@ -18,6 +18,11 @@ import { createStatusError, isDisabledAuthFile, resolveAuthProvider } from '@/ut
 import { HOUR_MS } from '@/utils/time/durations';
 import type { QuotaProviderData } from '../types';
 
+export const MINIMAX_WINDOW_LABELS: Record<MinimaxQuotaWindow['id'], string> = {
+  'five-hour': 'minimax_quota.five_hour',
+  weekly: 'minimax_quota.weekly',
+};
+
 const MINIMAX_HOST = /^api\.(minimax\.io|minimaxi\.com)$/;
 
 const minimaxOrigin = (baseUrl: string): string | null => {

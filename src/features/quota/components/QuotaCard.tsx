@@ -157,16 +157,21 @@ export function QuotaCard(props: QuotaCardProps) {
             <span className={styles.iconFallback}>{typeLabel.slice(0, 1).toUpperCase()}</span>
           </ProviderArtwork>
         </span>
-        <span className={styles.fileName} title={displayName}>
-          {displayName}
-        </span>
+        <div className={styles.identity}>
+          <h3 className={styles.provider}>{typeLabel}</h3>
+          {displayName !== typeLabel && (
+            <p className={styles.account} title={file.name}>
+              {displayName}
+            </p>
+          )}
+        </div>
         {glance !== undefined && (
           <button
             type="button"
             className={styles.glanceToggle}
             onClick={onToggleGlance}
             aria-expanded={!glance}
-            aria-label={`${t(glance ? 'card_layout.show_details' : 'card_layout.hide_details')}: ${displayName}`}
+            aria-label={`${t(glance ? 'card_layout.show_details' : 'card_layout.hide_details')}: ${typeLabel}, ${displayName}`}
             title={t(glance ? 'card_layout.show_details' : 'card_layout.hide_details')}
           >
             <IconChevronDown size={14} />

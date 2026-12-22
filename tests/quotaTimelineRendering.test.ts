@@ -15,7 +15,6 @@ const entries: QuotaFileEntry[] = [
 
 const baseProps = {
   entries,
-  displayNameFor: (name: string) => name,
   resolvedTheme: 'light' as const,
   now: new Date(2026, 6, 29, 12).getTime(),
 };
@@ -105,7 +104,6 @@ describe('QuotaTimeline rendering', () => {
             type: 'kimi',
           },
         ],
-        displayNameFor: (name: string) => name,
         resolvedTheme: 'light',
         now: new Date('2099-07-31T04:40:00Z').getTime(),
         initialMode: 'session',
@@ -113,8 +111,28 @@ describe('QuotaTimeline rendering', () => {
       })
     );
 
-    expect(markup).toContain('kimi-real-response.json');
+    expect(markup).toContain('Kimi · kimi-real-response');
     expect(markup).not.toContain('role="status"');
+  });
+
+  test('names the MiniMax limits, which come without a label', () => {
+    const resetAtMs = baseProps.now + 60 * 60 * 1000;
+    const markup = renderToStaticMarkup(
+      createElement(QuotaTimeline, {
+        ...baseProps,
+        entries: [{ file: { name: 'MiniMax', type: 'minimax' }, type: 'minimax' }],
+        quotaFor: () => ({
+          status: 'success',
+          windows: [
+            { id: 'five-hour', usedPercent: 100, resetAtMs, periodHours: 5 },
+            { id: 'weekly', usedPercent: 89, resetAtMs, periodHours: 168 },
+          ],
+        }),
+      })
+    );
+
+    expect(markup).toContain('5 hours <b>0%</b>');
+    expect(markup).toContain('Weekly <b>11%</b>');
   });
 
   test('renders an unexpired Codex reset credit as an expiry tick', () => {
@@ -126,7 +144,6 @@ describe('QuotaTimeline rendering', () => {
             type: 'codex',
           },
         ],
-        displayNameFor: (name: string) => name,
         resolvedTheme: 'light',
         now: new Date(2026, 6, 29, 12).getTime(),
         quotaFor: () => ({

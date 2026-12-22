@@ -1,3 +1,4 @@
+import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import type { AuthFileItem } from '@/types';
 import { normalizeRecentRequestAuthIndex } from '@/utils/recentRequests';
 import { isDevinFile, isPluginQuotaFile, resolveAuthProvider } from './validators';
@@ -16,11 +17,13 @@ export function getQuotaCacheKey(file: AuthFileItem): string {
   return `${file.name}${QUOTA_IDENTITY_SEPARATOR}${authIndex ?? ''}`;
 }
 
-/** Disambiguate same-name cards without ever falling back to account (a secret). */
+/** Name the account like the accounts page does, never by its `account` (a secret). */
 export function getQuotaDisplayName(file: AuthFileItem): string {
-  if (!isDevinFile(file) && !isPluginQuotaFile(file)) return file.name;
-  const identity = file.email?.trim() || normalizeRecentRequestAuthIndex(file.authIndex);
-  return identity ? `${file.name} · ${identity}` : file.name;
+  const { primary, kind } = deriveAuthFileIdentity(file);
+  if (kind !== 'fileName' || (!isDevinFile(file) && !isPluginQuotaFile(file))) return primary;
+  // One file can hold several accounts, which then differ in nothing but the index.
+  const authIndex = normalizeRecentRequestAuthIndex(file.authIndex);
+  return authIndex ? `${primary} · ${authIndex}` : primary;
 }
 
 /** Resolve a cache identity back to the physical filename used by file mutations. */

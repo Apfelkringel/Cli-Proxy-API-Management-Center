@@ -10,7 +10,7 @@ import {
 } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -38,6 +38,7 @@ import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
 import { logsApi, LogPreviewTooLargeError, type ErrorLogFile } from '@/services/api/logs';
+import { ErrorCauses } from './ErrorCauses';
 import { INITIAL_VISIBLE_LINES } from './model/logBuffer';
 import { useLogStream } from './hooks/useLogStream';
 import { copyToClipboard } from '@/utils/clipboard';
@@ -188,7 +189,10 @@ export function LogsPage() {
   const requestLogEnabled = config?.requestLog ?? false;
 
   // Without a log file only the error logs have something to show.
-  const [chosenTab, setActiveTab] = useState<TabType | null>(null);
+  const [searchParams] = useSearchParams();
+  const [chosenTab, setActiveTab] = useState<TabType | null>(
+    searchParams.get('tab') === 'errors' ? 'errors' : null
+  );
   const activeTab = chosenTab ?? (config && !config.loggingToFile ? 'errors' : 'logs');
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -1043,42 +1047,48 @@ export function LogsPage() {
                 ) : errorLogs.length === 0 ? (
                   <div className="hint">{t('logs.error_logs_empty')}</div>
                 ) : (
-                  <div className="item-list">
-                    {errorLogs.map((item) => (
-                      <div key={item.name} className="item-row">
-                        <div className="item-meta">
-                          <div className="item-title">{item.name}</div>
-                          <div className="item-subtitle">
-                            {item.size ? `${(item.size / 1024).toFixed(1)} KB` : ''}{' '}
-                            {item.modified ? formatUnixTimestamp(item.modified) : ''}
+                  <>
+                    <ErrorCauses logs={errorLogs} onOpen={(item) => void openErrorLog(item)} />
+                    <details className={styles.errorFiles}>
+                      <summary>{t('errors:all_files', { total: errorLogs.length })}</summary>
+                      <div className="item-list">
+                        {errorLogs.map((item) => (
+                          <div key={item.name} className="item-row">
+                            <div className="item-meta">
+                              <div className="item-title">{item.name}</div>
+                              <div className="item-subtitle">
+                                {item.size ? `${(item.size / 1024).toFixed(1)} KB` : ''}{' '}
+                                {item.modified ? formatUnixTimestamp(item.modified) : ''}
+                              </div>
+                            </div>
+                            <div className="item-actions">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                  void openErrorLog(item);
+                                }}
+                                disabled={disableControls}
+                              >
+                                <span className={styles.buttonContent}>
+                                  <IconEye size={16} />
+                                  {t('logs.error_logs_open')}
+                                </span>
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => downloadErrorLog(item.name)}
+                                disabled={disableControls}
+                              >
+                                {t('logs.error_logs_download')}
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-                        <div className="item-actions">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                              void openErrorLog(item);
-                            }}
-                            disabled={disableControls}
-                          >
-                            <span className={styles.buttonContent}>
-                              <IconEye size={16} />
-                              {t('logs.error_logs_open')}
-                            </span>
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => downloadErrorLog(item.name)}
-                            disabled={disableControls}
-                          >
-                            {t('logs.error_logs_download')}
-                          </Button>
-                        </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </details>
+                  </>
                 )}
               </div>
             </div>
