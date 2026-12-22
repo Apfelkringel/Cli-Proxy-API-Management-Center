@@ -172,32 +172,21 @@ export function AuthFileCard(props: AuthFileCardProps) {
   return (
     <article className={cardClasses} style={cardStyle}>
       <header className={styles.head}>
-        <span className={styles.mark}>
-          <span
-            className={styles.logo}
-            style={
-              isThemeSurfaceIconProvider(providerKey)
-                ? { background: getThemeSurfaceIconBackground(resolvedTheme) }
-                : undefined
-            }
+        <span
+          className={styles.logo}
+          style={
+            isThemeSurfaceIconProvider(providerKey)
+              ? { background: getThemeSurfaceIconBackground(resolvedTheme) }
+              : undefined
+          }
+        >
+          <ProviderArtwork
+            provider={providerKey}
+            src={getAuthFileIcon(providerKey, resolvedTheme)}
+            className={styles.logoImage}
           >
-            <ProviderArtwork
-              provider={providerKey}
-              src={getAuthFileIcon(providerKey, resolvedTheme)}
-              className={styles.logoImage}
-            >
-              <span aria-hidden="true">{typeLabel.slice(0, 1).toUpperCase()}</span>
-            </ProviderArtwork>
-          </span>
-          {!isRuntimeOnly && (
-            <SelectionCheckbox
-              checked={selected}
-              onChange={() => onToggleSelect(file.name)}
-              className={styles.selection}
-              ariaLabel={t('auth_files.card_select', { name: file.name })}
-              title={t('auth_files.card_select', { name: file.name })}
-            />
-          )}
+            <span aria-hidden="true">{typeLabel.slice(0, 1).toUpperCase()}</span>
+          </ProviderArtwork>
         </span>
         <div className={styles.identity}>
           <h3 className={styles.provider}>{typeLabel}</h3>
@@ -405,6 +394,15 @@ export function AuthFileCard(props: AuthFileCardProps) {
             </div>
           )}
         </div>
+        {!isRuntimeOnly && (
+          <SelectionCheckbox
+            checked={selected}
+            onChange={() => onToggleSelect(file.name)}
+            className={styles.selection}
+            ariaLabel={t('auth_files.card_select', { name: file.name })}
+            title={t('auth_files.card_select', { name: file.name })}
+          />
+        )}
       </footer>
     </article>
   );

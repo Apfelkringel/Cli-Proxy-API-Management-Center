@@ -28,7 +28,7 @@
 }
 
 .cardDisabled > :not(.actions, .head),
-.cardDisabled .mark,
+.cardDisabled .logo,
 .cardDisabled .identity {
   opacity: 0.68;
 }
@@ -55,7 +55,7 @@
   }
 }
 
-/* ---------- 头部：图标（悬停时换成选择框）+ 账号 + 开关 ---------- */
+/* ---------- 头部：图标 + 账号 + 开关 ---------- */
 
 .head {
   display: flex;
@@ -63,16 +63,9 @@
   gap: 12px;
 }
 
-.mark {
-  position: relative;
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-}
-
 .logo {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 38px;
@@ -88,37 +81,6 @@
   width: 22px;
   height: 22px;
   object-fit: contain;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .logo,
-  .selection {
-    transition: opacity var(--dur-press) var(--ease-out-strong);
-  }
-
-  .selection {
-    position: absolute;
-    inset: 0;
-    justify-content: center;
-    opacity: 0;
-  }
-
-  .card:hover .selection,
-  .selection:focus-within,
-  .cardSelected .selection {
-    opacity: 1;
-  }
-
-  .card:hover .selection,
-  .cardSelected .selection {
-    background: var(--bg-primary);
-  }
-
-  .card:hover .mark:has(.selection) .logo,
-  .mark:focus-within .logo,
-  .cardSelected .logo {
-    opacity: 0;
-  }
 }
 
 .identity {
@@ -554,9 +516,14 @@
   transform: scale(0.96);
 }
 
+.selection {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 @include mobile {
   .actionsMain {
-    width: 100%;
+    flex: 1;
   }
 
   .actionsMain > :global(.btn) {
