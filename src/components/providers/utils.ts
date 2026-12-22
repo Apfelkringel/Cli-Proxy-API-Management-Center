@@ -151,7 +151,7 @@ const normalizeProviderRecentKey = (value: unknown): string =>
     .trim()
     .toLowerCase();
 
-const getProviderRecentUsageEntry = (
+export const getProviderRecentUsageEntry = (
   usageByProvider: ProviderRecentUsageMap,
   provider: string,
   apiKey?: string,

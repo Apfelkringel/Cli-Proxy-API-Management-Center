@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
@@ -23,6 +24,7 @@ import {
   hasAuthFileStatusWarning,
   getTypeColor,
   getTypeLabel,
+  isConfigKeyAccount,
   isRuntimeOnlyAuthFile,
   normalizeProviderKey,
   supportsAuthFileManualRefresh,
@@ -67,6 +69,7 @@ export type AuthFileCardProps = {
 
 export function AuthFileCard(props: AuthFileCardProps) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const {
     file,
     compact,
@@ -91,6 +94,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
   } = props;
 
   const isRuntimeOnly = isRuntimeOnlyAuthFile(file);
+  const isConfigKey = isConfigKeyAccount(file);
   const providerKey = normalizeProviderKey(String(file.type ?? file.provider ?? 'unknown'));
   const isAistudio = providerKey === 'aistudio';
   const showModelsButton = !isRuntimeOnly || isAistudio;
@@ -100,7 +104,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const typeColor = getTypeColor(providerKey, resolvedTheme);
 
   const quotaType = resolveAuthFileQuotaType(file, quotaFilterType);
-  const showQuotaLayout = Boolean(quotaType) && !isRuntimeOnly && !compact;
+  const showQuotaLayout = Boolean(quotaType) && (!isRuntimeOnly || isConfigKey) && !compact;
 
   const successCount = file.successCount ?? 0;
   const failureCount = file.failureCount ?? 0;
@@ -174,7 +178,9 @@ export function AuthFileCard(props: AuthFileCardProps) {
           </span>
         </h3>
         {isRuntimeOnly && (
-          <span className={styles.runtimeLabel}>{t('auth_files.type_virtual')}</span>
+          <span className={styles.runtimeLabel}>
+            {t(isConfigKey ? 'common.api_key' : 'auth_files.type_virtual')}
+          </span>
         )}
       </header>
 
@@ -248,35 +254,39 @@ export function AuthFileCard(props: AuthFileCardProps) {
         <ProviderStatusBar statusData={statusData} styles={styles} />
       </div>
 
-      <div className={styles.metaRow}>
-        <span title={t('auth_files.file_size')}>{file.size ? formatFileSize(file.size) : '-'}</span>
-        <span className={styles.metaDivider} aria-hidden="true">
-          ·
-        </span>
-        <span title={t('auth_files.file_modified')}>{formatModified(file)}</span>
-        {priorityValue !== undefined && (
-          <>
-            <span className={styles.metaDivider} aria-hidden="true">
-              ·
-            </span>
-            <span className={styles.metaPriority} title={t('auth_files.priority_hint')}>
-              <span className={styles.metaMetricLabel}>{t('auth_files.priority_display')}</span>
-              <span>{priorityValue}</span>
-            </span>
-          </>
-        )}
-        {weightValue !== undefined && (
-          <>
-            <span className={styles.metaDivider} aria-hidden="true">
-              ·
-            </span>
-            <span className={styles.metaWeight} title={t('auth_files.weight_tooltip')}>
-              <span className={styles.metaMetricLabel}>{t('auth_files.weight_display')}</span>
-              <span>{weightValue}</span>
-            </span>
-          </>
-        )}
-      </div>
+      {!isConfigKey && (
+        <div className={styles.metaRow}>
+          <span title={t('auth_files.file_size')}>
+            {file.size ? formatFileSize(file.size) : '-'}
+          </span>
+          <span className={styles.metaDivider} aria-hidden="true">
+            ·
+          </span>
+          <span title={t('auth_files.file_modified')}>{formatModified(file)}</span>
+          {priorityValue !== undefined && (
+            <>
+              <span className={styles.metaDivider} aria-hidden="true">
+                ·
+              </span>
+              <span className={styles.metaPriority} title={t('auth_files.priority_hint')}>
+                <span className={styles.metaMetricLabel}>{t('auth_files.priority_display')}</span>
+                <span>{priorityValue}</span>
+              </span>
+            </>
+          )}
+          {weightValue !== undefined && (
+            <>
+              <span className={styles.metaDivider} aria-hidden="true">
+                ·
+              </span>
+              <span className={styles.metaWeight} title={t('auth_files.weight_tooltip')}>
+                <span className={styles.metaMetricLabel}>{t('auth_files.weight_display')}</span>
+                <span>{weightValue}</span>
+              </span>
+            </>
+          )}
+        </div>
+      )}
 
       {supportsSiwcBinding(file) && (
         <div className={styles.siwcRow}>
@@ -295,6 +305,17 @@ export function AuthFileCard(props: AuthFileCardProps) {
 
       <footer className={styles.actions}>
         <div className={styles.actionsMain}>
+          {isConfigKey && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate('/ai-providers')}
+              title={t('nav_meta.ai_providers')}
+            >
+              <IconSettings size={14} />
+              {t('nav.ai_providers')}
+            </Button>
+          )}
           {showModelsButton && (
             <Button
               variant="secondary"

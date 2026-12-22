@@ -31,7 +31,17 @@ export type AuthFileModelItem = {
 export type AuthFileIconAsset = string | { light: string; dark: string };
 
 export type QuotaProviderType =
-  'antigravity' | 'claude' | 'copilot' | 'codex' | 'devin' | 'kimi' | 'meta' | 'google-ultra' | 'minimax' | 'plugin' | 'xai';
+  | 'antigravity'
+  | 'claude'
+  | 'copilot'
+  | 'codex'
+  | 'devin'
+  | 'kimi'
+  | 'meta'
+  | 'google-ultra'
+  | 'minimax'
+  | 'plugin'
+  | 'xai';
 export type AuthFileQuotaFilter = string | null;
 export type OAuthConfigLoadError = 'loading' | 'unsupported' | 'load' | null;
 
@@ -270,6 +280,10 @@ export function isRuntimeOnlyAuthFile(file: AuthFileItem): boolean {
   if (typeof raw === 'string') return raw.trim().toLowerCase() === 'true';
   return false;
 }
+
+/** An account made from an API key in the config, not from a file. */
+export const isConfigKeyAccount = (file: AuthFileItem): boolean =>
+  typeof file.minimaxOrigin === 'string';
 
 export const formatModified = (item: AuthFileItem): string => {
   const raw = item['modtime'] ?? item.modified;
