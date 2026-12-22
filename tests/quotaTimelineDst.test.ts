@@ -21,10 +21,11 @@ for (const { zone, date, hours, startHour = 0 } of cases) {
         `
           import { createElement } from 'react';
           import { renderToStaticMarkup } from 'react-dom/server';
-          import './src/i18n/index';
+          import i18n from './src/i18n/index';
           import { QuotaTimeline } from './src/features/quota/components/QuotaTimeline';
           import { timelineSpan, timelineCells, projectLane, HOUR_MS }
             from './src/features/quota/quotaTimelineModel';
+          await i18n.changeLanguage('en');
           const now = new Date(${date.join(',')}, 12).getTime();
           const lane = {
             name: 'fixture.json', displayName: 'Fixture', provider: 'codex',

@@ -56,9 +56,17 @@ import {
   type AuthFilesStatusFilterMode,
   type AuthFilesSortMode,
 } from '@/features/authFiles/uiState';
+import { useProviderRecentRequests } from '@/components/providers/hooks/useProviderRecentRequests';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
+import { minimaxAccounts } from '@/features/quota/providers/minimax/data';
 import type { QuotaStore } from '@/features/quota/providers/types';
-import { useAuthStore, useNotificationStore, useQuotaStore, useThemeStore } from '@/stores';
+import {
+  useAuthStore,
+  useConfigStore,
+  useNotificationStore,
+  useQuotaStore,
+  useThemeStore,
+} from '@/stores';
 import styles from './AuthFilesPage.module.scss';
 
 const DEFAULT_REGULAR_PAGE_SIZE = 9;
@@ -134,7 +142,7 @@ export function AuthFilesPage() {
   );
 
   const {
-    files,
+    files: authFiles,
     filesRevision,
     selectedFiles,
     selectionCount,
@@ -169,6 +177,16 @@ export function AuthFilesPage() {
     batchSetStatus,
     batchDelete,
   } = useAuthFilesData({ onFilesMutated: invalidateDerivedCaches });
+
+  const config = useConfigStore((state) => state.config);
+  const fetchConfig = useConfigStore((state) => state.fetchConfig);
+  const { usageByProvider, refreshRecentRequests } = useProviderRecentRequests({
+    enabled: connectionStatus === 'connected',
+  });
+  const files = useMemo(
+    () => [...authFiles, ...minimaxAccounts(config, usageByProvider)],
+    [authFiles, config, usageByProvider]
+  );
 
   const recoveryFile =
     recoveryTarget?.revision === apiClient.getConnectionRevision()
@@ -374,8 +392,15 @@ export function AuthFilesPage() {
   const initialLoadDoneRef = useRef(false);
 
   const handleHeaderRefresh = useCallback(async () => {
-    await Promise.all([loadFiles({ background: true }), loadExcluded(), loadModelAlias()]);
-  }, [loadFiles, loadExcluded, loadModelAlias]);
+    await Promise.all([
+      loadFiles({ background: true }),
+      loadExcluded(),
+      loadModelAlias(),
+      refreshRecentRequests(),
+      // Without the config only the MiniMax cards are missing.
+      fetchConfig().catch(() => undefined),
+    ]);
+  }, [loadFiles, loadExcluded, loadModelAlias, refreshRecentRequests, fetchConfig]);
 
   useHeaderRefresh(handleHeaderRefresh);
 

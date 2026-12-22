@@ -7,6 +7,10 @@
 
 import type { TFunction } from 'i18next';
 import type { AuthFileItem, Config, MinimaxQuotaState, MinimaxQuotaWindow } from '@/types';
+import {
+  getProviderRecentUsageEntry,
+  type ProviderRecentUsageMap,
+} from '@/components/providers/utils';
 import { apiCallApi, getApiCallErrorMessage } from '@/services/api/apiCall';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 import { isRecord } from '@/utils/helpers';
@@ -25,22 +29,36 @@ const minimaxOrigin = (baseUrl: string): string | null => {
   }
 };
 
-/** One account per MiniMax key in the config. */
-export function minimaxAccounts(config: Config | null): AuthFileItem[] {
+/**
+ * One account per MiniMax key in the config. There is no file behind it, so it is
+ * runtime-only: it can be neither selected nor deleted.
+ */
+export function minimaxAccounts(
+  config: Config | null,
+  usage: ProviderRecentUsageMap = new Map()
+): AuthFileItem[] {
   const keys = (config?.openaiCompatibility ?? []).flatMap((provider) => {
     const origin = minimaxOrigin(provider.baseUrl);
     return origin && !provider.disabled
       ? provider.apiKeyEntries
           .filter((entry) => entry.authIndex)
-          .map(({ authIndex }) => ({ origin, authIndex }))
+          .map(({ apiKey, authIndex }) => ({
+            origin,
+            authIndex,
+            usage: getProviderRecentUsageEntry(usage, provider.name, apiKey, provider.baseUrl),
+          }))
       : [];
   });
-  return keys.map(({ origin, authIndex }, index) => ({
+  return keys.map(({ origin, authIndex, usage: { success, failed, recentRequests } }, index) => ({
     name: keys.length > 1 ? `MiniMax ${index + 1}` : 'MiniMax',
     type: 'minimax',
     provider: 'minimax',
     authIndex,
+    runtimeOnly: true,
     minimaxOrigin: origin,
+    successCount: success,
+    failureCount: failed,
+    recentRequests,
   }));
 }
 

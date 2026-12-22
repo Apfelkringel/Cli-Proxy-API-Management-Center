@@ -11,7 +11,7 @@ import {
 import type { AuthFileItem, ClaudeQuotaState } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
-import { isRuntimeOnlyAuthFile, type QuotaProviderType } from '@/features/authFiles/constants';
+import type { QuotaProviderType } from '@/features/authFiles/constants';
 import { Button } from '@/components/ui/Button';
 import { IconRefreshCw } from '@/components/ui/icons';
 import { bindQuotaClasses } from '@/features/quota/types';
@@ -69,7 +69,6 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
 
   const refreshQuotaForFile = useCallback(async () => {
     if (disableControls) return;
-    if (isRuntimeOnlyAuthFile(file)) return;
     if (file.disabled) return;
     if (quota?.status === 'loading' || resettingQuota) return;
 
@@ -129,9 +128,7 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
         variant="secondary"
         size="sm"
         className={styles.quotaResetCreditButton}
-        onClick={() => {
-          if (!isRuntimeOnlyAuthFile(file)) resetQuota(file, adapter);
-        }}
+        onClick={() => resetQuota(file, adapter)}
         disabled={!canUseResetQuota}
         loading={resettingQuota}
         title={t('codex_quota.reset_button')}

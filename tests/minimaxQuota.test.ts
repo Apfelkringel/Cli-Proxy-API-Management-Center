@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 import { minimaxAccounts, parseMinimaxWindows } from '@/features/quota/providers/minimax/data';
+import { getAuthFileListResults } from '@/features/authFiles/logic';
+import { buildRecentRequestCompositeKey } from '@/utils/recentRequests';
 import { classifyQuotaFiles } from '@/features/quota/logic';
 import { buildTimelineLane, projectLane } from '@/features/quota/quotaTimelineModel';
 import { nextRecoveryMs } from '@/features/quota/resetSchedule';
@@ -49,6 +51,25 @@ test('a MiniMax key in the config becomes an account without its secret', () => 
   expect(getQuotaCacheKey(accounts[0])).not.toBe(
     getQuotaCacheKey({ ...accounts[0], authIndex: 'b2' })
   );
+});
+
+test('a MiniMax account counts its requests and cannot be selected for deletion', () => {
+  const key = buildRecentRequestCompositeKey('https://api.minimax.io/v1', 'secret');
+  const usage = new Map([
+    ['minimax', new Map([[key, { success: 7, failed: 2, recentRequests: [] }]])],
+  ]);
+  const accounts = minimaxAccounts(config('https://api.minimax.io/v1'), usage);
+  expect(accounts[0]).toMatchObject({ successCount: 7, failureCount: 2 });
+  expect(JSON.stringify(accounts)).not.toContain('secret');
+
+  const { sorted, selectableNames } = getAuthFileListResults(
+    [{ name: 'claude.json', type: 'claude' }, ...accounts],
+    'all',
+    '',
+    'default'
+  );
+  expect(sorted).toHaveLength(2);
+  expect(selectableNames).toEqual(['claude.json']);
 });
 
 test('other hosts and switched-off providers are no MiniMax accounts', () => {

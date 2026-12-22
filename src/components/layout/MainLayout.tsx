@@ -55,6 +55,7 @@ import {
 } from '@/features/plugins/pluginResources';
 import { APIKEY_FUN_DISPLAY_NAME } from '@/features/providers/sponsor';
 import { hasApiKeyFunConfig } from '@/features/providers/sponsorBundle';
+import { minimaxAccounts } from '@/features/quota/providers/minimax/data';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
@@ -610,6 +611,9 @@ export function MainLayout() {
       })
     : [];
 
+  const accountCount =
+    authFilesCount === null ? undefined : authFilesCount + minimaxAccounts(config).length;
+
   const navGroups: SidebarNavGroup[] = [
     {
       id: 'operate',
@@ -637,11 +641,11 @@ export function MainLayout() {
           path: '/auth-files',
           labelKey: 'nav.auth_files',
           metaKey: 'nav_meta.auth_files',
-          badge: authFilesCount ?? undefined,
+          badge: accountCount,
           badgeLabel:
-            typeof authFilesCount === 'number'
-              ? t('sidebar.auth_files_count', { count: authFilesCount })
-              : undefined,
+            accountCount === undefined
+              ? undefined
+              : t('sidebar.auth_files_count', { count: accountCount }),
           icon: sidebarIcons.authFiles,
         },
         {

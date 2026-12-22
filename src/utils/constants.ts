@@ -31,7 +31,8 @@ export const MAX_AUTH_FILE_SIZE = 10 * 1024 * 1024;
 // 本地存储键名
 export const STORAGE_KEY_AUTH = 'cli-proxy-auth';
 export const STORAGE_KEY_THEME = 'cli-proxy-theme';
-export const STORAGE_KEY_LANGUAGE = 'cli-proxy-language';
+// Not the upstream key: upstream also saved the browser language there without being asked.
+export const STORAGE_KEY_LANGUAGE = 'cli-proxy-chosen-language';
 
 // 语言配置
 export const LANGUAGE_ORDER = defineLanguageOrder([
