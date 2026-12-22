@@ -40,7 +40,7 @@ export function buildNativeSections(
     if (!isRecord(group)) return [];
     const members = byIndex.get(groupIndex) ?? [];
     const keyCount = Array.isArray(group.keys) ? group.keys.length : 0;
-    // Partner credentials already have a dedicated bundle tab. Keep genuinely empty groups.
+    // Hide groups whose keys cannot be shown as members. Keep genuinely empty groups.
     if (!members.length && keyCount) return [];
     const { name, baseUrl, prefix } = normalizeNativeProviderGroup(group);
     return [

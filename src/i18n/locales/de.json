@@ -112,7 +112,6 @@
   "nav": {
     "dashboard": "Übersicht",
     "usage": "Verbrauch",
-    "quick_start": "Schnellstart",
     "ai_providers": "Anbieter",
     "auth_files": "Konten",
     "oauth": "Konto anmelden",
@@ -133,7 +132,6 @@
   "nav_meta": {
     "dashboard": "Aktueller Überblick",
     "usage": "Tokens, Gegenwert und Modelle",
-    "quick_start": "APIKEY.FUN einrichten",
     "ai_providers": "Modelle und Anbieter-Server",
     "auth_files": "Konten und Kontodateien",
     "routing": "Prioritäten und Ausweichregeln",
@@ -910,7 +908,6 @@
     "kimi_ai_oauth_polling_error": "Anmeldestatus konnte nicht geprüft werden:",
     "kimi_oauth_title": "Kimi China (kimi.com)",
     "kimi_oauth_button": "Bei Kimi China anmelden",
-    "kimi_sign_up_button": "Jetzt registrieren",
     "kimi_oauth_hint": "Nur für kimi.com-Konten (China); internationale Konten nutzen den Eintrag für kimi.ai.",
     "kimi_open_link": "Link öffnen",
     "kimi_copy_link": "Link kopieren",
@@ -967,10 +964,6 @@
     "remote_access_disabled": "Diese Anmeldeart ist über Fernzugriff nicht verfügbar. Bitte öffne die Oberfläche direkt über localhost.",
     "kimi_oauth_name": "Kimi China",
     "kimi_ai_oauth_name": "Kimi International",
-    "sponsor_site_china": "China",
-    "sponsor_site_international": "International",
-    "sponsor_kimi_caption": "Anmeldung per Gerätecode · getrennte Konten je Website",
-    "sponsor_sign_up": "Bei Open Platform registrieren",
     "method_device": "Gerätecode",
     "method_browser": "Browser-Anmeldung",
     "method_plugin": "Plugin",
@@ -995,7 +988,6 @@
     "login_proxy_clear": "Leeren",
     "login_proxy_invalid": "Ungültige Proxy-URL. Nutze http, https, socks5 oder socks5h mit einem Host (socks5 braucht einen Port), ohne Pfad oder Parameter.",
     "login_proxy_in_use": "Anmeldung über Proxy",
-    "sign_up_prompt": "Noch kein Konto?",
     "copied": "Kopiert"
   },
   "stats": {
@@ -1469,7 +1461,6 @@
         "network": {
           "title": "Netzwerk",
           "proxy_url": "Proxy-URL",
-          "proxy_url_sponsor_hint": "Keinen passenden Proxy?",
           "request_retry": "Wiederholungen pro Anfrage",
           "max_retry_credentials": "Max. Konten für Wiederholungen",
           "max_retry_credentials_hint": "Leer lassen, um keinen Wert zu setzen. 0 oder eine negative ganze Zahl probiert alle verfügbaren Konten durch.",
@@ -2010,7 +2001,6 @@
     "connection_required": "Bitte zuerst eine Verbindung herstellen",
     "refresh_failed": "Aktualisieren fehlgeschlagen",
     "update_failed": "Aktualisierung fehlgeschlagen",
-    "add_failed": "Hinzufügen fehlgeschlagen",
     "delete_failed": "Löschen fehlgeschlagen",
     "upload_failed": "Hochladen fehlgeschlagen",
     "download_failed": "Herunterladen fehlgeschlagen",
@@ -2198,7 +2188,6 @@
     "actions": {
       "refresh": "Aktualisieren",
       "syncing": "Wird abgeglichen",
-      "new": "Neu",
       "edit": "Bearbeiten",
       "view": "Ansehen",
       "delete": "Löschen",
@@ -2212,12 +2201,9 @@
     },
     "categories": {
       "title": "Anbieter",
-      "quickFill": "Schnelleinrichtung",
       "activeCount": "{{active}}/{{total}} aktiv"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "meta": "Muse (Meta)",
       "gemini": "Gemini",
       "interactions": "Interactions API",
@@ -2225,11 +2211,7 @@
       "xai": "xAI",
       "claude": "Claude",
       "vertex": "Vertex",
-      "openaiCompatibility": "OpenAI-kompatibel",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "Qiniu Cloud",
-      "kimi": "Kimi"
+      "openaiCompatibility": "OpenAI-kompatibel"
     },
     "table": {
       "metrics": {
@@ -2243,76 +2225,6 @@
       "filterPlaceholder": "Schlüssel, URLs, Präfixe suchen …",
       "emptyBrand": "Noch keine Konfiguration für {{provider}}",
       "noMatch": "Keine Einträge passen zu den aktuellen Filtern"
-    },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} wird je nach Protokoll in den passenden API-Schlüssel-Einträgen gespeichert; diese Ansicht verwaltet sie gemeinsam.",
-      "registerLink": "Hier registrieren",
-      "registerNow": "Jetzt registrieren",
-      "dashboardLink": "Übersicht",
-      "emptyRegisterHint": "Noch nicht eingerichtet.",
-      "apiKeyHint": "Dieser Schlüssel wird nur in der gewählten Gruppen-/Protokoll-Konfiguration gespeichert.",
-      "usageCheck": "Verbrauch prüfen",
-      "usageChecking": "Wird geprüft",
-      "usageRemaining": "Übrig: {{amount}} {{unit}}",
-      "usageBreakdown": "Verbraucht {{used}} / Limit {{limit}}",
-      "usageStatus": "Status: {{status}}",
-      "usageInvalid": "Ungültiger Schlüssel",
-      "usageEmpty": "Der Endpunkt hat keine Verbrauchsdaten geliefert.",
-      "usageApiKeyRequired": "API-Schlüssel erforderlich",
-      "ambiguousProtocols": "Mehrere Gruppen passen zu {{protocols}}. Bearbeite diese Gruppen stattdessen im jeweiligen Anbieter-Editor.",
-      "aggregationConflict": "Dieser gruppierte Anbieter enthält mehrere Server-Konfigurationen oder OpenAI-Schlüssel. Bearbeite ihn in der ursprünglichen Konfiguration, um Datenverlust zu vermeiden.",
-      "partialMutationWarning": "Der Vorgang ist fehlgeschlagen, nachdem ein oder mehrere Protokolle möglicherweise schon geändert wurden. Die aktuelle Konfiguration wurde neu geladen – prüfe sie vor einem neuen Versuch.",
-      "groupedKeysTitle": "Gruppierte Schlüssel",
-      "groupedKeysHint": "Plattform-Schlüssel können beim Erstellen an eine Gruppe gebunden sein. Jeder gruppierte Schlüssel hier verwaltet ein Protokoll, und die Modellsuche nutzt nur dieses Protokoll.",
-      "groupedKey": "Gruppierter Schlüssel #{{index}}",
-      "addGroupedKey": "Gruppierten Schlüssel hinzufügen",
-      "removeGroupedKey": "Gruppierten Schlüssel entfernen",
-      "protocol": "Gruppe/Protokoll",
-      "protocolEndpoint": "Aktueller Protokoll-Endpunkt",
-      "urlMode": "{{provider}}-URL",
-      "urlHint": "Alle URLs nutzen dieselben API-Regeln. Beim Speichern wird nur der Endpunkt für das gewählte Protokoll übernommen.",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "Globale Route mit hohem Schutz",
-        "aiCodeMirrorDomestic": "Optimierte Route für Festlandchina",
-        "standard": "Standard-URL",
-        "apikeyFunGlobal": "Globale Beschleunigung",
-        "apikeyFunMainland": "Optimiert für Festlandchina",
-        "domestic": "Route Festlandchina",
-        "overseas": "Internationale Route",
-        "mainlandChina": "Festlandchina (empfohlen)",
-        "global": "Global"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "Eine besonders geschützte Route für weltweiten Zugriff.",
-        "aiCodeMirrorDomestic": "Eine für Netze in Festlandchina optimierte Route.",
-        "domestic": "Für Nutzer und Dienste in Festlandchina; meist geringere Verzögerung in chinesischen Netzen.",
-        "overseas": "Für weltweite Einsätze, grenzüberschreitenden Zugriff oder Modelle außerhalb Chinas.",
-        "mainlandChinaRecommended": "Empfohlen für Nutzer und Dienste in Netzen in Festlandchina.",
-        "global": "Für Nutzer und Dienste in allen anderen Regionen."
-      },
-      "modelsTitle": "Modelleinstellungen pro Protokoll",
-      "modelsHint": "Lege erlaubte Modelle oder Aliase getrennt für Codex API, Anthropic, Gemini und OpenAI-kompatible Wege fest.",
-      "protocolModels": {
-        "codex": "Codex-API-Modelle",
-        "anthropic": "Anthropic-Modelle",
-        "gemini": "Gemini-Modelle",
-        "openai": "OpenAI-kompatible Modelle"
-      },
-      "validation": {
-        "keyRequired": "Gib für jeden gruppierten Schlüssel einen API-Schlüssel ein.",
-        "protocolDuplicate": "Pro Protokoll ist nur ein gruppierter Schlüssel möglich."
-      },
-      "openaiEntries": "OpenAI-kompatible Schlüssel",
-      "codexEntries": "Codex-API-Schlüssel",
-      "anthropicEntries": "Anthropic-Schlüssel",
-      "geminiEntries": "Gemini-Schlüssel",
-      "protocols": {
-        "anthropic": "Anthropic",
-        "openai": "OpenAI-kompatibel",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
-      }
     },
     "status": {
       "active": "Aktiv",
@@ -2485,15 +2397,10 @@
       "requests": "Anfragen"
     },
     "picker": {
-      "featured": "Schnell verbinden",
-      "featuredBadge": "Empfohlen",
-      "oneKey": "Ein Schlüssel für {{count}} Protokolle",
       "official": "Offizielle APIs",
       "custom": "Benutzerdefiniert",
-      "connect": "Verbinden",
       "connected": "{{count}} verbunden",
-      "onboardingTitle": "Verbinde deinen ersten Anbieter",
-      "moreQuickConnect": "Weitere Schnellverbindungen"
+      "onboardingTitle": "Verbinde deinen ersten Anbieter"
     }
   },
   "claude_reset": {

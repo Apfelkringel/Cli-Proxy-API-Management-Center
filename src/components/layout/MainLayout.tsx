@@ -29,7 +29,6 @@ import {
   IconSidebarLogs,
   IconSidebarPlugins,
   IconSidebarProviders,
-  IconSidebarQuickStart,
   IconSidebarQuota,
   IconSidebarRouting,
   IconSidebarSystem,
@@ -53,8 +52,6 @@ import {
   resolvePluginAssetURL,
   type PluginResourceEntry,
 } from '@/features/plugins/pluginResources';
-import { APIKEY_FUN_DISPLAY_NAME } from '@/features/providers/sponsor';
-import { hasApiKeyFunConfig } from '@/features/providers/sponsorBundle';
 import { minimaxAccounts } from '@/features/quota/providers/minimax/data';
 import { useDisplayOnlyAccounts } from '@/features/quota/displayOnlyAccounts';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
@@ -65,7 +62,6 @@ import type { Theme } from '@/types';
 
 const sidebarIcons: Record<string, ReactNode> = {
   dashboard: <IconSidebarDashboard size={18} />,
-  quickStart: <IconSidebarQuickStart size={18} />,
   aiProviders: <IconSidebarProviders size={18} />,
   authFiles: <IconSidebarAuthFiles size={18} />,
   quota: <IconSidebarQuota size={18} />,
@@ -678,17 +674,6 @@ export function MainLayout() {
           metaKey: 'nav_meta.routing',
           icon: sidebarIcons.routing,
         },
-        // The sponsor setup page only matters once that provider is in use.
-        ...(hasApiKeyFunConfig(config)
-          ? [
-              {
-                path: '/quick-start',
-                label: APIKEY_FUN_DISPLAY_NAME,
-                metaKey: 'nav_meta.quick_start',
-                icon: sidebarIcons.quickStart,
-              },
-            ]
-          : []),
         ...(pluginsEnabled
           ? [
               {
