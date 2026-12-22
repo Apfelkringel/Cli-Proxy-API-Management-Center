@@ -47,7 +47,8 @@ export function resetAdvice(
   now: number
 ): ResetAdvice | null {
   // Spending a reset on a limit that returns within hours would waste it.
-  const status = statuses.findLast(({ window }) => (window.periodHours ?? 0) > 24);
+  const long = statuses.filter(({ window }) => (window.periodHours ?? 0) > 24);
+  const status = long[long.length - 1];
   const resetAtMs = status?.window.resetAtMs;
   if (!status || !resetAtMs) return null;
 
