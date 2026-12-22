@@ -112,7 +112,6 @@
   "nav": {
     "dashboard": "Bảng điều khiển",
     "usage": "Mức sử dụng",
-    "quick_start": "Bắt đầu nhanh",
     "ai_providers": "AI Provider",
     "auth_files": "File xác thực",
     "oauth": "Đăng nhập OAuth",
@@ -133,7 +132,6 @@
   "nav_meta": {
     "dashboard": "Tổng quan vận hành",
     "usage": "Token, giá trị và mô hình",
-    "quick_start": "Thiết lập APIKEY.FUN",
     "ai_providers": "Định tuyến model upstream",
     "auth_files": "File xác thực & credential",
     "oauth": "Ủy quyền OAuth",
@@ -871,7 +869,6 @@
     "antigravity_oauth_polling_error": "Không thể kiểm tra trạng thái xác thực:",
     "kimi_oauth_title": "Kimi OAuth",
     "kimi_oauth_button": "Đăng nhập bằng Kimi",
-    "kimi_sign_up_button": "Đăng ký ngay",
     "kimi_oauth_hint": "Chỉ dành cho tài khoản kimi.com (Trung Quốc); tài khoản quốc tế hãy dùng mục kimi.ai.",
     "kimi_open_link": "Mở liên kết",
     "kimi_copy_link": "Sao chép liên kết",
@@ -928,10 +925,6 @@
     "remote_access_disabled": "Phương thức đăng nhập này không khả dụng cho truy cập từ xa. Vui lòng truy cập từ localhost.",
     "kimi_oauth_name": "Kimi Trung Quốc",
     "kimi_ai_oauth_name": "Kimi quốc tế",
-    "sponsor_site_china": "Trung Quốc",
-    "sponsor_site_international": "Quốc tế",
-    "sponsor_kimi_caption": "Đăng nhập bằng mã thiết bị · tài khoản hai trang tách biệt",
-    "sponsor_sign_up": "Đăng ký Open Platform",
     "method_device": "Mã thiết bị",
     "method_browser": "Đăng nhập qua trình duyệt",
     "method_plugin": "Plugin",
@@ -956,7 +949,6 @@
     "login_proxy_clear": "Xóa",
     "login_proxy_invalid": "URL proxy không hợp lệ. Hãy dùng http, https, socks5 hoặc socks5h kèm máy chủ (socks5 cần cổng), không có đường dẫn hay tham số truy vấn.",
     "login_proxy_in_use": "Đang đăng nhập qua proxy",
-    "sign_up_prompt": "Chưa có tài khoản?",
     "copied": "Đã sao chép",
     "devin_oauth_cancel": "Hủy đăng nhập Devin",
     "devin_oauth_cancelled": "Đã hủy đăng nhập Devin.",
@@ -1298,7 +1290,6 @@
           "session_affinity": "Định tuyến Session Affinity",
           "ws_auth": "Xác thực WebSocket",
           "ws_auth_desc": "Bật xác thực WebSocket (/v1/ws)",
-          "proxy_url_sponsor_hint": "Chưa có proxy phù hợp?",
           "max_retry_interval_hint": "Đặt thành 0 hoặc số nguyên âm để bỏ qua thời gian chờ cooldown giữa các lượt thử lại."
         },
         "streaming": {
@@ -2012,7 +2003,6 @@
     "connection_required": "Vui lòng thiết lập kết nối trước",
     "refresh_failed": "Làm mới thất bại",
     "update_failed": "Cập nhật thất bại",
-    "add_failed": "Thêm thất bại",
     "delete_failed": "Xóa thất bại",
     "upload_failed": "Tải lên thất bại",
     "download_failed": "Tải xuống thất bại",
@@ -2104,7 +2094,6 @@
     "actions": {
       "refresh": "Làm mới",
       "syncing": "Đang đồng bộ",
-      "new": "Mới",
       "edit": "Chỉnh sửa",
       "view": "Xem",
       "delete": "Xóa",
@@ -2118,12 +2107,9 @@
     },
     "categories": {
       "title": "Provider",
-      "quickFill": "Điền nhanh",
       "activeCount": "{{active}}/{{total}} đang hoạt động"
     },
     "providerNames": {
-      "aiCodeMirror": "AIcodemirror",
-      "modelGo": "ModelGo",
       "gemini": "Gemini",
       "interactions": "Interactions API",
       "codex": "Codex",
@@ -2131,10 +2117,6 @@
       "claude": "Claude",
       "vertex": "Vertex",
       "openaiCompatibility": "Tương thích OpenAI",
-      "apikeyFun": "APIKEY.FUN",
-      "fennoAI": "FennoAI",
-      "qiniuCloud": "Qiniu Cloud",
-      "kimi": "Kimi",
       "meta": "Muse (Meta)"
     },
     "table": {
@@ -2149,76 +2131,6 @@
       "cliProfileTag": "Hồ sơ CLI",
       "emptyBrand": "Chưa có cấu hình {{provider}}",
       "noMatch": "Không có tài nguyên phù hợp với bộ lọc"
-    },
-    "sponsor": {
-      "protocolSummary": "Anthropic / OpenAI / Gemini / Codex API (Responses)",
-      "detailHint": "{{provider}} được lưu vào cấu hình API key tương ứng theo giao thức; khung xem này quản lý chúng cùng nhau.",
-      "registerLink": "Đăng ký tại đây",
-      "registerNow": "Đăng ký ngay",
-      "dashboardLink": "Bảng điều khiển",
-      "emptyRegisterHint": "Chưa có cấu hình nào.",
-      "apiKeyHint": "Key này chỉ được ghi vào cấu hình nhóm/giao thức đã chọn.",
-      "usageCheck": "Kiểm tra mức sử dụng",
-      "usageChecking": "Đang kiểm tra",
-      "usageRemaining": "Còn lại: {{amount}} {{unit}}",
-      "usageBreakdown": "Đã dùng {{used}} / Giới hạn {{limit}}",
-      "usageStatus": "Trạng thái: {{status}}",
-      "usageInvalid": "Key không hợp lệ",
-      "usageEmpty": "Endpoint không trả về dữ liệu sử dụng nào.",
-      "usageApiKeyRequired": "Cần có API key",
-      "ambiguousProtocols": "Có nhiều nhóm khớp với {{protocols}}. Hãy chỉnh sửa các nhóm này trong trình chỉnh sửa nhà cung cấp tương ứng.",
-      "aggregationConflict": "Provider được nhóm này chứa nhiều cấu hình backend hoặc key OpenAI. Hãy chỉnh trong cấu hình nguồn để tránh mất dữ liệu.",
-      "partialMutationWarning": "Thao tác thất bại sau khi một hoặc nhiều giao thức có thể đã được cập nhật. Cấu hình mới nhất đã được tải lại; hãy xem lại trước khi thử lại.",
-      "groupedKeysTitle": "Key được nhóm",
-      "groupedKeysHint": "Key nền tảng có thể được gắn vào nhóm khi tạo. Mỗi key được nhóm tại đây quản lý một giao thức, và khám phá model chỉ dùng giao thức đó.",
-      "groupedKey": "Key được nhóm #{{index}}",
-      "addGroupedKey": "Thêm key được nhóm",
-      "removeGroupedKey": "Xóa key được nhóm",
-      "protocol": "Nhóm/giao thức",
-      "protocolEndpoint": "Endpoint giao thức hiện tại",
-      "urlMode": "URL {{provider}}",
-      "urlHint": "Mọi URL dùng cùng quy ước API. Lưu chỉ ghi endpoint của giao thức được nhóm hiện tại.",
-      "urlOptions": {
-        "aiCodeMirrorGlobal": "Tuyến toàn cầu được bảo vệ cao",
-        "aiCodeMirrorDomestic": "Tuyến tối ưu cho Trung Quốc đại lục",
-        "standard": "URL chuẩn",
-        "apikeyFunGlobal": "Tăng tốc toàn cầu",
-        "apikeyFunMainland": "Tối ưu cho Trung Quốc đại lục",
-        "domestic": "Tuyến Trung Quốc đại lục",
-        "overseas": "Tuyến nước ngoài",
-        "mainlandChina": "Trung Quốc đại lục (khuyến nghị)",
-        "global": "Toàn cầu"
-      },
-      "urlOptionDescriptions": {
-        "aiCodeMirrorGlobal": "Tuyến có mức bảo vệ cao dành cho truy cập toàn cầu.",
-        "aiCodeMirrorDomestic": "Tuyến được tối ưu cho mạng tại Trung Quốc đại lục.",
-        "domestic": "Dành cho người dùng và khối lượng công việc tại Trung Quốc đại lục; thường có độ trễ thấp hơn trên mạng đại lục.",
-        "overseas": "Dành cho triển khai nước ngoài, truy cập xuyên biên giới hoặc khối lượng công việc cần model nước ngoài.",
-        "mainlandChinaRecommended": "Khuyến nghị cho người dùng và khối lượng công việc trên mạng Trung Quốc đại lục.",
-        "global": "Dành cho người dùng và khối lượng công việc ở mọi khu vực khác."
-      },
-      "modelsTitle": "Cài đặt model giao thức",
-      "modelsHint": "Cấu hình danh sách cho phép hoặc bí danh model riêng cho các tuyến Codex API, Anthropic, Gemini và tương thích OpenAI.",
-      "protocolModels": {
-        "codex": "Model Codex API",
-        "anthropic": "Model Anthropic",
-        "gemini": "Model Gemini",
-        "openai": "Model tương thích OpenAI"
-      },
-      "validation": {
-        "keyRequired": "Nhập API key cho mọi key được nhóm.",
-        "protocolDuplicate": "Mỗi giao thức chỉ có một key được nhóm."
-      },
-      "openaiEntries": "Key tương thích OpenAI",
-      "codexEntries": "Key Codex API",
-      "anthropicEntries": "Key Anthropic",
-      "geminiEntries": "Key Gemini",
-      "protocols": {
-        "anthropic": "Anthropic",
-        "openai": "Tương thích OpenAI",
-        "gemini": "Gemini",
-        "codexResponses": "Codex API (Responses)"
-      }
     },
     "status": {
       "active": "Đang hoạt động",
@@ -2493,15 +2405,10 @@
       "requests": "Yêu cầu"
     },
     "picker": {
-      "featured": "Kết nối nhanh",
-      "featuredBadge": "Đề xuất",
-      "oneKey": "Một key cho {{count}} giao thức",
       "official": "API chính thức",
       "custom": "Tùy chỉnh",
-      "connect": "Kết nối",
       "connected": "Đã kết nối {{count}}",
-      "onboardingTitle": "Kết nối nhà cung cấp AI đầu tiên",
-      "moreQuickConnect": "Thêm đối tác kết nối nhanh"
+      "onboardingTitle": "Kết nối nhà cung cấp AI đầu tiên"
     }
   },
   "devin_quota": {

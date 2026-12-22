@@ -25,7 +25,7 @@
   color: var(--text-secondary);
 }
 
-/* 磁贴网格：一屏看全所有提供商（窄屏自动单列）；280 让常见宽度下 6 家排成 3+3 */
+/* 磁贴网格：一屏看全所有提供商（窄屏自动单列） */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
