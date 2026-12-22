@@ -23,8 +23,11 @@ const requestKey = (entry: QuotaFileEntry) => {
   return `${generation}:${entry.type}:${getQuotaCacheKey(entry.file)}`;
 };
 
-export const dueEntries = (entries: QuotaFileEntry[], now: number): QuotaFileEntry[] =>
-  entries.length > MAX_AUTO_ACCOUNTS
+export const loadsAutomatically = (entries: QuotaFileEntry[]) =>
+  entries.length <= MAX_AUTO_ACCOUNTS;
+
+const dueEntries = (entries: QuotaFileEntry[], now: number): QuotaFileEntry[] =>
+  !loadsAutomatically(entries)
     ? []
     : entries.filter(
         (entry) => now - (requestedAt.get(requestKey(entry)) ?? -Infinity) >= REFRESH_MS
@@ -36,16 +39,18 @@ export const markRequested = (entries: QuotaFileEntry[], now: number) =>
 export function useQuotaAutoLoad(
   entries: QuotaFileEntry[],
   loadQuota: (entries: QuotaFileEntry[], options: { silent: boolean }) => Promise<void>,
+  isBusy: () => boolean,
   enabled: boolean
 ) {
   const loadDue = useCallback(() => {
-    if (!enabled || document.visibilityState !== 'visible') return;
+    // A busy loader drops the call; the next check picks these accounts up.
+    if (!enabled || isBusy() || document.visibilityState !== 'visible') return;
     const now = Date.now();
     const due = dueEntries(entries, now);
     if (due.length === 0) return;
     markRequested(due, now);
     void loadQuota(due, { silent: true });
-  }, [enabled, entries, loadQuota]);
+  }, [enabled, entries, isBusy, loadQuota]);
 
   useEffect(() => {
     loadDue();

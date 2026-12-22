@@ -2,10 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import {
   forecastWindow,
   freeResets,
-  headlineStatus,
+  decisiveStatuses,
   limitStatuses,
   limitWindows,
   overallVerdict,
+  scarcestStatus,
   type LimitWindow,
 } from '@/features/overview/limitModel';
 import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
@@ -86,7 +87,8 @@ describe('limitWindows', () => {
 });
 
 describe('verdict', () => {
-  const verdictOf = (...windows: LimitWindow[]) => overallVerdict(limitStatuses(windows, NOW));
+  const verdictOf = (...windows: LimitWindow[]) =>
+    overallVerdict(decisiveStatuses(limitStatuses(windows, NOW)));
 
   test('an empty limit wins over one that runs out, which wins over good ones', () => {
     expect(verdictOf()).toEqual({ kind: 'none' });
@@ -96,9 +98,35 @@ describe('verdict', () => {
   });
 
   test('a single spent model neither alarms nor takes over the ring', () => {
-    const statuses = limitStatuses([week(70, 3.5), week(0, 3.5, 'Opus')], NOW);
+    const statuses = decisiveStatuses(limitStatuses([week(70, 3.5), week(0, 3.5, 'Opus')], NOW));
     expect(overallVerdict(statuses).kind).toBe('good');
-    expect(headlineStatus(statuses)?.window.remaining).toBe(70);
+    expect(scarcestStatus(statuses)?.window.remaining).toBe(70);
+  });
+});
+
+describe('providers without shared or timed windows', () => {
+  test('separate pools decide when there is no shared window', () => {
+    const statuses = limitStatuses([week(0, 3.5, 'Pool A'), week(70, 3.5, 'Pool B')], NOW);
+    expect(decisiveStatuses(statuses)).toHaveLength(2);
+    expect(overallVerdict(decisiveStatuses(statuses)).kind).toBe('empty');
+  });
+
+  test('no trend yet is not reported as good', () => {
+    expect(overallVerdict(limitStatuses([week(95, 6.9)], NOW)).kind).toBe('unknown');
+  });
+
+  test('reads Copilot and Google AI Ultra', () => {
+    const copilot = { status: 'success', data: { percentRemaining: 42 } };
+    expect(limitWindows('copilot', copilot as never)[0].remaining).toBe(42);
+    expect(limitWindows('copilot', { status: 'loading' })).toEqual([]);
+    const ultra = {
+      status: 'success',
+      groups: [{ buckets: [{ id: 'monthly', remainingFraction: 0.25, resetAtMs: NOW }] }],
+    };
+    expect(limitWindows('google-ultra', ultra as never)[0]).toMatchObject({
+      remaining: 25,
+      resetAtMs: NOW,
+    });
   });
 });
 

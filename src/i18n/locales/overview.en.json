@@ -30,8 +30,7 @@
   "forecast_lasts": "Will last, about {{percent}}% to spare",
   "forecast_runs_out": "Empty {{time}} at this pace",
   "forecast_empty": "Used up",
-  "pace_hint": "The mark shows where steady use would put you.",
-  "account_paused": "Turned off",
+  "pace_hint": "The vertical mark in a bar shows where steady use would put you.",
   "account_unavailable": "Not usable right now",
   "account_loading": "Loading limits …",
   "account_no_limits": "This account reports no limits.",
@@ -52,5 +51,8 @@
   "free_resets_one": "{{count}} free reset",
   "free_resets_other": "{{count}} free resets",
   "free_resets_until_one": "expires {{time}}",
-  "free_resets_until_other": "the first expires {{time}}"
+  "free_resets_until_other": "the first expires {{time}}",
+  "verdict_unknown": "Limits available",
+  "sub_unknown": "It is too early for a forecast.",
+  "account_idle": "Not loaded yet. Use “Reload limits”."
 }

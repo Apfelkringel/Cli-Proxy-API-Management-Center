@@ -30,8 +30,7 @@
   "forecast_lasts": "Reicht, am Ende bleiben etwa {{percent}} %",
   "forecast_runs_out": "Bei diesem Tempo leer {{time}}",
   "forecast_empty": "Aufgebraucht",
-  "pace_hint": "Der Strich zeigt, wo du bei gleichmäßigem Verbrauch wärst.",
-  "account_paused": "Ausgeschaltet",
+  "pace_hint": "Der senkrechte Strich im Balken zeigt, wo du bei gleichmäßigem Verbrauch wärst.",
   "account_unavailable": "Gerade nicht nutzbar",
   "account_loading": "Limits werden geladen …",
   "account_no_limits": "Dieses Konto meldet keine Limits.",
@@ -52,5 +51,8 @@
   "free_resets_one": "{{count}} freie Zurücksetzung",
   "free_resets_other": "{{count}} freie Zurücksetzungen",
   "free_resets_until_one": "verfällt {{time}}",
-  "free_resets_until_other": "die erste verfällt {{time}}"
+  "free_resets_until_other": "die erste verfällt {{time}}",
+  "verdict_unknown": "Limits sind da",
+  "sub_unknown": "Für eine Prognose ist es noch zu früh.",
+  "account_idle": "Noch nicht geladen. Klick auf „Limits neu laden“."
 }

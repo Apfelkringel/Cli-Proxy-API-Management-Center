@@ -120,5 +120,8 @@ export function useQuotaBatchLoader() {
     [t]
   );
 
-  return { batchLoading, loadQuota };
+  /** Unlike `batchLoading`, already true within the commit that starts a batch. */
+  const isBusy = useCallback(() => loadingRef.current, []);
+
+  return { batchLoading, isBusy, loadQuota };
 }

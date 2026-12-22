@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { authFilesApi } from '@/services/api';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { apiClient, authFilesApi } from '@/services/api';
 import { useAuthStore, useConfigStore, useModelsStore } from '@/stores';
 import { useApiKeyForModels } from '@/hooks/useApiKeysForModels';
 import { useProviderRecentRequests } from '@/components/providers/hooks/useProviderRecentRequests';
@@ -134,14 +134,23 @@ export function useDashboardOverview() {
     null
   );
   const authFiles = authSample?.files ?? null;
+  const authRequestRef = useRef(0);
 
   const loadAuthFiles = useCallback(async () => {
-    if (!connected) return;
+    const requestId = ++authRequestRef.current;
+    if (!connected) {
+      setAuthSample(null);
+      return;
+    }
+    const revision = apiClient.getConnectionRevision();
+    const isCurrent = () =>
+      requestId === authRequestRef.current && revision === apiClient.getConnectionRevision();
     try {
       const response = await authFilesApi.list();
+      if (!isCurrent()) return;
       setAuthSample({ files: response.files, sampledAt: Date.now() });
     } catch {
-      setAuthSample(null);
+      if (isCurrent()) setAuthSample(null);
     }
   }, [connected]);
 
@@ -155,9 +164,9 @@ export function useDashboardOverview() {
   }, [connected, apiBase, resolveApiKey, fetchModelsFromStore]);
 
   useEffect(() => {
+    void loadAuthFiles();
     if (!connected) return;
     void fetchConfig().catch(() => undefined);
-    void loadAuthFiles();
     void loadModels();
   }, [connected, fetchConfig, loadAuthFiles, loadModels]);
 

@@ -9,7 +9,11 @@ import { BRAND_NAME } from '@/brand';
 import { ThroughputChart } from '@/features/dashboard/components/ThroughputChart';
 import { useDashboardOverview } from '@/features/dashboard/hooks/useDashboardOverview';
 import { providerLabel } from '@/features/dashboard/utils';
-import { useQuotaAutoLoad, markRequested } from '@/features/quota/hooks/useQuotaAutoLoad';
+import {
+  loadsAutomatically,
+  markRequested,
+  useQuotaAutoLoad,
+} from '@/features/quota/hooks/useQuotaAutoLoad';
 import { useQuotaBatchLoader } from '@/features/quota/hooks/useQuotaBatchLoader';
 import { classifyQuotaFiles, type QuotaFileEntry } from '@/features/quota/logic';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
@@ -23,7 +27,13 @@ import { copyToClipboard } from '@/utils/clipboard';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { MINUTE_MS } from '@/utils/time/durations';
 import { AccountCard } from './AccountCard';
-import { headlineStatus, limitStatuses, limitWindows, overallVerdict } from './limitModel';
+import {
+  decisiveStatuses,
+  limitStatuses,
+  limitWindows,
+  overallVerdict,
+  scarcestStatus,
+} from './limitModel';
 import { formatDuration, formatMoment } from './time';
 import { useInFlight } from './useInFlight';
 import { windowName } from './windowName';
@@ -44,14 +54,13 @@ export function OverviewPage() {
   const running = useInFlight(connected);
 
   const entries = useMemo(() => classifyQuotaFiles(authFiles ?? EMPTY_FILES), [authFiles]);
-  const activeEntries = useMemo(() => entries.filter((entry) => !entry.file.disabled), [entries]);
-  const { batchLoading, loadQuota } = useQuotaBatchLoader();
-  useQuotaAutoLoad(activeEntries, loadQuota, connected);
+  const { batchLoading, isBusy, loadQuota } = useQuotaBatchLoader();
+  useQuotaAutoLoad(entries, loadQuota, isBusy, connected);
 
   const reload = useCallback(async () => {
-    markRequested(activeEntries, Date.now());
-    await Promise.all([refresh(), loadQuota(activeEntries, { silent: true })]);
-  }, [activeEntries, loadQuota, refresh]);
+    if (!isBusy()) markRequested(entries, Date.now());
+    await Promise.all([refresh(), loadQuota(entries, { silent: true })]);
+  }, [entries, isBusy, loadQuota, refresh]);
   useHeaderRefresh(reload, connected);
 
   // Request counts come from the proxy itself, so a minute's rhythm costs nothing.
@@ -65,19 +74,19 @@ export function OverviewPage() {
   const quotaOf = (entry: QuotaFileEntry) =>
     QUOTA_ADAPTERS[entry.type].storeSelector(quotaStore)[getQuotaCacheKey(entry.file)];
 
-  const accounts = activeEntries.map((entry) => ({
+  const accounts = entries.map((entry) => ({
     name: providerLabel(entry.type, entry.type),
-    statuses: limitStatuses(limitWindows(entry.type, quotaOf(entry)), now),
+    statuses: decisiveStatuses(limitStatuses(limitWindows(entry.type, quotaOf(entry)), now)),
   }));
   const allStatuses = accounts.flatMap((account) => account.statuses);
   const verdict = overallVerdict(allStatuses);
+  const isPending = (entry: QuotaFileEntry) => {
+    const status = quotaOf(entry)?.status ?? 'idle';
+    return status === 'loading' || (connected && status === 'idle' && loadsAutomatically(entries));
+  };
   const waiting =
     connectionStatus === 'connecting' ||
-    (connected &&
-      (authFiles === null ||
-        activeEntries.some((entry) =>
-          ['idle', 'loading'].includes(quotaOf(entry)?.status ?? 'idle')
-        )));
+    (connected && (authFiles === null || entries.some(isPending)));
 
   const headline = (() => {
     if (verdict.kind === 'none') {
@@ -85,6 +94,7 @@ export function OverviewPage() {
       if (!connected) return { title: t('verdict_offline'), sub: null };
       return { title: t('verdict_none'), sub: entries.length === 0 ? t('sub_none') : null };
     }
+    if (verdict.kind === 'unknown') return { title: t('verdict_unknown'), sub: t('sub_unknown') };
     if (verdict.kind === 'good') return { title: t('verdict_good'), sub: t('sub_good') };
 
     const { status } = verdict;
@@ -113,7 +123,7 @@ export function OverviewPage() {
   })();
 
   // The scarcest limit stays readable in the browser tab.
-  const scarcest = headlineStatus(allStatuses)?.window.remaining ?? null;
+  const scarcest = scarcestStatus(allStatuses)?.window.remaining ?? null;
   useEffect(() => {
     if (scarcest === null) return;
     document.title = `${Math.round(scarcest)} % · ${BRAND_NAME}`;
@@ -180,6 +190,7 @@ export function OverviewPage() {
               entry={entry}
               quota={quotaOf(entry)}
               now={now}
+              pending={isPending(entry)}
               accountName={
                 (accountsPerType.get(entry.type) ?? 0) > 1
                   ? entry.file.email || entry.file.name
@@ -188,6 +199,7 @@ export function OverviewPage() {
             />
           ))}
         </div>
+        {allStatuses.length > 0 && <p className={styles.legend}>{t('pace_hint')}</p>}
       </section>
 
       <section aria-labelledby="overview-traffic">

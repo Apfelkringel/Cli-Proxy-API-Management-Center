@@ -291,12 +291,13 @@ export function QuotaPage() {
 
   /* ---------- 加载与操作 ---------- */
 
-  const { batchLoading, loadQuota } = useQuotaBatchLoader();
+  const { batchLoading, isBusy, loadQuota } = useQuotaBatchLoader();
   // Devin has its own one-time loader below.
   const autoEntries = useMemo(() => entries.filter((entry) => entry.type !== 'devin'), [entries]);
   useQuotaAutoLoad(
     autoEntries,
     loadQuota,
+    isBusy,
     !disableControls && filesGeneration === sessionGeneration
   );
   const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
@@ -344,7 +345,8 @@ export function QuotaPage() {
       batchLoading ||
       Boolean(error) ||
       filesGeneration !== sessionGeneration,
-    loadQuota
+    loadQuota,
+    isBusy
   );
 
   const canUseActions = !disableControls && !loading && filesGeneration === sessionGeneration;

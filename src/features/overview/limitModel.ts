@@ -5,6 +5,7 @@
 
 import { HOUR_MS } from '@/utils/time/durations';
 import { buildTimelineLanes } from '@/features/quota/quotaTimelineModel';
+import type { CopilotQuotaState, GoogleUltraQuotaState } from '@/types';
 import type { QuotaCardState } from '@/features/quota/providers';
 import type { QuotaProviderType } from '@/features/quota/providers/types';
 
@@ -71,6 +72,32 @@ export function limitWindows(
       );
   }
 
+  // Neither has a lane in the timeline: one states no reset, the other no period.
+  if (type === 'copilot') {
+    const percent = (quota as CopilotQuotaState).data?.percentRemaining;
+    if (percent === undefined) return [];
+    return [
+      { id: type, label: null, remaining: clamp(percent), resetAtMs: null, periodHours: null },
+    ];
+  }
+  if (type === 'google-ultra') {
+    return ((quota as GoogleUltraQuotaState).groups ?? [])
+      .flatMap((group) => group.buckets)
+      .flatMap((bucket) =>
+        typeof bucket.remainingFraction === 'number'
+          ? [
+              {
+                id: bucket.id,
+                label: null,
+                remaining: clamp(bucket.remainingFraction * 100),
+                resetAtMs: bucket.resetAtMs ?? null,
+                periodHours: null,
+              },
+            ]
+          : []
+      );
+  }
+
   return buildTimelineLanes({ name: type, displayName: '', provider: type, quota }).flatMap(
     (lane) =>
       lane.remaining === null
@@ -112,42 +139,49 @@ export function forecastWindow(window: LimitWindow, now: number): Forecast {
 export const limitStatuses = (windows: LimitWindow[], now: number): LimitStatus[] =>
   windows.map((window) => ({ window, forecast: forecastWindow(window, now) }));
 
-/** The window the ring shows: the scarcest one that applies to the whole account. */
-export function headlineStatus(statuses: LimitStatus[]): LimitStatus | null {
+/**
+ * The windows that decide whether an account still works: the shared ones, or all
+ * of them for providers that only have separate pools. One model of a shared
+ * account running dry does not stop the account.
+ */
+export function decisiveStatuses(statuses: LimitStatus[]): LimitStatus[] {
   const shared = statuses.filter((status) => status.window.label === null);
-  const pool = shared.length > 0 ? shared : statuses;
-  return pool.reduce<LimitStatus | null>(
+  return shared.length > 0 ? shared : statuses;
+}
+
+export const scarcestStatus = (statuses: LimitStatus[]): LimitStatus | null =>
+  statuses.reduce<LimitStatus | null>(
     (best, status) =>
       best === null || status.window.remaining < best.window.remaining ? status : best,
     null
   );
-}
 
 export type Verdict =
   | { kind: 'none' }
+  /** Numbers exist, but no window is old enough for a trend. */
+  | { kind: 'unknown' }
   | { kind: 'good' }
   | { kind: 'runsOut'; status: LimitStatus; atMs: number }
   | { kind: 'empty'; status: LimitStatus };
 
-/** One sentence for all accounts: an empty limit beats the earliest one to run out. */
+/** One sentence for all decisive windows: an empty limit beats the earliest one to run out. */
 export function overallVerdict(statuses: LimitStatus[]): Verdict {
   if (statuses.length === 0) return { kind: 'none' };
-  // A single model running dry does not stop the account.
-  const shared = statuses.filter((status) => status.window.label === null);
 
-  const empty = shared
+  const empty = statuses
     .filter((status) => status.forecast.kind === 'empty')
     .sort((a, b) => (b.window.resetAtMs ?? 0) - (a.window.resetAtMs ?? 0))[0];
   if (empty) return { kind: 'empty', status: empty };
 
   let first: { status: LimitStatus; atMs: number } | null = null;
-  for (const status of shared) {
+  for (const status of statuses) {
     if (status.forecast.kind !== 'runsOut') continue;
     if (first === null || status.forecast.atMs < first.atMs) {
       first = { status, atMs: status.forecast.atMs };
     }
   }
-  return first ? { kind: 'runsOut', ...first } : { kind: 'good' };
+  if (first) return { kind: 'runsOut', ...first };
+  return { kind: statuses.some(({ forecast }) => forecast.kind === 'lasts') ? 'good' : 'unknown' };
 }
 
 export interface FreeResets {

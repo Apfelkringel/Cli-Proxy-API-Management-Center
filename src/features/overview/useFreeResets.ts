@@ -7,6 +7,7 @@ import {
 } from '@/features/quota/providers/claude/resetGrantReads';
 import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
 import type { CodexQuotaState } from '@/types';
+import { useAuthStore, useQuotaStore } from '@/stores';
 import { normalizeAuthIndex } from '@/utils/quota';
 import { freeResets, type FreeResets } from './limitModel';
 
@@ -18,13 +19,16 @@ export function useFreeResets(
   quota: QuotaCardState | undefined,
   now: number
 ): FreeResets | null {
+  const connected = useAuthStore((state) => state.connectionStatus === 'connected');
+  const session = useQuotaStore((state) => state.cacheGeneration);
   const claudeIndex =
-    entry.type === 'claude' && !entry.file.disabled
+    connected && entry.type === 'claude'
       ? normalizeAuthIndex(entry.file.auth_index ?? entry.file.authIndex)
       : null;
   const [grants, setGrants] = useState<AnthropicResetGrant[]>(NO_GRANTS);
 
   useEffect(() => {
+    setGrants(NO_GRANTS);
     if (!claudeIndex) return;
     let current = true;
     const cancel = scheduleResetGrantRead(
@@ -43,7 +47,7 @@ export function useFreeResets(
       current = false;
       cancel();
     };
-  }, [claudeIndex]);
+  }, [claudeIndex, session]);
 
   return useMemo(() => {
     if (entry.type === 'claude') {

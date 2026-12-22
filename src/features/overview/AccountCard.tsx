@@ -7,9 +7,10 @@ import type { QuotaFileEntry } from '@/features/quota/logic';
 import { AppleRing } from './AppleRing';
 import {
   elapsedShare,
-  headlineStatus,
+  decisiveStatuses,
   limitStatuses,
   limitWindows,
+  scarcestStatus,
   type LimitStatus,
   type LimitWindow,
 } from './limitModel';
@@ -22,11 +23,13 @@ interface AccountCardProps {
   entry: QuotaFileEntry;
   quota: QuotaCardState | undefined;
   now: number;
+  /** Limits are loading or about to. */
+  pending: boolean;
   /** Shown only when a provider has several accounts. */
   accountName: string | null;
 }
 
-export function AccountCard({ entry, quota, now, accountName }: AccountCardProps) {
+export function AccountCard({ entry, quota, now, pending, accountName }: AccountCardProps) {
   const { t, i18n } = useTranslation('overview');
   const language = i18n.language;
 
@@ -34,10 +37,10 @@ export function AccountCard({ entry, quota, now, accountName }: AccountCardProps
     () => limitStatuses(limitWindows(entry.type, quota), now),
     [entry.type, quota, now]
   );
-  const headline = headlineStatus(statuses);
+  const main = decisiveStatuses(statuses);
+  const headline = scarcestStatus(main);
   const resets = useFreeResets(entry, quota, now);
-  const shared = statuses.filter((status) => status.window.label === null);
-  const others = statuses.filter((status) => status.window.label !== null);
+  const others = statuses.filter((status) => !main.includes(status));
 
   const resetText = (window: LimitWindow) => {
     if (window.resetAtMs === null) return t('resets_unknown');
@@ -70,7 +73,7 @@ export function AccountCard({ entry, quota, now, accountName }: AccountCardProps
           <span className={styles.limitName}>{windowName(window, t)}</span>
           <b>{Math.round(window.remaining)} %</b>
         </div>
-        <div className={styles.bar} title={elapsed === null ? undefined : t('pace_hint')}>
+        <div className={styles.bar}>
           <span className={styles.barFill} style={{ width: `${window.remaining}%` }} />
           {elapsed !== null && (
             <i className={styles.barPace} style={{ left: `${(1 - elapsed) * 100}%` }} />
@@ -87,20 +90,20 @@ export function AccountCard({ entry, quota, now, accountName }: AccountCardProps
   const planKey = `${entry.type}_quota.${entry.type === 'codex' ? `plan_${plan}` : plan}`;
   const planLabel = plan && (i18n.exists(planKey) ? i18n.t(planKey) : plan);
 
-  const state = entry.file.disabled
-    ? t('account_paused')
-    : entry.file.unavailable
-      ? t('account_unavailable')
-      : quota?.status === 'error' && statuses.length > 0
-        ? t('account_stale')
-        : null;
+  const state = entry.file.unavailable
+    ? t('account_unavailable')
+    : quota?.status === 'error' && statuses.length > 0
+      ? t('account_stale')
+      : null;
 
   const emptyText =
     quota?.status === 'error'
       ? t('account_error', { message: quota.error ?? '' })
       : quota?.status === 'success'
         ? t('account_no_limits')
-        : t('account_loading');
+        : pending
+          ? t('account_loading')
+          : t('account_idle');
 
   return (
     <article className={styles.account} data-reveal>
@@ -126,7 +129,7 @@ export function AccountCard({ entry, quota, now, accountName }: AccountCardProps
         {statuses.length === 0 ? (
           <p className={styles.note}>{emptyText}</p>
         ) : (
-          <ul className={styles.limits}>{shared.map(renderRow)}</ul>
+          <ul className={styles.limits}>{main.map(renderRow)}</ul>
         )}
         {resets && (
           <p className={styles.resets}>
