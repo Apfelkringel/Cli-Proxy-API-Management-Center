@@ -36,7 +36,7 @@ import {
   IconSidebarSystem,
   IconChevronDown,
 } from '@/components/ui/icons';
-import { INLINE_LOGO_JPEG } from '@/assets/logoInline';
+import { BRAND_LOGO, BRAND_NAME } from '@/brand';
 import {
   useAuthStore,
   useLoginTransitionStore,
@@ -274,7 +274,7 @@ const THEME_CARDS: Array<{
       bg: 'linear-gradient(135deg, #ffffff 0 50%, #0e0f12 50% 100%)',
       card: 'linear-gradient(135deg, #ffffff 0 50%, #16171b 50% 100%)',
       border: '#bdbdbd',
-      text: '#0e3f66',
+      text: '#2f6b34',
       textMuted: 'linear-gradient(135deg, #c9c9c9 0 50%, #565865 50% 100%)',
     },
   },
@@ -285,7 +285,7 @@ const THEME_CARDS: Array<{
       bg: '#ffffff',
       card: '#ffffff',
       border: '#e6e6e6',
-      text: '#0e3f66',
+      text: '#2f6b34',
       textMuted: '#a09ea4',
     },
   },
@@ -296,7 +296,7 @@ const THEME_CARDS: Array<{
       bg: '#efece5',
       card: '#fbfaf6',
       border: '#e0dcd2',
-      text: '#0e3f66',
+      text: '#2f6b34',
       textMuted: '#a09ea4',
     },
   },
@@ -307,7 +307,7 @@ const THEME_CARDS: Array<{
       bg: '#0e0f12',
       card: '#16171b',
       border: '#2a2b32',
-      text: '#5fa8de',
+      text: '#93c987',
       textMuted: '#858794',
     },
   },
@@ -368,8 +368,6 @@ export function MainLayout() {
   const themeMenuRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
 
-  const fullBrandName = 'CLI Proxy API Management Center';
-  const abbrBrandName = t('title.abbr');
   const arrivingFromLogin = useLoginTransitionStore((state) => state.phase === 'revealing');
   const isLogsPage = location.pathname.startsWith('/logs');
   const isPluginResourcePage = location.pathname.startsWith('/plugin-pages');
@@ -610,15 +608,6 @@ export function MainLayout() {
       })
     : [];
 
-  const isApiKeyFunConfigured = hasApiKeyFunConfig(config);
-  const quickStartNavItem: SidebarNavLinkItem = {
-    path: '/quick-start',
-    label: isApiKeyFunConfigured ? APIKEY_FUN_DISPLAY_NAME : undefined,
-    labelKey: isApiKeyFunConfigured ? undefined : 'nav.quick_start',
-    metaKey: 'nav_meta.quick_start',
-    icon: sidebarIcons.quickStart,
-  };
-
   const navGroups: SidebarNavGroup[] = [
     {
       id: 'operate',
@@ -630,18 +619,11 @@ export function MainLayout() {
           metaKey: 'nav_meta.dashboard',
           icon: sidebarIcons.dashboard,
         },
-        ...(!isApiKeyFunConfigured ? [quickStartNavItem] : []),
-      ],
-    },
-    {
-      id: 'gateway',
-      labelKey: 'nav_groups.gateway',
-      items: [
         {
-          path: '/ai-providers',
-          labelKey: 'nav.ai_providers',
-          metaKey: 'nav_meta.ai_providers',
-          icon: sidebarIcons.aiProviders,
+          path: '/quota',
+          labelKey: 'nav.quota_management',
+          metaKey: 'nav_meta.quota_management',
+          icon: sidebarIcons.quota,
         },
         {
           path: '/auth-files',
@@ -660,31 +642,6 @@ export function MainLayout() {
           metaKey: 'nav_meta.oauth',
           icon: sidebarIcons.oauth,
         },
-        {
-          path: '/routing',
-          labelKey: 'nav.routing',
-          metaKey: 'nav_meta.routing',
-          icon: sidebarIcons.routing,
-        },
-        ...(isApiKeyFunConfigured ? [quickStartNavItem] : []),
-      ],
-    },
-    {
-      id: 'observe',
-      labelKey: 'nav_groups.observe',
-      items: [
-        {
-          path: '/quota',
-          labelKey: 'nav.quota_management',
-          metaKey: 'nav_meta.quota_management',
-          icon: sidebarIcons.quota,
-        },
-        {
-          path: '/logs',
-          labelKey: 'nav.logs',
-          metaKey: 'nav_meta.logs',
-          icon: sidebarIcons.logs,
-        },
       ],
     },
     {
@@ -697,6 +654,29 @@ export function MainLayout() {
           metaKey: 'nav_meta.config_management',
           icon: sidebarIcons.config,
         },
+        {
+          path: '/ai-providers',
+          labelKey: 'nav.ai_providers',
+          metaKey: 'nav_meta.ai_providers',
+          icon: sidebarIcons.aiProviders,
+        },
+        {
+          path: '/routing',
+          labelKey: 'nav.routing',
+          metaKey: 'nav_meta.routing',
+          icon: sidebarIcons.routing,
+        },
+        // The sponsor setup page only matters once that provider is in use.
+        ...(hasApiKeyFunConfig(config)
+          ? [
+              {
+                path: '/quick-start',
+                label: APIKEY_FUN_DISPLAY_NAME,
+                metaKey: 'nav_meta.quick_start',
+                icon: sidebarIcons.quickStart,
+              },
+            ]
+          : []),
         ...(supportsPlugin
           ? [
               {
@@ -707,6 +687,18 @@ export function MainLayout() {
               },
             ]
           : []),
+      ],
+    },
+    {
+      id: 'observe',
+      labelKey: 'nav_groups.observe',
+      items: [
+        {
+          path: '/logs',
+          labelKey: 'nav.logs',
+          metaKey: 'nav_meta.logs',
+          icon: sidebarIcons.logs,
+        },
         {
           path: '/system',
           labelKey: 'nav.system_info',
@@ -1181,11 +1173,11 @@ export function MainLayout() {
           className={`sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
         >
           <div className="sidebar-header">
-            <div className="sidebar-brand" title={fullBrandName}>
-              <img src={INLINE_LOGO_JPEG} alt="CPAMC logo" className="sidebar-brand-logo" />
+            <div className="sidebar-brand" title={BRAND_NAME}>
+              <img src={BRAND_LOGO} alt="" className="sidebar-brand-logo" />
               {showSidebarLabels && (
                 <span className="sidebar-brand-text">
-                  <span className="sidebar-brand-title">{abbrBrandName}</span>
+                  <span className="sidebar-brand-title">{BRAND_NAME}</span>
                 </span>
               )}
             </div>

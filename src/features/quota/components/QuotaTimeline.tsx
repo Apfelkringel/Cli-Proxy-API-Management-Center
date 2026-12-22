@@ -14,6 +14,7 @@
 
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
 import { getQuotaCacheKey, getQuotaDisplayName } from '@/utils/quota/identity';
@@ -38,10 +39,8 @@ import styles from './QuotaTimeline.module.scss';
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 const pad = (value: number) => String(value).padStart(2, '0');
-const formatDay = (ms: number) => {
-  const d = new Date(ms);
-  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
-};
+const formatDay = (ms: number) =>
+  new Intl.DateTimeFormat(i18n.language, { day: '2-digit', month: '2-digit' }).format(ms);
 const formatTime = (ms: number) => {
   const d = new Date(ms);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;

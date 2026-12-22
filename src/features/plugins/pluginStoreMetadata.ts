@@ -6,6 +6,7 @@ const STORE_LOCALE_CHAINS: Record<string, readonly string[]> = {
   'zh-CN': ['zh-CN', 'zh-Hans', 'zh'],
   'zh-TW': ['zh-TW', 'zh-HK', 'zh-Hant'],
   en: ['en'],
+  de: ['de'],
   ru: ['ru'],
   vi: ['vi'],
   ko: ['ko'],
