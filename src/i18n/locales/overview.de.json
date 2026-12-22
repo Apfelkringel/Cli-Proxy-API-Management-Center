@@ -6,7 +6,7 @@
   "verdict_runs_out": "{{account}} reicht bis {{time}}",
   "verdict_empty": "{{account}} ist aufgebraucht",
   "sub_good": "Bei deinem jetzigen Tempo reichen alle Limits bis zur nächsten Zurücksetzung.",
-  "sub_runs_out": "{{window}}: Das ist {{duration}} vor der Zurücksetzung. Etwas langsamer, dann reicht es.",
+  "sub_runs_out": "{{window}}: Das ist {{duration}} vor der Zurücksetzung.",
   "sub_empty": "{{window}}: Weiter geht es {{time}}.",
   "sub_none": "Melde ein Konto an, dann siehst du hier, wie viel noch frei ist.",
   "running_one": "{{count}} Anfrage läuft gerade",
@@ -66,5 +66,13 @@
   "today_title": "Heute",
   "today_empty": "Heute lief noch nichts über den Proxy.",
   "today_failed": "Der heutige Verbrauch konnte nicht geladen werden: {{message}}",
-  "usage_link": "Ganzen Verbrauch ansehen"
+  "usage_link": "Ganzen Verbrauch ansehen",
+  "budget_day": "Mit höchstens {{allowed}} % pro Tag reicht es, bisher sind es {{actual}} %.",
+  "budget_hour": "Mit höchstens {{allowed}} % pro Stunde reicht es, bisher sind es {{actual}} %.",
+  "advice_now": "{{account}}: Löse jetzt deine freie Zurücksetzung ein, dann geht es sofort weiter.",
+  "advice_whenEmpty": "{{account}}: Löse deine freie Zurücksetzung ein, sobald das Limit leer ist, etwa {{time}}.",
+  "advice_beforeExpiry": "{{account}}: Deine freie Zurücksetzung verfällt {{time}}, bevor das Limit leer ist. Löse sie kurz vorher ein.",
+  "advice_expires": "Sie verfällt {{time}}.",
+  "advice_link": "Zu den Limits",
+  "used_by": "Verbraucht von: {{models}}"
 }

@@ -1,15 +1,20 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { providerLabel } from '@/features/dashboard/utils';
 import type { QuotaCardState } from '@/features/quota/providers';
 import type { QuotaFileEntry } from '@/features/quota/logic';
-import type { LimitReading } from '@/services/api';
+import { modelShares } from '@/features/usage/usageModel';
+import type { LimitReading, UsageRow } from '@/services/api';
+import { normalizeAuthIndex } from '@/utils/authIndex';
+import { providerLabel } from '@/utils/providerLabel';
+import { HOUR_MS } from '@/utils/time/durations';
+import type { ResetOffer } from './advice';
 import { AppleRing } from './AppleRing';
 import { LimitCurve } from './LimitCurve';
 import {
   elapsedShare,
   decisiveStatuses,
+  freeResets,
   limitStatuses,
   knownWindows,
   scarcestStatus,
@@ -17,7 +22,6 @@ import {
   type LimitWindow,
 } from './limitModel';
 import { formatDuration, formatMoment } from './time';
-import { useFreeResets } from './useFreeResets';
 import { windowName } from './windowName';
 import styles from './OverviewPage.module.scss';
 
@@ -26,6 +30,9 @@ interface AccountCardProps {
   quota: QuotaCardState | undefined;
   /** Recorded limit readings of this account. */
   readings: LimitReading[];
+  /** Recorded usage of all accounts. */
+  usage: UsageRow[];
+  resetOffers: ResetOffer[];
   now: number;
   /** Limits are loading or about to. */
   pending: boolean;
@@ -37,6 +44,8 @@ export function AccountCard({
   entry,
   quota,
   readings,
+  usage,
+  resetOffers,
   now,
   pending,
   accountName,
@@ -50,11 +59,21 @@ export function AccountCard({
   );
   const main = decisiveStatuses(statuses);
   const headline = scarcestStatus(main);
-  const resets = useFreeResets(entry, quota, now);
+  const resets = freeResets(resetOffers, now);
   const others = statuses.filter((status) => !main.includes(status));
 
   /** The longest window decides the week, so it gets the curve. */
   const longest = main[main.length - 1];
+
+  const authIndex = normalizeAuthIndex(entry.file.auth_index ?? entry.file.authIndex);
+  const { resetAtMs, periodHours } = longest?.window ?? {};
+  // Longer windows began before the recording that is loaded here.
+  const windowStartMs =
+    resetAtMs && periodHours && periodHours <= 168 ? resetAtMs - periodHours * HOUR_MS : null;
+  const shares = useMemo(
+    () => (windowStartMs === null ? [] : modelShares(usage, authIndex, windowStartMs)),
+    [usage, authIndex, windowStartMs]
+  );
 
   const resetText = (window: LimitWindow) => {
     if (window.resetAtMs === null) return t('resets_unknown');
@@ -147,6 +166,15 @@ export function AccountCard({
           <p className={styles.note}>{emptyText}</p>
         ) : (
           <ul className={styles.limits}>{main.map(renderRow)}</ul>
+        )}
+        {shares.length > 0 && (
+          <p className={styles.shares}>
+            {t('used_by', {
+              models: shares
+                .map(({ name, percent }) => `${name} (${Math.round(percent)}\u00a0%)`)
+                .join(', '),
+            })}
+          </p>
         )}
         {resets && (
           <p className={styles.resets}>

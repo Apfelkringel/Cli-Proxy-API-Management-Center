@@ -6,6 +6,8 @@ import {
   cacheHitRate,
   compareRange,
   familyOf,
+  modelName,
+  modelShares,
   rangeStart,
   rankBy,
   rowsOfRange,
@@ -184,4 +186,27 @@ test('changes carry a sign and usage texts exist in both languages', () => {
   expect(formatChange(-8, 'de')).toBe('−8 %');
   expect(formatChange(0.2, 'de')).toBe('0 %');
   expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+});
+
+test('Claude models get a readable name, others keep their id', () => {
+  expect(modelName('claude-opus-5-6')).toBe('Opus 5.6');
+  expect(modelName('claude-sonnet-5')).toBe('Sonnet 5');
+  expect(modelName('claude-opus-5-20260101')).toBe('Opus 5');
+  expect(modelName('claude-haiku-5-5-20261001')).toBe('Haiku 5.5');
+  expect(modelName('gpt-6-luna')).toBe('gpt-6-luna');
+});
+
+test('shares count one account since the window began and drop the crumbs', () => {
+  const rows = [
+    row(at(21, 9), { input: 750 }),
+    row(at(21, 10), { model: 'claude-sonnet-5-6', input: 500 }),
+    row(at(21, 11), { model: 'claude-haiku-5-5', input: 100 }),
+    row(at(20, 9), { input: 1e6 }),
+    row(at(21, 9), { authIndex: 'y', input: 1e6 }),
+  ];
+  // 750 x 4 dollars against 500 x 2 dollars.
+  const shares = modelShares(rows, 'x', at(21, 0));
+  expect(shares.map(({ name }) => name)).toEqual(['Opus 5.6', 'Sonnet 5.6']);
+  expect(shares.map(({ percent }) => Math.round(percent))).toEqual([75, 25]);
+  expect(modelShares([], 'x', 0)).toEqual([]);
 });

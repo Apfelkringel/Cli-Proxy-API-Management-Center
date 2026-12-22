@@ -54,7 +54,11 @@ export function ClaudeQuotaBody({
     ? [
         extraUsage.spendLimitReached ? t('claude_quota.extra_usage_spend_limit_reached') : '',
         extraUsage.disabledReason && extraUsage.disabledReason !== 'user_disabled'
-          ? t('claude_quota.extra_usage_disabled_reason', { reason: extraUsage.disabledReason })
+          ? t(`claude_quota.extra_usage_reason_${extraUsage.disabledReason}`, {
+              defaultValue: t('claude_quota.extra_usage_disabled_reason', {
+                reason: extraUsage.disabledReason,
+              }),
+            })
           : '',
       ].filter(Boolean)
     : [];

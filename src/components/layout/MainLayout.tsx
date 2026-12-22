@@ -27,7 +27,6 @@ import {
   IconSidebarConfig,
   IconSidebarDashboard,
   IconSidebarLogs,
-  IconSidebarOauth,
   IconSidebarPlugins,
   IconSidebarProviders,
   IconSidebarQuota,
@@ -45,6 +44,7 @@ import {
   useNotificationStore,
   useThemeStore,
 } from '@/stores';
+import { isRecord } from '@/utils/helpers';
 import { AUTH_FILES_CHANGED_EVENT } from '@/features/authFiles/authFilesEvents';
 import {
   collectPluginResourceEntries,
@@ -64,7 +64,6 @@ const sidebarIcons: Record<string, ReactNode> = {
   dashboard: <IconSidebarDashboard size={18} />,
   aiProviders: <IconSidebarProviders size={18} />,
   authFiles: <IconSidebarAuthFiles size={18} />,
-  oauth: <IconSidebarOauth size={18} />,
   quota: <IconSidebarQuota size={18} />,
   usage: <IconSidebarUsage size={18} />,
   routing: <IconSidebarRouting size={18} />,
@@ -614,6 +613,9 @@ export function MainLayout() {
       ? undefined
       : authFilesCount + minimaxAccounts(config).length + displayOnly.length;
 
+  const pluginConfig = config?.raw?.plugins;
+  const pluginsEnabled = supportsPlugin && isRecord(pluginConfig) && pluginConfig.enabled === true;
+
   const navGroups: SidebarNavGroup[] = [
     {
       id: 'operate',
@@ -648,12 +650,6 @@ export function MainLayout() {
               : t('sidebar.auth_files_count', { count: accountCount }),
           icon: sidebarIcons.authFiles,
         },
-        {
-          path: '/oauth',
-          labelKey: 'nav.oauth',
-          metaKey: 'nav_meta.oauth',
-          icon: sidebarIcons.oauth,
-        },
       ],
     },
     {
@@ -678,7 +674,7 @@ export function MainLayout() {
           metaKey: 'nav_meta.routing',
           icon: sidebarIcons.routing,
         },
-        ...(supportsPlugin
+        ...(pluginsEnabled
           ? [
               {
                 path: '/plugins',
@@ -726,13 +722,13 @@ export function MainLayout() {
   });
   const getRouteOrder = useCallback((pathname: string) => {
     const order = navOrderRef.current;
-    const trimmedPath =
+    const normalizedPath =
       pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
-    const normalizedPath = trimmedPath === '/dashboard' ? '/' : trimmedPath;
 
     const authFilesIndex = order.indexOf('/auth-files');
     if (authFilesIndex !== -1) {
       if (normalizedPath === '/auth-files') return authFilesIndex;
+      if (normalizedPath === '/oauth') return authFilesIndex + 0.05;
       if (normalizedPath.startsWith('/auth-files/')) {
         if (normalizedPath.startsWith('/auth-files/oauth-excluded')) return authFilesIndex + 0.1;
         if (normalizedPath.startsWith('/auth-files/oauth-model-alias')) return authFilesIndex + 0.2;
@@ -749,11 +745,8 @@ export function MainLayout() {
   }, []);
 
   const getTransitionVariant = useCallback((fromPathname: string, toPathname: string) => {
-    const normalize = (pathname: string) => {
-      const trimmed =
-        pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
-      return trimmed === '/dashboard' ? '/' : trimmed;
-    };
+    const normalize = (pathname: string) =>
+      pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
 
     const from = normalize(fromPathname);
     const to = normalize(toPathname);
@@ -884,7 +877,10 @@ export function MainLayout() {
       <NavLink
         key={item.path}
         to={item.path}
-        className={({ isActive }) => `${className} ${isActive ? 'active' : ''}`}
+        className={({ isActive }) =>
+          // Signing in belongs to the accounts, so their entry stays marked.
+          `${className} ${isActive || (item.path === '/auth-files' && location.pathname === '/oauth') ? 'active' : ''}`
+        }
         onClick={() => {
           focusedRailItemRef.current = null;
           setSidebarOpen(false);

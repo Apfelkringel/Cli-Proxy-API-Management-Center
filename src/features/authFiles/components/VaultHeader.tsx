@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { IconEllipsis, IconRefreshCw, IconUpload } from '@/components/ui/icons';
+import { IconEllipsis, IconPlus, IconRefreshCw } from '@/components/ui/icons';
 import { useDismiss } from '@/hooks/useDismiss';
 import { useRevealGroup } from '@/hooks/motion';
 import styles from './VaultHeader.module.scss';
@@ -91,60 +92,53 @@ export function VaultHeader(props: VaultHeaderProps) {
           <IconRefreshCw size={14} className={refreshing ? styles.spinning : undefined} />
           {t('common.refresh')}
         </button>
-        {(onSyncModelCatalog || onRefreshCredentials) && (
-          <div className={styles.more} ref={menuRef}>
-            <button
-              type="button"
-              className={styles.ghostAction}
-              onClick={() => setMenuOpen((open) => !open)}
-              aria-expanded={menuOpen}
-              aria-label={t('auth_files.more_actions')}
-              title={t('auth_files.more_actions')}
-            >
-              {syncingModelCatalog || refreshingCredentials ? (
-                <LoadingSpinner size={16} />
-              ) : (
-                <IconEllipsis size={16} />
-              )}
-            </button>
-            {menuOpen && (
-              <div className={styles.menu}>
-                {onRefreshCredentials && (
-                  <button
-                    type="button"
-                    onClick={run(onRefreshCredentials)}
-                    disabled={
-                      disableControls ||
-                      loading ||
-                      refreshingCredentials ||
-                      credentialRefreshDisabled
-                    }
-                  >
-                    {t('auth_files.refresh_all_button')}
-                  </button>
-                )}
-                {onSyncModelCatalog && (
-                  <button
-                    type="button"
-                    onClick={run(onSyncModelCatalog)}
-                    disabled={modelCatalogSyncDisabled || syncingModelCatalog}
-                  >
-                    {t('auth_files.sync_catalog_button')}
-                  </button>
-                )}
-              </div>
+        <div className={styles.more} ref={menuRef}>
+          <button
+            type="button"
+            className={styles.ghostAction}
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-label={t('auth_files.more_actions')}
+            title={t('auth_files.more_actions')}
+          >
+            {uploading || syncingModelCatalog || refreshingCredentials ? (
+              <LoadingSpinner size={16} />
+            ) : (
+              <IconEllipsis size={16} />
             )}
-          </div>
-        )}
-        <button
-          type="button"
-          className={styles.primaryAction}
-          onClick={onUpload}
-          disabled={disableControls || uploading}
-        >
-          {uploading ? <LoadingSpinner size={14} /> : <IconUpload size={15} />}
-          {t('auth_files.upload_button')}
-        </button>
+          </button>
+          {menuOpen && (
+            <div className={styles.menu}>
+              <button type="button" onClick={run(onUpload)} disabled={disableControls || uploading}>
+                {t('auth_files.upload_button')}
+              </button>
+              {onRefreshCredentials && (
+                <button
+                  type="button"
+                  onClick={run(onRefreshCredentials)}
+                  disabled={
+                    disableControls || loading || refreshingCredentials || credentialRefreshDisabled
+                  }
+                >
+                  {t('auth_files.refresh_all_button')}
+                </button>
+              )}
+              {onSyncModelCatalog && (
+                <button
+                  type="button"
+                  onClick={run(onSyncModelCatalog)}
+                  disabled={modelCatalogSyncDisabled || syncingModelCatalog}
+                >
+                  {t('auth_files.sync_catalog_button')}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <Link to="/oauth" className={styles.primaryAction}>
+          <IconPlus size={15} />
+          {t('nav.oauth')}
+        </Link>
       </div>
     </header>
   );

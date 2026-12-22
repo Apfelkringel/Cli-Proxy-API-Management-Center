@@ -6,8 +6,6 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME } from '@/brand';
-import { useDashboardOverview } from '@/features/dashboard/hooks/useDashboardOverview';
-import { providerLabel } from '@/features/dashboard/utils';
 import {
   loadsAutomatically,
   markRequested,
@@ -19,6 +17,7 @@ import { QUOTA_ADAPTERS } from '@/features/quota/providers';
 import { minimaxAccounts } from '@/features/quota/providers/minimax/data';
 import { useDisplayOnlyAccounts } from '@/features/quota/displayOnlyAccounts';
 import type { QuotaStore } from '@/features/quota/providers/types';
+import { formatNumber } from '@/features/usage/format';
 import { busiestAuthIndex, rangeStart } from '@/features/usage/usageModel';
 import { useUsageHistory } from '@/features/usage/useUsageHistory';
 import { useRevealGroup } from '@/hooks/motion';
@@ -26,30 +25,37 @@ import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useInterval } from '@/hooks/useInterval';
 import { useNow } from '@/hooks/useNow';
 import { useAuthStore, useNotificationStore, useQuotaStore } from '@/stores';
-import type { LimitReading } from '@/services/api';
+import type { LimitReading, UsageRow } from '@/services/api';
+import type { CodexQuotaState } from '@/types';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 import { copyToClipboard } from '@/utils/clipboard';
+import { providerLabel } from '@/utils/providerLabel';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { DAY_MS, MINUTE_MS } from '@/utils/time/durations';
 import { AccountCard } from './AccountCard';
+import { claudeResetOffers, codexResetOffers, resetAdvice, type ResetOffer } from './advice';
 import {
   decisiveStatuses,
   elapsedShare,
   limitStatuses,
   knownWindows,
   overallVerdict,
+  paceBudget,
   scarcestStatus,
   type LimitStatus,
   type Verdict,
 } from './limitModel';
 import { TodaySection } from './TodaySection';
 import { formatDuration, formatMoment } from './time';
+import { useAccounts } from './useAccounts';
+import { useClaudeResetGrants } from './useClaudeResetGrants';
 import { useInFlight } from './useInFlight';
 import { windowName } from './windowName';
 import styles from './OverviewPage.module.scss';
 
 const HISTORY_DAYS = 8;
 const NO_READINGS: LimitReading[] = [];
+const NO_USAGE: UsageRow[] = [];
 
 const authIndexOf = ({ file }: QuotaFileEntry) =>
   normalizeAuthIndex(file.auth_index ?? file.authIndex);
@@ -67,7 +73,7 @@ export function OverviewPage() {
   const quotaStore = useQuotaStore() as unknown as QuotaStore;
   const revealRef = useRevealGroup<HTMLDivElement>();
 
-  const { connected, connectionStatus, authFiles, config, refresh } = useDashboardOverview();
+  const { connected, connectionStatus, authFiles, config, refresh } = useAccounts();
   const running = useInFlight(connected);
   // A week of limits for the curves, which covers today and yesterday as well.
   const {
@@ -114,6 +120,22 @@ export function OverviewPage() {
   const readingsOf = (entry: QuotaFileEntry) =>
     readingsByAccount.get(authIndexOf(entry)) ?? NO_READINGS;
 
+  const claudeGrants = useClaudeResetGrants(
+    connected
+      ? entries.flatMap((entry) => (entry.type === 'claude' ? (authIndexOf(entry) ?? []) : []))
+      : []
+  );
+  const resetOffersOf = (entry: QuotaFileEntry): ResetOffer[] => {
+    if (entry.type === 'claude') {
+      return claudeResetOffers(claudeGrants.get(authIndexOf(entry) ?? '') ?? []);
+    }
+    if (entry.type === 'codex') {
+      const quota = quotaOf(entry) as unknown as CodexQuotaState | undefined;
+      return codexResetOffers(quota?.rateLimitResetCredits ?? []);
+    }
+    return [];
+  };
+
   const accounts = entries.map((entry) => {
     const statuses = decisiveStatuses(
       limitStatuses(knownWindows(entry.type, quotaOf(entry), readingsOf(entry), now), now)
@@ -125,6 +147,7 @@ export function OverviewPage() {
       failed: quotaOf(entry)?.status === 'error',
       statuses,
       verdict: overallVerdict(statuses),
+      advice: resetAdvice(statuses, resetOffersOf(entry), now),
     };
   });
   /** An account whose numbers failed to load must not hide behind the others. */
@@ -182,6 +205,15 @@ export function OverviewPage() {
         : [];
     });
 
+  const tips = accounts.flatMap(({ name, advice }) => {
+    if (!advice) return [];
+    const moment = (ms: number) => formatMoment(ms, now, language, t);
+    const text = t(`advice_${advice.kind}`, { account: name, time: moment(advice.atMs) });
+    return advice.kind === 'beforeExpiry' || advice.expiresAtMs === null
+      ? text
+      : `${text} ${t('advice_expires', { time: moment(advice.expiresAtMs) })}`;
+  });
+
   const headline = (() => {
     if (verdict.kind === 'none' && waiting) return { title: t('verdict_loading'), sub: null };
     if (verdict.kind === 'none' && !connected) return { title: t('verdict_offline'), sub: null };
@@ -213,15 +245,26 @@ export function OverviewPage() {
             : t('sub_empty', { window, time: formatMoment(resetAtMs, now, language, t) }),
       };
     }
+    const budget = paceBudget(status.window, now);
+    const percent = (value: number) => formatNumber(value, language, value < 10 ? 1 : 0);
     return {
       title: t('verdict_runs_out', {
         account: main.name,
         time: formatMoment(verdict.atMs, now, language, t),
       }),
-      sub: t('sub_runs_out', {
-        window,
-        duration: formatDuration((resetAtMs ?? verdict.atMs) - verdict.atMs, t),
-      }),
+      sub: [
+        t('sub_runs_out', {
+          window,
+          duration: formatDuration((resetAtMs ?? verdict.atMs) - verdict.atMs, t),
+        }),
+        budget &&
+          t(`budget_${budget.unit}`, {
+            allowed: percent(budget.allowed),
+            actual: percent(budget.actual),
+          }),
+      ]
+        .filter(Boolean)
+        .join(' '),
     };
   })();
 
@@ -252,6 +295,15 @@ export function OverviewPage() {
             {/* Several keys of one plan say the same. */}
             {[...new Set(notes)].map((note) => (
               <li key={note}>{note}</li>
+            ))}
+          </ul>
+        )}
+        {tips.length > 0 && (
+          <ul className={styles.tips}>
+            {[...new Set(tips)].map((tip) => (
+              <li key={tip}>
+                {tip} <Link to="/quota">{t('advice_link')}</Link>
+              </li>
             ))}
           </ul>
         )}
@@ -299,6 +351,8 @@ export function OverviewPage() {
               entry={entry}
               quota={quotaOf(entry)}
               readings={readingsOf(entry)}
+              usage={history?.rows ?? NO_USAGE}
+              resetOffers={resetOffersOf(entry)}
               now={now}
               pending={isPending(entry)}
               accountName={

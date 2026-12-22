@@ -3,7 +3,7 @@
  * and a forecast of whether a window lasts until its reset. React-free.
  */
 
-import { HOUR_MS } from '@/utils/time/durations';
+import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
 import { buildTimelineLanes } from '@/features/quota/quotaTimelineModel';
 import type { CopilotQuotaState, GoogleUltraQuotaState } from '@/types';
 import type { LimitReading } from '@/services/api/usageHistory';
@@ -166,6 +166,29 @@ export function forecastWindow(window: LimitWindow, now: number): Forecast {
 
   const elapsedMs = elapsed * (window.periodHours as number) * HOUR_MS;
   return { kind: 'runsOut', atMs: now + (window.remaining / used) * elapsedMs };
+}
+
+export interface PaceBudget {
+  unit: 'day' | 'hour';
+  /** Percent of the limit that may go per unit so that it lasts until the reset. */
+  allowed: number;
+  /** Percent that went per unit so far. */
+  actual: number;
+}
+
+/** Per day, or per hour once less than a day is left. */
+export function paceBudget(window: LimitWindow, now: number): PaceBudget | null {
+  const elapsed = elapsedShare(window, now);
+  if (!elapsed) return null;
+  const leftMs = (window.resetAtMs as number) - now;
+  const elapsedMs = elapsed * (window.periodHours as number) * HOUR_MS;
+  const unit = leftMs >= DAY_MS ? 'day' : 'hour';
+  const unitMs = unit === 'day' ? DAY_MS : HOUR_MS;
+  return {
+    unit,
+    allowed: (window.remaining / leftMs) * unitMs,
+    actual: ((100 - window.remaining) / elapsedMs) * unitMs,
+  };
 }
 
 export const limitStatuses = (windows: LimitWindow[], now: number): LimitStatus[] =>

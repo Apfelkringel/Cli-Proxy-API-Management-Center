@@ -17,13 +17,15 @@
   flex-direction: column;
   gap: 5px;
   min-width: 0;
+  @include quota-row-grid;
 }
 
 .quotaRowHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 2px 8px;
   min-width: 0;
 }
 
@@ -32,7 +34,7 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-secondary);
-  @include text-ellipsis;
+  overflow-wrap: anywhere;
 }
 
 /* The extra-usage state describes this label, not the credential. */
@@ -225,7 +227,7 @@
 
   /* A glance row is only a name and a percent: keep it on one line on phones too. */
   .quotaRowHeader {
-    flex-direction: row;
+    flex-flow: row nowrap;
     align-items: baseline;
   }
 
@@ -576,8 +578,7 @@
         transparent 72%
       )
       padding-box,
-    radial-gradient(48% 100% at 50% 58%, var(--jade-glow) 0%, transparent 72%)
-      padding-box,
+    radial-gradient(48% 100% at 50% 58%, var(--jade-glow) 0%, transparent 72%) padding-box,
     radial-gradient(64% 46% at 50% 112%, var(--jade-caustic) 0%, transparent 80%) padding-box,
     radial-gradient(14% 34% at 72% 36%, var(--jade-cotton) 0%, transparent 100%) padding-box,
     radial-gradient(10% 26% at 13% 68%, var(--jade-cotton) 0%, transparent 100%) padding-box,

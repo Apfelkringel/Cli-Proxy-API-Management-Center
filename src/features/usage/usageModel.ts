@@ -240,3 +240,29 @@ const PROGRAMS: [RegExp, string][] = [
 /** Readable name of a program, or null when it did not say. */
 export const programName = (client: string): string | null =>
   client ? (PROGRAMS.find(([pattern]) => pattern.test(client))?.[1] ?? client) : null;
+
+/** "Opus 5.6" for claude-opus-5-6; other ids are readable as they are. */
+export function modelName(model: string): string {
+  const [, family, major, minor] = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(model) ?? [];
+  if (!family) return model;
+  return `${family[0].toUpperCase()}${family.slice(1)} ${minor ? `${major}.${minor}` : major}`;
+}
+
+export interface ModelShare {
+  name: string;
+  /** Percent of the value, which weighs tokens much like the limits do. */
+  percent: number;
+}
+
+const MIN_SHARE_PERCENT = 5;
+
+/** The models that used most of an account since fromMs, biggest first. */
+export function modelShares(rows: UsageRow[], authIndex: string | null, fromMs: number) {
+  const own = rows.filter((row) => row.authIndex === authIndex && row.hourMs >= fromMs);
+  const total = sumRows(own).cost;
+  if (total <= 0) return [];
+  return rankBy(own, (row) => modelName(row.model), 'cost')
+    .map(({ name, totals }): ModelShare => ({ name, percent: (totals.cost / total) * 100 }))
+    .filter(({ percent }) => percent >= MIN_SHARE_PERCENT)
+    .slice(0, 3);
+}

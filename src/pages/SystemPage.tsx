@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { BRAND_NAME } from '@/brand';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -76,12 +77,12 @@ const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: strin
 
 const resources = [
   {
-    href: 'https://github.com/router-for-me/CLIProxyAPI',
+    href: 'https://github.com/Apfelkringel/CLIProxyAPI',
     Icon: IconGithub,
     label: 'system_info.link_main_repo',
   },
   {
-    href: 'https://github.com/router-for-me/Cli-Proxy-API-Management-Center',
+    href: 'https://github.com/Apfelkringel/Cli-Proxy-API-Management-Center',
     Icon: IconCode,
     label: 'system_info.link_webui_repo',
   },
@@ -452,7 +453,7 @@ export function SystemPage() {
       </header>
 
       <section className={styles.panorama} data-reveal>
-        <h2>{t('system_info.about_title')}</h2>
+        <h2>{BRAND_NAME}</h2>
         <div className={styles.versions}>
           <button type="button" onClick={handleInfoVersionTap}>
             <span>{t('footer.version')}</span>
