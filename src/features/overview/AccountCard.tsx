@@ -21,7 +21,7 @@ import {
   type LimitStatus,
   type LimitWindow,
 } from './limitModel';
-import { formatDuration, formatMoment } from './time';
+import { formatDuration, formatEstimate, formatMoment } from './time';
 import { windowName } from './windowName';
 import styles from './OverviewPage.module.scss';
 
@@ -93,7 +93,7 @@ export function AccountCard({
       case 'lasts':
         return t('forecast_lasts', { percent: forecast.leftover });
       case 'runsOut':
-        return t('forecast_runs_out', { time: formatMoment(forecast.atMs, now, language, t) });
+        return t('forecast_runs_out', { time: formatEstimate(forecast.atMs, now, language, t) });
     }
   };
 

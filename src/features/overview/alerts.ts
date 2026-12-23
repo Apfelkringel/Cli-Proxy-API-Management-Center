@@ -26,7 +26,7 @@ type Level = 'ok' | 'low' | 'empty';
 /** The last known level per limit, and the free resets already announced. */
 export type AlertMemory = Record<string, Level | 'announced'>;
 
-const LOW_PERCENT = 10;
+export const LOW_PERCENT = 10;
 const EXPIRY_NOTICE_MS = DAY_MS;
 
 function levelOf({ remaining, resetAtMs }: LimitWindow, now: number): Level {

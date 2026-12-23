@@ -40,7 +40,7 @@ import {
   resetAdvice,
   type ResetOffer,
 } from './advice';
-import type { LimitAlert } from './alerts';
+import { LOW_PERCENT, type LimitAlert } from './alerts';
 import {
   decisiveStatuses,
   elapsedShare,
@@ -54,7 +54,7 @@ import {
   type Verdict,
 } from './limitModel';
 import { TodaySection } from './TodaySection';
-import { formatDuration, formatMoment } from './time';
+import { formatDuration, formatEstimate, formatMoment, formatRoughDuration } from './time';
 import { useAccounts } from './useAccounts';
 import { useClaudeResetGrants } from './useClaudeResetGrants';
 import { useInFlight } from './useInFlight';
@@ -208,10 +208,18 @@ export function OverviewPage() {
             });
       }
       if (side.kind === 'runsOut') {
-        return t('note_runs_out', {
-          account: poolName(side.status),
-          time: formatMoment(side.atMs, now, language, t),
-        });
+        const { remaining, resetAtMs } = side.status.window;
+        // So close to the end, the number says more than a forecast.
+        return remaining <= LOW_PERCENT && resetAtMs !== null
+          ? t('note_low', {
+              account: poolName(side.status),
+              percent: Math.round(remaining),
+              time: formatMoment(resetAtMs, now, language, t),
+            })
+          : t('note_runs_out', {
+              account: poolName(side.status),
+              time: formatEstimate(side.atMs, now, language, t),
+            });
       }
       const left = scarcestStatus(statuses)?.window.remaining;
       return verdict.kind === 'empty' && left
@@ -219,10 +227,18 @@ export function OverviewPage() {
         : [];
     });
 
-  const tips = accounts.flatMap(({ name, advice }) => {
+  // What can be done right away comes first.
+  const advised = [...accounts].sort(
+    (a, b) => Number(b.advice?.kind === 'now') - Number(a.advice?.kind === 'now')
+  );
+  const tips = advised.flatMap(({ name, advice }) => {
     if (!advice) return [];
     const moment = (ms: number) => formatMoment(ms, now, language, t);
-    const text = t(`advice_${advice.kind}`, { account: name, time: moment(advice.atMs) });
+    const time =
+      advice.kind === 'whenEmpty'
+        ? formatEstimate(advice.atMs, now, language, t)
+        : moment(advice.atMs);
+    const text = t(`advice_${advice.kind}`, { account: name, time });
     return advice.kind === 'beforeExpiry' || advice.expiresAtMs === null
       ? text
       : `${text} ${t('advice_expires', { time: moment(advice.expiresAtMs) })}`;
@@ -243,7 +259,7 @@ export function OverviewPage() {
       ? t('switch_lasts', { account: main.name, percent: cheaper.percent })
       : t('switch_longer', {
           account: main.name,
-          time: formatMoment(cheaper.atMs, now, language, t),
+          time: formatEstimate(cheaper.atMs, now, language, t),
         }));
 
   const alertText = ({ kind, accountKey, window, atMs }: LimitAlert) => {
@@ -299,12 +315,12 @@ export function OverviewPage() {
     return {
       title: t('verdict_runs_out', {
         account: main.name,
-        time: formatMoment(verdict.atMs, now, language, t),
+        time: formatEstimate(verdict.atMs, now, language, t),
       }),
       sub: [
         t('sub_runs_out', {
           window,
-          duration: formatDuration((resetAtMs ?? verdict.atMs) - verdict.atMs, t),
+          duration: formatRoughDuration((resetAtMs ?? verdict.atMs) - verdict.atMs, t),
         }),
         budget &&
           t(`budget_${budget.unit}`, {
@@ -349,12 +365,12 @@ export function OverviewPage() {
         )}
         {(tips.length > 0 || switchTip) && (
           <ul className={styles.tips}>
-            {switchTip && <li>{switchTip}</li>}
             {[...new Set(tips)].map((tip) => (
               <li key={tip}>
                 {tip} <Link to="/quota">{t('advice_link')}</Link>
               </li>
             ))}
+            {switchTip && <li>{switchTip}</li>}
           </ul>
         )}
         {running && (
