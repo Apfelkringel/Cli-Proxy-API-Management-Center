@@ -19,6 +19,15 @@ export interface RelativeTimeParts {
   unit: 'day' | 'hour' | 'minute';
 }
 
+/** Local midnights between two instants. UTC dates keep daylight-saving shifts out of it. */
+function calendarDaysBetween(aMs: number, bMs: number): number {
+  const dayIndex = (ms: number) => {
+    const date = new Date(ms);
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
+  };
+  return Math.abs(dayIndex(aMs) - dayIndex(bMs));
+}
+
 /**
  * Coarsest unit that still describes the gap, with a signed magnitude.
  *
@@ -26,11 +35,13 @@ export interface RelativeTimeParts {
  * `Math.max(0, …)`, so a credit that expired last week read "in 1 minute" —
  * technically monotonic, actively misleading.
  *
- * Truncated, not rounded up, for two reasons. It is the ordinary countdown
- * convention ("2 hours left" holds from 2:59 down to 2:00), and rounding up
- * crosses the unit thresholds: `DAY_MS - 1` picks the hour unit and then
- * ceils to "24 hours", `HOUR_MS - 1` to "60 minutes". For a deadline it also
- * errs in the safe direction — never claiming more time than remains.
+ * From 24 hours on, days are calendar days, because the date stands right beside
+ * them: on a Friday noon, Sunday 11:00 is "in 2 days", though only 47 hours away.
+ *
+ * Hours and minutes are truncated, not rounded up, for two reasons. It is the
+ * ordinary countdown convention ("2 hours left" holds from 2:59 down to 2:00),
+ * and rounding up crosses the unit thresholds: `DAY_MS - 1` picks the hour unit
+ * and then ceils to "24 hours", `HOUR_MS - 1` to "60 minutes".
  *
  * Sub-minute gaps floor to a magnitude of 1 so nothing renders "in 0 minutes".
  */
@@ -39,7 +50,10 @@ export function relativeTimeParts(targetMs: number, nowMs: number): RelativeTime
   const sign = delta < 0 ? -1 : 1;
   const abs = Math.abs(delta);
 
-  if (abs >= DAY_MS) return { value: sign * Math.floor(abs / DAY_MS), unit: 'day' };
+  if (abs >= DAY_MS) {
+    // The 25-hour day in autumn can hold a 24-hour gap without a midnight.
+    return { value: sign * Math.max(1, calendarDaysBetween(targetMs, nowMs)), unit: 'day' };
+  }
   if (abs >= HOUR_MS) return { value: sign * Math.floor(abs / HOUR_MS), unit: 'hour' };
   return { value: sign * Math.max(1, Math.floor(abs / MINUTE_MS)), unit: 'minute' };
 }

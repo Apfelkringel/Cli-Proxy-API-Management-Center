@@ -27,12 +27,20 @@ describe('relativeTimeParts', () => {
     expect(relativeTimeParts(NOW + HOUR_MS - 1, NOW)).toEqual({ value: 59, unit: 'minute' });
   });
 
-  test('truncates, so a deadline never appears further off than it is', () => {
-    expect(relativeTimeParts(NOW + 11 * DAY_MS + 1, NOW)).toEqual({ value: 11, unit: 'day' });
-    expect(relativeTimeParts(NOW + 11 * DAY_MS + 23 * HOUR_MS, NOW)).toEqual({
-      value: 11,
-      unit: 'day',
-    });
+  test('counts calendar days, so the countdown matches the date beside it', () => {
+    const friday = new Date(2026, 11, 25, 12, 38).getTime();
+    const at = (month: number, day: number, hour: number, minute = 0) =>
+      new Date(2026, month, day, hour, minute).getTime();
+    expect(relativeTimeParts(at(11, 27, 11), friday)).toEqual({ value: 2, unit: 'day' });
+    expect(relativeTimeParts(at(11, 27, 23, 59), friday)).toEqual({ value: 2, unit: 'day' });
+    expect(relativeTimeParts(at(11, 26, 13), friday)).toEqual({ value: 1, unit: 'day' });
+    expect(relativeTimeParts(at(11, 26, 12), friday)).toEqual({ value: 23, unit: 'hour' });
+    // 9 March, across the turn of the year.
+    expect(relativeTimeParts(at(14, 9, 8, 59), friday)).toEqual({ value: 74, unit: 'day' });
+    expect(relativeTimeParts(at(11, 23, 13), friday)).toEqual({ value: -2, unit: 'day' });
+  });
+
+  test('truncates hours', () => {
     expect(relativeTimeParts(NOW + 90 * MINUTE_MS, NOW)).toEqual({ value: 1, unit: 'hour' });
   });
 
