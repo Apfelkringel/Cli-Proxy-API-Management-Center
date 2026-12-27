@@ -206,6 +206,18 @@ export function usageBuckets(rows: UsageRow[], range: UsageRange, now: number): 
   return buckets;
 }
 
+/** Parts below this share of the axis are thinner than the gap between two parts. */
+const MIN_PART_SHARE = 0.01;
+
+/**
+ * The parts worth drawing in a column. Gaps around slivers would eat up a short
+ * column, so it drops them, but always keeps its biggest part.
+ */
+export function drawnParts<T>(parts: [T, number][], max: number): [T, number][] {
+  const biggest = Math.max(...parts.map(([, value]) => value));
+  return parts.filter(([, value]) => value === biggest || value >= max * MIN_PART_SHARE);
+}
+
 export interface Ranked {
   name: string;
   totals: Totals;

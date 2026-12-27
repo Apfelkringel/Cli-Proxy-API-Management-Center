@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { formatCompact, formatDollars, formatNumber, niceCeil } from './format';
 import {
   FAMILIES,
+  drawnParts,
   type Family,
   type UsageBucket,
   type UsageMetric,
@@ -102,7 +103,7 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
                 className={styles.stack}
                 style={{ height: `${(bucket.totals[metric] / max) * 100}%` }}
               >
-                {partsOf(bucket).map(([family, value]) => (
+                {drawnParts(partsOf(bucket), max).map(([family, value]) => (
                   <i key={family} className={styles[family]} style={{ flexGrow: value }} />
                 ))}
               </span>

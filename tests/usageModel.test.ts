@@ -6,6 +6,7 @@ import {
   cacheHitRate,
   changeDrivers,
   compareRange,
+  drawnParts,
   familyOf,
   modelName,
   modelShares,
@@ -118,6 +119,32 @@ test('rankings, rates and the weekly rhythm', () => {
   expect(familyOf('gemini-4-neon')).toBe('gemini');
   expect(familyOf('mistral-5-0-flash')).toBe('mistral');
   expect(familyOf('zai-glm-5-3')).toBe('other');
+});
+
+test('a column drops slivers but never disappears', () => {
+  expect(
+    drawnParts(
+      [
+        ['opus', 900],
+        ['gpt', 2],
+        ['gemini', 98],
+      ],
+      1000
+    )
+  ).toEqual([
+    ['opus', 900],
+    ['gemini', 98],
+  ]);
+  expect(
+    drawnParts(
+      [
+        ['opus', 5],
+        ['gpt', 2],
+      ],
+      1000
+    )
+  ).toEqual([['opus', 5]]);
+  expect(drawnParts([], 1000)).toEqual([]);
 });
 
 test('a long table sums up its tail without losing anything', () => {
