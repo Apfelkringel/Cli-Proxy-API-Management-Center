@@ -271,3 +271,16 @@ test('names the models behind a change against the time before', () => {
   expect(changeDrivers(rows.slice(0, 1), 'week', NOW, at(1, 0))?.up).toBeNull();
   expect(changeDrivers(rows, 'week', NOW, at(20, 0))).toBeNull();
 });
+
+test('days after a clock change at midnight start at midnight again', () => {
+  const zone = process.env.TZ;
+  process.env.TZ = 'America/Santiago';
+  try {
+    const midnight = (day: number) => new Date(2026, 8, day).getTime();
+    const buckets = usageBuckets([row(midnight(7))], 'week', new Date(2026, 8, 8, 12).getTime());
+    expect(buckets.find(({ startMs }) => startMs === midnight(7))?.totals.requests).toBe(1);
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});
