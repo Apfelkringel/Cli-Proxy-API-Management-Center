@@ -144,7 +144,7 @@ describe('model switch', () => {
   });
 
   test('leaves out models without a known price', () => {
-    const rows = [...usage('claude-opus-5-6'), ...usage('claude-opus-4-1-20250805')];
+    const rows = [...usage('claude-opus-5-6'), ...usage('claude-opus-99')];
     expect(modelSwitch(weekly(40, 3.5), rows, NOW)).toEqual({ kind: 'lasts', percent: 67 });
   });
 
