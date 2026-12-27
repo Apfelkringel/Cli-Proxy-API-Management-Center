@@ -59,6 +59,16 @@ test('unknown models have no price and stay out of the value', () => {
   expect(priceOf('gemini-3.5-flash-lite')?.input).toBe(0.3);
   expect(priceOf('zai-glm-5-3-flash')?.input).toBe(0.15);
   expect(priceOf('glm-5.3:free')?.input).toBe(0);
+  expect(priceOf('nemotron-3-ultra-550b-a55b')?.input).toBe(0.6);
+  expect(priceOf('nemotron-3-ultra-550b-a55b:free')?.input).toBe(0);
+  expect(priceOf('MiniMax')?.input).toBe(0.3);
+  expect(priceOf('antigravity-model-1537')).toEqual(priceOf('gemini-4-neon'));
+  expect(priceOf('antigravity-model-15370')).toBeNull();
+  expect(priceOf('deepseek-v4.1-flash-1017:tee')).toEqual(priceOf('deepseek-v4-1-flash-1017'));
+  expect(priceOf('claude-fable-5')?.cacheRead).toBe(1);
+  expect(priceOf('claude-fable-5-2')?.cacheRead).toBe(0.2);
+  expect(priceOf('claude-opus-4-20250514')?.input).toBe(15);
+  expect(priceOf('claude-opus-4-8')?.input).toBe(5);
   const totals = sumRows([row(NOW), row(NOW, { model: 'some-new-model', input: 7 })]);
   expect(totals.unpriced).toBe(7);
   expect(totals.tokens).toBe(107);
