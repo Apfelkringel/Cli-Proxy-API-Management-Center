@@ -7,6 +7,7 @@ import {
   confirmSourceDraft,
   buildConfigSaveDraft,
   shouldReloadVisualDraft,
+  visualSourcePreview,
 } from '../src/features/config/hooks/useConfigDocument';
 import { buildConfigPatch } from '../src/services/api/configPatch';
 
@@ -104,6 +105,13 @@ describe('config document concurrency policy', () => {
       observability: { logs: { debug: true } },
       requests: { 'proxy-url': 'http://local-proxy.example' },
     });
+  });
+
+  test('the source view drops a visual edit that was taken back', () => {
+    const server = 'server:\n  port: 8317\n';
+    const withPort = (yaml: string) => yaml.replace('8317', '9000');
+    expect(visualSourcePreview(server, true, withPort)).toBe('server:\n  port: 9000\n');
+    expect(visualSourcePreview(server, false, withPort)).toBe(server);
   });
 
   test('retries parsing after a YAML error even without a source edit', () => {

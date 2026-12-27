@@ -111,6 +111,18 @@ export function shouldReloadVisualDraft(sourceDirty: boolean, visualParseError: 
   return sourceDirty || visualParseError !== null;
 }
 
+/**
+ * The source text shown when leaving the visual editor. It always starts from the last server
+ * read: an earlier preview still holds visual edits that have been taken back since.
+ */
+export function visualSourcePreview(
+  serverYaml: string,
+  visualDirty: boolean,
+  applyVisualDraft: (yaml: string) => string
+): string {
+  return visualDirty ? applyVisualDraft(serverYaml) : serverYaml;
+}
+
 /** Confirm against the last read, never retry a rejected full-document write. */
 export async function confirmSourceDraft(
   previewYaml: string,
@@ -549,6 +561,7 @@ export function useConfigDocument({
 
   return {
     content,
+    previewServerYaml,
     syncContentFromVisual,
     loading,
     saving,
