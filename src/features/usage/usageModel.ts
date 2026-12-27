@@ -11,7 +11,17 @@ export const USAGE_METRICS = ['cost', 'tokens', 'requests'] as const;
 export type UsageMetric = (typeof USAGE_METRICS)[number];
 
 /** Chart series in stacking order; each keeps its colour whatever else is shown. */
-export const FAMILIES = ['opus', 'sonnet', 'gpt', 'haiku', 'fable', 'minimax', 'other'] as const;
+export const FAMILIES = [
+  'opus',
+  'sonnet',
+  'gpt',
+  'haiku',
+  'fable',
+  'minimax',
+  'gemini',
+  'mistral',
+  'other',
+] as const;
 export type Family = (typeof FAMILIES)[number];
 
 const FAMILY_PATTERNS: [Family, RegExp][] = [
@@ -21,6 +31,8 @@ const FAMILY_PATTERNS: [Family, RegExp][] = [
   ['fable', /^claude-.*fable/i],
   ['gpt', /^gpt-/i],
   ['minimax', /^minimax/i],
+  ['gemini', /^gemini/i],
+  ['mistral', /^(mistral|ministral|devstral|codestral|magistral)/i],
 ];
 
 export const familyOf = (model: string): Family =>
@@ -194,6 +206,18 @@ export function usageBuckets(rows: UsageRow[], range: UsageRange, now: number): 
   return buckets;
 }
 
+/** Parts below this share of the axis are thinner than the gap between two parts. */
+const MIN_PART_SHARE = 0.01;
+
+/**
+ * The parts worth drawing in a column. Gaps around slivers would eat up a short
+ * column, so it drops them, but always keeps its biggest part.
+ */
+export function drawnParts<T>(parts: [T, number][], max: number): [T, number][] {
+  const biggest = Math.max(...parts.map(([, value]) => value));
+  return parts.filter(([, value]) => value === biggest || value >= max * MIN_PART_SHARE);
+}
+
 export interface Ranked {
   name: string;
   totals: Totals;
@@ -214,6 +238,18 @@ export function rankBy(
   return Array.from(groups, ([name, totals]) => ({ name, totals })).sort(
     (a, b) => b.totals[metric] - a.totals[metric] || b.totals.tokens - a.totals.tokens
   );
+}
+
+/** The first entries as they are, and the sum of the others; null when none are left. */
+export function splitTail(items: Ranked[], size: number) {
+  // A single leftover takes no more room as itself than as a sum.
+  if (items.length <= size + 1) return { top: items, rest: null };
+  const totals = emptyTotals();
+  const tail = items.slice(size);
+  for (const item of tail) {
+    for (const key of Object.keys(totals) as (keyof Totals)[]) totals[key] += item.totals[key];
+  }
+  return { top: items.slice(0, size), rest: { count: tail.length, totals } };
 }
 
 /** [weekday from Monday][hour], in local time. */

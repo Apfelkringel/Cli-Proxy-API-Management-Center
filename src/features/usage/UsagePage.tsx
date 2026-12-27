@@ -1,6 +1,6 @@
 /**
- * Usage page: how much ran through the proxy, what it was worth, and which
- * models and programs caused it.
+ * Usage page: how much was used, what it was worth, and which models and
+ * programs caused it.
  */
 
 import { useMemo, useState } from 'react';
@@ -24,17 +24,22 @@ import {
   rangeStart,
   rankBy,
   rowsOfRange,
+  splitTail,
   sumRows,
   tokensPerSecond,
   usageBuckets,
   weekHours,
   type Ranked,
+  type Totals,
   type UsageMetric,
   type UsageRange,
 } from './usageModel';
 import { useUsageHistory } from './useUsageHistory';
 import chartStyles from './UsageChart.module.scss';
 import styles from './UsagePage.module.scss';
+
+/** Rows a table shows before it sums up the rest. */
+const TABLE_ROWS = 15;
 
 const RANGE_KEY = 'usagePage.range';
 
@@ -115,8 +120,27 @@ export function UsagePage() {
         ? formatCompact(value, language)
         : formatNumber(value, language);
 
+  const renderCells = (totals: Totals) => {
+    const cache = cacheHitRate(totals);
+    const speed = tokensPerSecond(totals);
+    return (
+      <>
+        <td>
+          {totals.unpriced > 0 && totals.cost === 0
+            ? t('no_price')
+            : formatDollars(totals.cost, language)}
+        </td>
+        <td>{formatCompact(totals.tokens, language)}</td>
+        <td>{formatNumber(totals.requests, language)}</td>
+        <td>{cache === null ? '–' : `${formatNumber(cache, language)} %`}</td>
+        <td>{speed === null ? '–' : formatNumber(speed, language)}</td>
+      </>
+    );
+  };
+
   const renderTable = (title: string, items: Ranked[], isModels: boolean) => {
-    const top = items[0]?.totals[metric] ?? 0;
+    const most = items[0]?.totals[metric] ?? 0;
+    const { top, rest } = splitTail(items, TABLE_ROWS);
     return (
       <div className={styles.tableWrap}>
         <table className={styles.table}>
@@ -131,34 +155,28 @@ export function UsagePage() {
             </tr>
           </thead>
           <tbody>
-            {items.map(({ name, totals }) => {
-              const cache = cacheHitRate(totals);
-              const speed = tokensPerSecond(totals);
-              return (
-                <tr key={name}>
-                  <th scope="row">
-                    <span className={styles.name} title={isModels ? name : undefined}>
-                      {isModels ? modelName(name) : name || t('program_unknown')}
-                    </span>
-                    <span className={styles.share}>
-                      <i
-                        className={isModels ? chartStyles[familyOf(name)] : styles.shareFill}
-                        style={{ width: `${top > 0 ? (totals[metric] / top) * 100 : 0}%` }}
-                      />
-                    </span>
-                  </th>
-                  <td>
-                    {totals.unpriced > 0 && totals.cost === 0
-                      ? t('no_price')
-                      : formatDollars(totals.cost, language)}
-                  </td>
-                  <td>{formatCompact(totals.tokens, language)}</td>
-                  <td>{formatNumber(totals.requests, language)}</td>
-                  <td>{cache === null ? '–' : `${formatNumber(cache, language)} %`}</td>
-                  <td>{speed === null ? '–' : formatNumber(speed, language)}</td>
-                </tr>
-              );
-            })}
+            {top.map(({ name, totals }) => (
+              <tr key={name}>
+                <th scope="row">
+                  <span className={styles.name} title={isModels ? name : undefined}>
+                    {isModels ? modelName(name) : name || t('program_unknown')}
+                  </span>
+                  <span className={styles.share}>
+                    <i
+                      className={isModels ? chartStyles[familyOf(name)] : styles.shareFill}
+                      style={{ width: `${most > 0 ? (totals[metric] / most) * 100 : 0}%` }}
+                    />
+                  </span>
+                </th>
+                {renderCells(totals)}
+              </tr>
+            ))}
+            {rest && (
+              <tr>
+                <th scope="row">{t('more_rows', { count: rest.count })}</th>
+                {renderCells(rest.totals)}
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

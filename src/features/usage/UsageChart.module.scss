@@ -6,6 +6,8 @@
   --family-haiku: #3f7d3a;
   --family-fable: #b0528f;
   --family-minimax: #e07a3a;
+  --family-gemini: #35c2b4;
+  --family-mistral: #6a4fb3;
   --family-other: #8d8b90;
   --chart-height: 240px;
 
@@ -19,6 +21,8 @@
   --family-haiku: #3f9a45;
   --family-fable: #c65f9f;
   --family-minimax: #d9733a;
+  --family-gemini: #4fd1c5;
+  --family-mistral: #8a70d6;
   --family-other: #777984;
 }
 
@@ -26,7 +30,7 @@
   --chart-height: 132px;
 }
 
-@each $family in (opus, sonnet, gpt, haiku, fable, minimax, other) {
+@each $family in (opus, sonnet, gpt, haiku, fable, minimax, gemini, mistral, other) {
   .#{$family} {
     background: var(--family-#{$family});
   }
