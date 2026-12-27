@@ -12,6 +12,7 @@ import {
   rangeStart,
   rankBy,
   rowsOfRange,
+  splitTail,
   sumRows,
   tokensPerSecond,
   usageBuckets,
@@ -54,6 +55,9 @@ test('unknown models have no price and stay out of the value', () => {
   expect(priceOf('some-new-model')).toBeNull();
   expect(priceOf('MiniMax-M3.1-Flash')?.input).toBe(0.15);
   expect(priceOf('claude-opus-5-20260101')?.input).toBe(5);
+  expect(priceOf('gemini-3.5-flash-lite')?.input).toBe(0.3);
+  expect(priceOf('zai-glm-5-3-flash')?.input).toBe(0.15);
+  expect(priceOf('glm-5.3:free')?.input).toBe(0);
   const totals = sumRows([row(NOW), row(NOW, { model: 'some-new-model', input: 7 })]);
   expect(totals.unpriced).toBe(7);
   expect(totals.tokens).toBe(107);
@@ -111,7 +115,20 @@ test('rankings, rates and the weekly rhythm', () => {
   // 22 December 2026 is a Tuesday.
   expect(weekHours(rows, 'requests')[1][9]).toBe(2);
   expect(familyOf('MiniMax-M4')).toBe('minimax');
-  expect(familyOf('gemini-4-neon')).toBe('other');
+  expect(familyOf('gemini-4-neon')).toBe('gemini');
+  expect(familyOf('mistral-5-0-flash')).toBe('mistral');
+  expect(familyOf('zai-glm-5-3')).toBe('other');
+});
+
+test('a long table sums up its tail without losing anything', () => {
+  const rows = ['a', 'b', 'c', 'd'].map((model, index) => row(NOW, { model, input: 10 - index }));
+  const ranked = rankBy(rows, ({ model }) => model, 'tokens');
+  const { top, rest } = splitTail(ranked, 2);
+  expect(top.map(({ name }) => name)).toEqual(['a', 'b']);
+  expect(rest?.count).toBe(2);
+  expect(rest?.totals.tokens).toBe(8 + 7);
+  expect(rest?.totals.requests).toBe(2);
+  expect(splitTail(ranked, 3)).toEqual({ top: ranked, rest: null });
 });
 
 test('a malformed history is empty instead of fatal', () => {
