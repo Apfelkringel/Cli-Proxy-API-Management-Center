@@ -31,6 +31,7 @@ import { findConfigFieldById } from './searchIndex';
 import {
   blockingVisualParseError,
   shouldReloadVisualDraft,
+  visualSourcePreview,
   useConfigDocument,
 } from './hooks/useConfigDocument';
 import { useFieldJump } from './hooks/useFieldJump';
@@ -160,15 +161,14 @@ export function ConfigPage() {
       }
 
       if (nextMode === 'source') {
-        if (visualDirty) {
-          // content may be an earlier local source preview, not a server readback.
-          try {
-            const nextContent = applyVisualChangesToYaml(doc.content, 'draft');
-            if (nextContent !== doc.content) doc.syncContentFromVisual(nextContent);
-          } catch (error) {
-            showNotification(configDraftErrorMessage(t, error), 'error');
-            return;
-          }
+        try {
+          const nextContent = visualSourcePreview(doc.previewServerYaml, visualDirty, (yaml) =>
+            applyVisualChangesToYaml(yaml, 'draft')
+          );
+          if (nextContent !== doc.content) doc.syncContentFromVisual(nextContent);
+        } catch (error) {
+          showNotification(configDraftErrorMessage(t, error), 'error');
+          return;
         }
       } else if (shouldReloadVisualDraft(doc.sourceDirty, visualParseError)) {
         const result = loadVisualValuesFromYaml(doc.content);

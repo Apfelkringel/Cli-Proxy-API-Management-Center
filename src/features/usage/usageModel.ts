@@ -185,6 +185,8 @@ const nextBucket = (range: UsageRange, startMs: number): number => {
   const date = new Date(startMs);
   if (range === 'year') date.setMonth(date.getMonth() + 1);
   else date.setDate(date.getDate() + 1);
+  // Where clocks skip midnight, the day starts at 1:00, but the next one starts at 0:00 again.
+  date.setHours(0, 0, 0, 0);
   return date.getTime();
 };
 
