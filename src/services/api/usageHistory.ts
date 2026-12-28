@@ -8,6 +8,8 @@ export interface UsageRow {
   authIndex: string;
   model: string;
   client: string;
+  /** Every prompt of this row was longer than this many tokens; 0 for short ones. */
+  promptOver: number;
   requests: number;
   failed: number;
   input: number;
@@ -52,6 +54,7 @@ export const normalizeUsageHistory = (payload: unknown): UsageHistory => {
       authIndex: text(row.a),
       model: text(row.m),
       client: text(row.c),
+      promptOver: count(row.l),
       requests: count(row.n),
       failed: count(row.f),
       input: count(row.i),

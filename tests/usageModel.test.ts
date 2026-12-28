@@ -52,6 +52,23 @@ test('the value prices every token kind once', () => {
   expect(value?.saved).toBeCloseTo(36 - 37.2);
 });
 
+test('a long prompt pays the higher price for the whole request', () => {
+  const tokens = { input: 1e6, cacheRead: 1e6, cacheWrite: 1e6, output: 1e6 };
+  const cost = (model: string, promptOver: number) =>
+    valueOf(row(NOW, { ...tokens, model, promptOver }))?.cost;
+  expect(cost('claude-haiku-5-5', 0)).toBeCloseTo(0.735);
+  expect(cost('claude-haiku-5-5', 100_000)).toBeCloseTo(3.675);
+  expect(cost('claude-haiku-5-5', 200_000)).toBeCloseTo(3.675);
+  expect(cost('gpt-6-luna', 200_000)).toBeCloseTo(0.735);
+  expect(cost('gpt-6-luna', 272_000)).toBeCloseTo(0.2 + 0.02 + 0.25 + 0.75);
+  expect(cost('MiniMax-M3', 272_000)).toBeCloseTo(1.86);
+  expect(cost('MiniMax-M3', 512_000)).toBeCloseTo(3.72);
+  expect(cost('claude-opus-5-6', 512_000)).toBeCloseTo(29.2);
+  expect(normalizeUsageHistory({ rows: [{ m: 'x', l: 100_000 }] }).rows[0].promptOver).toBe(
+    100_000
+  );
+});
+
 test('unknown models have no price and stay out of the value', () => {
   expect(priceOf('some-new-model')).toBeNull();
   expect(priceOf('MiniMax-M3.1-Flash')?.input).toBe(0.15);
@@ -65,6 +82,12 @@ test('unknown models have no price and stay out of the value', () => {
   expect(priceOf('antigravity-model-1537')).toEqual(priceOf('gemini-4-neon'));
   expect(priceOf('antigravity-model-15370')).toBeNull();
   expect(priceOf('deepseek-v4.1-flash-1017:tee')).toEqual(priceOf('deepseek-v4-1-flash-1017'));
+  expect(priceOf('gpt-5.4-mini')?.input).toBe(0.75);
+  expect(priceOf('gpt-5.3-codex')?.output).toBe(14);
+  expect(priceOf('MiniMax-M2.7')?.cacheWrite).toBe(0.375);
+  expect(priceOf('gemini-3-flash-preview')?.output).toBe(3);
+  expect(priceOf('deepseek-v4-flash-0731')?.output).toBe(0.6);
+  expect(priceOf('codex-auto-review')).toBeNull();
   expect(priceOf('claude-fable-5')?.cacheRead).toBe(1);
   expect(priceOf('claude-fable-5-2')?.cacheRead).toBe(0.2);
   expect(priceOf('claude-opus-4-20250514')?.input).toBe(15);
