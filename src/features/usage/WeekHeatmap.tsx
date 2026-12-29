@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Tooltip } from '@/components/ui/Tooltip';
 import styles from './UsagePage.module.scss';
 
 /** A Monday, to name the weekdays. */
@@ -33,15 +34,17 @@ export function WeekHeatmap({ cells, format }: WeekHeatmapProps) {
               });
               return (
                 <td key={hour}>
-                  <span
-                    role="img"
-                    aria-label={label}
-                    title={label}
-                    style={{
-                      opacity: value > 0 ? 0.14 + 0.86 * Math.sqrt(value / max) : undefined,
-                    }}
-                    className={value > 0 ? styles.cellUsed : styles.cell}
-                  />
+                  <Tooltip content={label}>
+                    <span
+                      role="img"
+                      tabIndex={0}
+                      aria-label={label}
+                      style={{
+                        opacity: value > 0 ? 0.14 + 0.86 * Math.sqrt(value / max) : undefined,
+                      }}
+                      className={value > 0 ? styles.cellUsed : styles.cell}
+                    />
+                  </Tooltip>
                 </td>
               );
             })}

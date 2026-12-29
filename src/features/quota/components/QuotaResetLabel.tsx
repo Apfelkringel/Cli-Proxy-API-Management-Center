@@ -6,6 +6,8 @@
  * rather than here, so the relative half stays independently styleable.
  */
 
+import { useTranslation } from 'react-i18next';
+import { Tooltip } from '@/components/ui/Tooltip';
 import type { ResetDisplay } from '@/utils/quota';
 import type { QuotaClassMap } from '../types';
 
@@ -17,19 +19,25 @@ export interface QuotaResetLabelProps {
 }
 
 export function QuotaResetLabel({ display, classes, soon = false }: QuotaResetLabelProps) {
+  const { t } = useTranslation();
+  const soonHint = soon ? t('quota_management.soonest_row_hint') : null;
+
   return (
     <>
       <span className={classes.quotaReset}>{display.absolute}</span>
       {display.relative && (
-        <span
-          className={
-            soon
-              ? `${classes.quotaResetRelative} ${classes.quotaResetRelativeSoon}`
-              : classes.quotaResetRelative
-          }
-        >
-          {display.relative}
-        </span>
+        <Tooltip content={soonHint}>
+          <span
+            className={
+              soon
+                ? `${classes.quotaResetRelative} ${classes.quotaResetRelativeSoon}`
+                : classes.quotaResetRelative
+            }
+            tabIndex={soon ? 0 : undefined}
+          >
+            {display.relative}
+          </span>
+        </Tooltip>
       )}
     </>
   );

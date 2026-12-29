@@ -53,11 +53,18 @@ export interface QuotaStore {
   clearQuotaCache: () => void;
 }
 
+export interface QuotaFetchOptions {
+  /** Silent background/auto refresh keeps shown numbers and skips active probes. */
+  silent?: boolean;
+  /** Whether providers that fall back to a live chat health probe may send one. */
+  allowChatProbe?: boolean;
+}
+
 export interface QuotaProviderData<TState, TData> {
   type: QuotaProviderType;
   i18nPrefix: string;
   filterFn: (file: AuthFileItem) => boolean;
-  fetchQuota: (file: AuthFileItem, t: TFunction) => Promise<TData>;
+  fetchQuota: (file: AuthFileItem, t: TFunction, options?: QuotaFetchOptions) => Promise<TData>;
   /** Optional details loaded only after the primary quota has been committed. */
   enrichQuota?: (file: AuthFileItem, data: TData, t: TFunction) => Promise<TData>;
   resetQuota?: (file: AuthFileItem, t: TFunction, creditId: string) => Promise<TState>;

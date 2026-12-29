@@ -316,15 +316,15 @@ function toKimiUsageRow(
       used = limit - remaining;
     }
   }
-  if (used === null && limit === null) return null;
+  if (used === null || limit === null) return null;
   const explicitLabel =
     (typeof data.name === 'string' && data.name.trim()) ||
     (typeof data.title === 'string' && data.title.trim());
   const label = explicitLabel ? { label: explicitLabel } : fallbackLabel;
   return {
     ...label,
-    used: used ?? 0,
-    limit: limit ?? 0,
+    used,
+    limit,
     resetHint: kimiResetHint(data),
     resetAtMs: kimiResetMs(data),
     periodHours: kimiPeriodHours(

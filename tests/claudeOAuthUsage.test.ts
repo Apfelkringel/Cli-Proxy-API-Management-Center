@@ -421,7 +421,7 @@ describe('Claude usage snapshot rendering and retention', () => {
       '<div class="claudeExtraUsageTitle"><span class="quotaModel">Extra Usage</span><span class="claudeExtraUsageStatus">Enabled</span></div><div class="quotaMeta"><span class="quotaPercent">25% used</span>'
     );
     expect(markup).toContain(
-      '<span class="quotaModel" title="iguana_necktie">iguana_necktie</span><div class="quotaMeta"><span class="quotaPercent">$94.96 remaining</span>'
+      '<span class="quotaModel" tabindex="0">iguana_necktie</span><div class="quotaMeta"><span class="quotaPercent">$94.96 remaining</span>'
     );
     expect(markup).toContain('<div class="quotaMeta"><span class="quotaReset">Resets</span>');
     expect(markup).not.toMatch(/<div class="quotaRow"><span class="quotaReset">/);

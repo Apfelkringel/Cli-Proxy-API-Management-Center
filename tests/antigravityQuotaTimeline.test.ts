@@ -107,14 +107,14 @@ describe('Antigravity grouped timeline', () => {
         i18n.t('antigravity_quota.group_claude_gpt_models'),
         'Argon',
       ]) {
-        expect(markup).toContain(`title="${label}">${label}</span>`);
+        expect(markup).toContain(`<span tabindex="0">${label}</span>`);
         // Credential is the primary line; the group follows on its own line.
         expect(markup).toContain(
-          `title="${accountName}">${accountName}</span><span>${initialMode === 'session' ? '5h' : '7d'}</span></div><span title="${label}">${label}</span>`
+          `<span tabindex="0">${accountName}</span><span>${initialMode === 'session' ? '5h' : '7d'}</span></div><span tabindex="0">${label}</span>`
         );
       }
       expect(
-        markup.match(new RegExp(`title="${accountName}">${accountName}</span>`, 'g'))
+        markup.match(new RegExp(`<span tabindex="0">${accountName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</span>`, 'g'))
       ).toHaveLength(3);
       expect(markup).toContain(i18n.t('antigravity_quota.weekly_limit'));
       expect(markup).not.toContain('role="status"');

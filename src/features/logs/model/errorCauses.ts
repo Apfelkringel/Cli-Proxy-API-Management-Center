@@ -52,6 +52,19 @@ function readModel(body: string): string | null {
   return model || null;
 }
 
+function readModelFromUrl(head: string): string | null {
+  const url = /^URL:\s*(\S+)/m.exec(head)?.[1];
+  if (!url) return null;
+  const path = url.split(/[?#]/, 1)[0];
+  const rawModel = /\/models\/([^/:?#\s]+)/i.exec(path)?.[1];
+  if (!rawModel) return null;
+  try {
+    return decodeURIComponent(rawModel).trim() || null;
+  } catch {
+    return rawModel.trim() || null;
+  }
+}
+
 function readMessage(body: string): string {
   const parsed = parseJson(body);
   let message = body;
@@ -67,11 +80,15 @@ function readMessage(body: string): string {
 }
 
 /** A WebSocket log has neither a request nor an answer body, only this section. */
-function readUpstreamError(request: string): string {
+function readUpstreamError(request: string): { status: number; body: string } {
   const at = request.lastIndexOf(UPSTREAM_ERROR_MARKER);
-  if (at < 0) return '';
+  if (at < 0) return { status: 0, body: '' };
   const section = request.slice(at + UPSTREAM_ERROR_MARKER.length).split('\n=== ', 1)[0];
-  return section.replace(/^HTTP Status:.*\n/, '').trim();
+  const statusMatch = /^HTTP Status:\s*(\d{3})\b/m.exec(section);
+  return {
+    status: statusMatch ? Number(statusMatch[1]) : 0,
+    body: section.replace(/^HTTP Status:.*\r?\n?/, '').trim(),
+  };
 }
 
 /** The status alone is ambiguous: providers send 400 for a wrong model and for a long chat. */
@@ -110,17 +127,21 @@ export function readErrorLog(log: string): FailedRequest {
   const requestBody =
     bodyAt < 0 ? '' : request.slice(bodyAt + BODY_MARKER.length).split('\n=== ', 1)[0];
 
-  const status = Number(/^Status: (\d{3})/m.exec(response)?.[1] ?? 0);
+  const upstream = readUpstreamError(request);
+  const responseStatus = Number(/^Status: (\d{3})/m.exec(response)?.[1] ?? 0);
+  const status = responseStatus || upstream.status;
   const answerAt = response.search(/^Body:/m);
   const answer =
-    (answerAt < 0 ? '' : response.slice(answerAt + 'Body:'.length).trim()) ||
-    readUpstreamError(request);
+    (answerAt < 0 ? '' : response.slice(answerAt + 'Body:'.length).trim()) || upstream.body;
   const client = /^User-Agent: *([^/\r\n]+)/im.exec(head)?.[1].trim() ?? '';
 
   return {
     cause: causeOf(status, answer),
     model:
-      readModel(requestBody) ?? /unknown provider for model ([^\s"]+)/.exec(answer)?.[1] ?? null,
+      readModel(requestBody) ??
+      readModelFromUrl(head) ??
+      /unknown provider for model ([^\s"]+)/.exec(answer)?.[1] ??
+      null,
     program: programName(client),
     message: readMessage(answer),
   };

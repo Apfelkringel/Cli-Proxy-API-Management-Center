@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { formatChange, formatCompact, formatDollars, formatNumber } from './format';
 import {
   cacheHitRate,
@@ -85,7 +86,11 @@ export function UsageTiles({ totals, comparison, range }: UsageTilesProps) {
         <div key={tile.id} className={styles.tile}>
           <dt>
             {t(`tile_${tile.id}`)}
-            {tile.change && <span title={t(`compared_${range}`)}>{tile.change}</span>}
+            {tile.change && (
+              <Tooltip content={t(`compared_${range}`)}>
+                <span tabIndex={0}>{tile.change}</span>
+              </Tooltip>
+            )}
           </dt>
           <dd>
             <strong>{tile.value}</strong>

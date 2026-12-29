@@ -18,6 +18,7 @@ import { IconSearch, IconX } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { StackedColumns } from '@/components/ui/StackedColumns';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { readCardLayout, writeCardLayout, type CardLayout } from '@/components/ui/cardLayout';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useNow } from '@/hooks/useNow';
@@ -300,7 +301,7 @@ export function QuotaPage() {
 
   const loader = useQuotaBatchLoader();
   const { batchLoading, isBusy, loadQuota } = loader;
-  const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
+  const { resettingQuotaKeys, refreshQuota, resetQuota } = useQuotaActions(disableControls);
 
   const pendingRefreshRef = useRef<number | null>(null);
   const prevLoadingRef = useRef(loading);
@@ -400,7 +401,7 @@ export function QuotaPage() {
         quota={getQuota(entry)}
         resolvedTheme={resolvedTheme}
         canRefresh={canUseActions && !entry.file.disabled}
-        resetting={resettingQuotaName === getQuotaCacheKey(entry.file)}
+        resetting={resettingQuotaKeys.has(getQuotaCacheKey(entry.file))}
         entranceDelayMs={cardEntranceDelay(index)}
         creditOverageSharedCount={
           entry.type === 'codex'
@@ -453,18 +454,19 @@ export function QuotaPage() {
               aria-label={t('quota_management.search_label')}
             />
             {search && (
-              <button
-                type="button"
-                className={styles.clearSearch}
-                aria-label={t('quota_management.search_clear')}
-                title={t('quota_management.search_clear')}
-                onClick={() => {
-                  handleSearchChange('');
-                  searchInputRef.current?.focus();
-                }}
-              >
-                <IconX size={14} aria-hidden="true" />
-              </button>
+              <Tooltip content={t('quota_management.search_clear')}>
+                <button
+                  type="button"
+                  className={styles.clearSearch}
+                  aria-label={t('quota_management.search_clear')}
+                  onClick={() => {
+                    handleSearchChange('');
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  <IconX size={14} aria-hidden="true" />
+                </button>
+              </Tooltip>
             )}
           </div>
           <div className={styles.viewControls}>
