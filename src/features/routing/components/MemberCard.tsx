@@ -189,7 +189,7 @@ export function MemberCard({
           aria-label={t('routing.locked')}
           title={t('routing.locked')}
         >
-          <IconLock size={13} />
+          <IconLock size={14} />
         </span>
       ) : (
         <button

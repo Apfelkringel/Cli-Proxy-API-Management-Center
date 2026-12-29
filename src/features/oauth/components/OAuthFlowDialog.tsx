@@ -20,7 +20,7 @@ export function DialogTitle({ title, caption, icon }: DialogHeading) {
   return (
     <span className={styles.heading}>
       <span className={styles.headingGlyph}>
-        <BrandGlyph src={icon} size={22} className={styles.headingImage} />
+        <BrandGlyph src={icon} size={20} className={styles.headingImage} />
       </span>
       <span className={styles.headingText}>
         <span className={styles.headingTitle}>{title}</span>
@@ -328,7 +328,7 @@ function FlowStatusBar({ providerId, state, text, onStart, onCancel }: OAuthFlow
     <div className={styles.statusBar} data-tone={failed ? 'error' : 'waiting'}>
       <p className={styles.statusText} role="status" aria-live="polite">
         {generating ? (
-          <IconLoader2 size={13} className={styles.spinning} aria-hidden="true" />
+          <IconLoader2 size={14} className={styles.spinning} aria-hidden="true" />
         ) : (
           <span className={styles.statusDot} aria-hidden="true" />
         )}
@@ -348,7 +348,7 @@ function FlowStatusBar({ providerId, state, text, onStart, onCancel }: OAuthFlow
           disabled={state.cancelling}
         >
           {state.cancelling && (
-            <IconLoader2 size={13} className={styles.spinning} aria-hidden="true" />
+            <IconLoader2 size={14} className={styles.spinning} aria-hidden="true" />
           )}
           {t('auth_login.devin_oauth_cancel')}
         </button>

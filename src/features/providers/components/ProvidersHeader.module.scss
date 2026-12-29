@@ -40,12 +40,13 @@
   color: var(--text-secondary);
 
   &::before {
-    content: '▍';
-    color: var(--viz-success);
-    font-size: 13px;
-    line-height: 1;
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--viz-success);
+    flex-shrink: 0;
     align-self: center;
-    margin-right: 1px;
   }
 }
 

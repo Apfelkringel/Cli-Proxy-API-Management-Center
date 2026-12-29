@@ -253,7 +253,7 @@ export function StorePluginRow({
         </span>
         {action.kind === 'installed' ? (
           <span className={styles.installedState}>
-            <IconCheck size={13} />
+            <IconCheck size={14} />
             {t('plugin_store.badge_installed')}
           </span>
         ) : (

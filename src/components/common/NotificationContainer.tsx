@@ -95,7 +95,7 @@ function NotificationCard({
       }}
     >
       <span className={styles.icon} aria-hidden="true">
-        <Icon size={18} />
+        <Icon size={16} />
       </span>
       <div
         className={styles.message}

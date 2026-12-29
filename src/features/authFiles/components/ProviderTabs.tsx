@@ -59,7 +59,7 @@ export function ProviderTabs({
             onClick={() => onChange(type)}
           >
             {type === 'all' ? (
-              <IconFilterAll className={styles.tabGlyph} size={15} />
+              <IconFilterAll className={styles.tabGlyph} size={16} />
             ) : (
               <span
                 className={styles.tabIconWrap}

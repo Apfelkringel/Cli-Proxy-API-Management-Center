@@ -114,7 +114,7 @@ export function AuthFilesToolbar(props: AuthFilesToolbarProps) {
           title={t('auth_files.display_options_label')}
           onClick={() => setDisplaySettingsOpen((open) => !open)}
         >
-          <IconSlidersHorizontal size={15} />
+          <IconSlidersHorizontal size={16} />
           <span>{t('auth_files.display_options_label')}</span>
         </button>
 

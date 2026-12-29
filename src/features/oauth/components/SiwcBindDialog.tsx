@@ -567,7 +567,7 @@ function FlowStatusBar({
     <div className={dialogStyles.statusBar} data-tone="waiting">
       <p className={dialogStyles.statusText} role="status" aria-live="polite">
         {generating ? (
-          <IconLoader2 size={13} className={dialogStyles.spinning} aria-hidden="true" />
+          <IconLoader2 size={14} className={dialogStyles.spinning} aria-hidden="true" />
         ) : (
           <span className={dialogStyles.statusDot} aria-hidden="true" />
         )}

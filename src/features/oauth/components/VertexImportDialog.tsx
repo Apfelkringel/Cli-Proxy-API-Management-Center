@@ -114,7 +114,7 @@ export function VertexImportDialog({
                 aria-describedby={fileHintId}
               >
                 <span className={styles.dropGlyph} aria-hidden="true">
-                  {vertex.file ? <IconFileText size={18} /> : <IconUpload size={18} />}
+                  {vertex.file ? <IconFileText size={20} /> : <IconUpload size={20} />}
                 </span>
                 <span className={styles.dropText}>
                   <span className={vertex.file ? styles.fileName : styles.dropTitle}>

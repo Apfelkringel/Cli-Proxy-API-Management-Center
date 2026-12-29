@@ -69,7 +69,7 @@ export function ProviderTile({
         </span>
       </span>
       <span className={styles.trail} aria-hidden="true">
-        <IconPlus size={15} />
+        <IconPlus size={14} />
       </span>
     </div>
   );

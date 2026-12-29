@@ -234,7 +234,7 @@ export function Sheet({
           disabled={closeDisabled}
           aria-label={t('common.close')}
         >
-          <IconX size={18} />
+          <IconX size={16} />
         </button>
         {(eyebrow || title || description) && (
           <div className={styles.header}>

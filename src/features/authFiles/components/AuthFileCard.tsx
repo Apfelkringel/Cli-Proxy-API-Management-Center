@@ -373,7 +373,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
                       {isManualRefreshing ? (
                         <LoadingSpinner size={14} />
                       ) : (
-                        <IconRefreshCw size={15} />
+                        <IconRefreshCw size={16} />
                       )}
                     </Button>
                   )}
@@ -385,7 +385,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
                     title={t('auth_files.download_button')}
                     disabled={disableControls}
                   >
-                    <IconDownload size={15} />
+                    <IconDownload size={16} />
                   </Button>
                   <Button
                     variant="secondary"
@@ -395,7 +395,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
                     title={t('auth_files.prefix_proxy_button')}
                     disabled={disableControls || isManualRefreshing}
                   >
-                    <IconSettings size={15} />
+                    <IconSettings size={16} />
                   </Button>
                   <Button
                     variant="danger"
@@ -408,7 +408,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
                     {deleting === file.name ? (
                       <LoadingSpinner size={14} />
                     ) : (
-                      <IconTrash2 size={15} />
+                      <IconTrash2 size={16} />
                     )}
                   </Button>
                 </div>

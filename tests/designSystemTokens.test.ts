@@ -79,4 +79,20 @@ describe('design system tokens', () => {
       }
     });
   }
+
+  test('typography, header status indicators, and UI icons stay unified', async () => {
+    const scssGlob = new Bun.Glob('src/**/*.{scss,css}');
+    for await (const file of scssGlob.scan('.')) {
+      const content = await Bun.file(file).text();
+      expect(content).not.toMatch(/ui-rounded|SF Pro Rounded|Arial Rounded MT Bold/);
+      expect(content).not.toMatch(/content:\s*['"]▍['"]/);
+    }
+
+    const iconsTsx = await Bun.file('src/components/ui/icons.tsx').text();
+    expect(iconsTsx).toContain('export type IconSize = 14 | 16 | 20;');
+    expect(iconsTsx).toContain('strokeWidth: 1.75');
+
+    const mainLayoutTsx = await Bun.file('src/components/layout/MainLayout.tsx').text();
+    expect(mainLayoutTsx).toContain('strokeWidth: 1.75');
+  });
 });

@@ -170,7 +170,7 @@ export function ResourceCard({
             title={t('providersPage.actions.view')}
             onClick={() => onView(resource)}
           >
-            <IconEye size={15} />
+            <IconEye size={16} />
           </button>
           <button
             type="button"
@@ -180,7 +180,7 @@ export function ResourceCard({
             disabled={disableMutations}
             onClick={() => onEdit(resource)}
           >
-            <IconPencil size={15} />
+            <IconPencil size={16} />
           </button>
           <button
             type="button"
@@ -190,7 +190,7 @@ export function ResourceCard({
             disabled={disableMutations}
             onClick={() => onDelete(resource)}
           >
-            <IconTrash2 size={15} />
+            <IconTrash2 size={16} />
           </button>
         </div>
         <div className={styles.toggle}>

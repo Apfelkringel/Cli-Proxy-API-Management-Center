@@ -166,7 +166,7 @@ export function BrandPanel({
               onClick={onCreate}
               disabled={disableMutations}
             >
-              <IconPlus size={15} />
+              <IconPlus size={16} />
               {nativeSections
                 ? t('providersPage.connections.create')
                 : t('providersPage.actions.newFor', { provider: providerName })}

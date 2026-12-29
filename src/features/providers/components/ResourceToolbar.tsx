@@ -101,7 +101,7 @@ export function ResourceToolbar({
   return (
     <div className={styles.toolbar}>
       <label className={styles.search}>
-        <IconSearch size={15} className={styles.searchIcon} aria-hidden="true" />
+        <IconSearch size={16} className={styles.searchIcon} aria-hidden="true" />
         <input
           type="search"
           className={styles.searchInput}
@@ -118,7 +118,7 @@ export function ResourceToolbar({
             aria-label={t('providersPage.toolbar.clearFilters')}
             title={t('providersPage.toolbar.clearFilters')}
           >
-            <IconX size={13} />
+            <IconX size={14} />
           </button>
         ) : null}
       </label>
@@ -138,9 +138,9 @@ export function ResourceToolbar({
           title={dirLabel}
         >
           {sortDir === 'asc' ? (
-            <IconArrowUpNarrowWide size={15} />
+            <IconArrowUpNarrowWide size={16} />
           ) : (
-            <IconArrowDownWideNarrow size={15} />
+            <IconArrowDownWideNarrow size={16} />
           )}
         </button>
       </div>
@@ -158,7 +158,7 @@ export function ResourceToolbar({
         >
           <IconSlidersHorizontal size={14} />
           <span>{modelsLabel}</span>
-          <IconChevronDown size={12} className={styles.pillChevron} />
+          <IconChevronDown size={14} className={styles.pillChevron} />
         </button>
         {modelsOpen ? (
           <div

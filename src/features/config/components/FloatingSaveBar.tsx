@@ -159,7 +159,7 @@ export function FloatingSaveBar(props: FloatingSaveBarProps) {
             onClick={onSave}
             disabled={saveDisabled}
           >
-            {saving ? <LoadingSpinner size={14} /> : <IconCheck size={15} />}
+            {saving ? <LoadingSpinner size={14} /> : <IconCheck size={16} />}
             {t('config_management.actions.save')}
           </button>
         </div>

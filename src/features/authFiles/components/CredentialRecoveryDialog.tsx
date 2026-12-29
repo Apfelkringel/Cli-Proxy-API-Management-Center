@@ -191,7 +191,7 @@ export function CredentialRecoveryDialog({
               {phase === 'wait' ? (
                 <span className={dialogStyles.statusDot} aria-hidden="true" />
               ) : (
-                <IconLoader2 size={13} className={dialogStyles.spinning} aria-hidden="true" />
+                <IconLoader2 size={14} className={dialogStyles.spinning} aria-hidden="true" />
               )}
               <span className={dialogStyles.statusLabel}>
                 {t(phase === 'wait' ? 'auth_login.tile_waiting' : 'siwc.starting')}

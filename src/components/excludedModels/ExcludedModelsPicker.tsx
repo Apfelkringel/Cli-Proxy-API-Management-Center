@@ -186,7 +186,7 @@ export function ExcludedModelsPicker({
       >
         <span className={styles.triggerText}>
           {catalogState === 'loading' ? (
-            <IconLoader2 size={13} className={styles.triggerSpinner} aria-hidden="true" />
+            <IconLoader2 size={14} className={styles.triggerSpinner} aria-hidden="true" />
           ) : null}
           {summaryText()}
         </span>
@@ -311,7 +311,7 @@ export function ExcludedModelsPicker({
 
           {reservedHit ? (
             <p className={styles.ruleWarning}>
-              <IconAlertTriangle size={12} aria-hidden="true" />
+              <IconAlertTriangle size={14} aria-hidden="true" />
               {reservedRuleMessage ?? t('excluded_models.rules_reserved')}
             </p>
           ) : null}

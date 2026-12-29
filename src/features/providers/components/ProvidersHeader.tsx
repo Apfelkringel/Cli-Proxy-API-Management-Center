@@ -84,7 +84,7 @@ export function ProvidersHeader({
           onClick={onNew}
           disabled={newDisabled}
         >
-          <IconPlus size={15} />
+          <IconPlus size={16} />
           {newLabel}
         </button>
       </div>

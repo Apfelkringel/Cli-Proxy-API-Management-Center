@@ -118,10 +118,10 @@ export function ResourceDetailView({ resource, usageByProvider }: ResourceDetail
                   </span>
                   <span className={styles.keyStats}>
                     <span className={entryStats.success > 0 ? styles.countOk : undefined}>
-                      <IconCheck size={12} aria-hidden="true" /> {entryStats.success}
+                      <IconCheck size={14} aria-hidden="true" /> {entryStats.success}
                     </span>
                     <span className={entryStats.failure > 0 ? styles.countFail : undefined}>
-                      <IconX size={12} aria-hidden="true" /> {entryStats.failure}
+                      <IconX size={14} aria-hidden="true" /> {entryStats.failure}
                     </span>
                   </span>
                 </li>
