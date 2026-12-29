@@ -1143,7 +1143,8 @@
     "diff": {
       "title": "Değişiklikleri İncele",
       "confirm": "Kaydı Onayla",
-      "no_changes": "Değişiklik Algılanmadı"
+      "no_changes": "Değişiklik Algılanmadı",
+      "refreshed": "Yapılandırma sunucuda değişti. Güncellenen karşılaştırmayı inceleyip yeniden onaylayın."
     },
     "visual": {
       "serverExtras": {
@@ -1556,6 +1557,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "Gelişmiş",
@@ -1790,7 +1792,7 @@
     "value_off": "Kapalı",
     "save_success": "Kaydedilen değişiklik: {{count}}",
     "save_partial": "Kaydetme durdu: {{name}} yazılamadı ({{message}}). Uygulanan: {{applied}}; denenmeyen: {{skipped}}.",
-    "save_conflict": "Yapılandırma yüklendikten sonra değişti, bu yüzden yapılandırma kısmı yazılmadı. Pano yenilendi; yeniden düzenleyip kaydedin.",
+    "save_conflict": "Yapılandırma yüklendikten sonra değişti, bu yüzden yapılandırma kısmı yazılmadı. Pano yenilendi, değişiklikleriniz korundu; inceleyip yeniden kaydedin.",
     "config_target": "yapılandırma",
     "unsaved_title": "Kaydedilmemiş yönlendirme değişiklikleri silinsin mi?",
     "unsaved_message": "Sayfadan ayrılırsanız kaydedilmemiş düzen kaybolur.",

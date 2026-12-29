@@ -1143,7 +1143,8 @@
     "diff": {
       "title": "Review Changes",
       "confirm": "Confirm Save",
-      "no_changes": "No changes detected"
+      "no_changes": "No changes detected",
+      "refreshed": "The configuration changed on the server. Review the updated comparison and confirm again."
     },
     "visual": {
       "serverExtras": {
@@ -1556,6 +1557,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "Advanced",
@@ -1790,7 +1792,7 @@
     "value_off": "Off",
     "save_success": "Saved changes: {{count}}",
     "save_partial": "Save stopped: writing {{name}} failed ({{message}}). Applied: {{applied}}; not attempted: {{skipped}}.",
-    "save_conflict": "The configuration changed after it was loaded, so its part was not written. The board was refreshed; arrange again and save.",
+    "save_conflict": "The configuration changed after it was loaded, so its part was not written. The board was refreshed and your changes were kept; review them and save again.",
     "config_target": "configuration",
     "unsaved_title": "Discard unsaved routing changes?",
     "unsaved_message": "Leaving this page loses the unsaved arrangement.",

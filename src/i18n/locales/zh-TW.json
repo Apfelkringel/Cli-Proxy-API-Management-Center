@@ -1136,7 +1136,8 @@
     "diff": {
       "title": "確認變更",
       "confirm": "確認儲存",
-      "no_changes": "未偵測到變更"
+      "no_changes": "未偵測到變更",
+      "refreshed": "伺服器上的設定已變更。請檢查更新後的比對並再次確認。"
     },
     "visual": {
       "serverExtras": {
@@ -1549,6 +1550,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "進階",
@@ -1783,7 +1785,7 @@
     "value_off": "關閉",
     "save_success": "已儲存 {{count}} 項變更",
     "save_partial": "儲存中斷：{{name}} 寫入失敗（{{message}}）。已套用 {{applied}} 項，{{skipped}} 項未執行。",
-    "save_conflict": "設定在讀取後被修改，設定部分未寫入。已重新整理，請重新調整後儲存。",
+    "save_conflict": "設定在讀取後被修改，設定部分未寫入。已重新整理並保留您的變更，請檢查後再次儲存。",
     "config_target": "設定",
     "unsaved_title": "捨棄未儲存的路由變更？",
     "unsaved_message": "離開後，未儲存的路由調整將會遺失。",

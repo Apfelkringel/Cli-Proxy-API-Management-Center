@@ -1082,7 +1082,8 @@
     "diff": {
       "title": "Xem lại thay đổi",
       "confirm": "Xác nhận lưu",
-      "no_changes": "Không phát hiện thay đổi"
+      "no_changes": "Không phát hiện thay đổi",
+      "refreshed": "Cấu hình trên máy chủ đã thay đổi. Hãy xem lại phần so sánh đã cập nhật và xác nhận lại."
     },
     "visual": {
       "search": {
@@ -1296,6 +1297,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "Nâng cao",
@@ -1735,7 +1737,7 @@
     "value_off": "Tắt",
     "save_success": "Đã lưu thay đổi: {{count}}",
     "save_partial": "Đã dừng lưu: ghi {{name}} thất bại ({{message}}). Đã áp dụng: {{applied}}; chưa thực hiện: {{skipped}}.",
-    "save_conflict": "Cấu hình đã thay đổi sau khi tải nên phần cấu hình chưa được ghi. Đã làm mới; hãy sắp xếp lại rồi lưu.",
+    "save_conflict": "Cấu hình đã thay đổi sau khi tải nên phần cấu hình chưa được ghi. Đã làm mới và giữ lại các thay đổi của bạn; hãy xem lại rồi lưu lần nữa.",
     "config_target": "cấu hình",
     "unsaved_title": "Bỏ các thay đổi định tuyến chưa lưu?",
     "unsaved_message": "Rời trang sẽ mất cách sắp xếp chưa lưu.",

@@ -75,9 +75,7 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
           },
           {
             value: 'interactions',
-            label: t('config_management.visual.payload_rules.provider_interactions', {
-              defaultValue: 'Interactions',
-            }),
+            label: t('config_management.visual.payload_rules.provider_interactions'),
           },
         ],
         value.map((model) => model.fromProtocol)

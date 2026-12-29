@@ -1143,7 +1143,8 @@
     "diff": {
       "title": "변경 사항 검토",
       "confirm": "저장 확인",
-      "no_changes": "감지된 변경 사항 없음"
+      "no_changes": "감지된 변경 사항 없음",
+      "refreshed": "서버에서 설정이 변경되었습니다. 업데이트된 비교 내용을 검토하고 다시 확인하세요."
     },
     "visual": {
       "serverExtras": {
@@ -1556,6 +1557,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "고급",
@@ -1790,7 +1792,7 @@
     "value_off": "꺼짐",
     "save_success": "변경 {{count}}개를 저장했습니다",
     "save_partial": "저장이 중단되었습니다: {{name}} 기록 실패({{message}}). 적용됨 {{applied}}개, 실행 안 됨 {{skipped}}개.",
-    "save_conflict": "불러온 뒤 설정이 변경되어 설정 부분은 기록하지 않았습니다. 새로고침했으니 다시 배치한 뒤 저장하세요.",
+    "save_conflict": "불러온 뒤 설정이 변경되어 설정 부분은 기록하지 않았습니다. 새로고침했으며 변경 사항은 유지되었습니다. 검토한 뒤 다시 저장하세요.",
     "config_target": "설정",
     "unsaved_title": "저장하지 않은 라우팅 변경을 버릴까요?",
     "unsaved_message": "페이지를 떠나면 저장하지 않은 배치가 사라집니다.",

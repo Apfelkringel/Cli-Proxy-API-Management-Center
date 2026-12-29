@@ -1,3 +1,4 @@
+import type { LiteralDraftRow } from '@/components/providers/sensitiveReplacementDraft';
 /**
  * AI 提供商 Workbench 视图模型(归一化各 brand 的异构 config)
  */
@@ -131,6 +132,8 @@ export interface CloakInput {
   strictMode: boolean;
   sensitiveWordsText: string;
   sensitiveWordsReplace: Record<string, string>;
+  /** Rows with duplicate keys; they cannot be a map, so saving waits until they are resolved. */
+  sensitiveWordsInvalidDraft?: LiteralDraftRow[];
   sensitivePatternsReplace: { pattern: string; replacement: string }[];
   cacheUserId: boolean;
 }

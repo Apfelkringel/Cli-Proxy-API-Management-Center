@@ -328,4 +328,29 @@ describe('provider form', () => {
     expect(check(priority)).toBe('plugin_management.invalid_priority');
     expect(check(3)).toBeNull();
   });
+
+  test('duplicate text replacements block saving until they are resolved', () => {
+    const cloak = {
+      mode: '',
+      strictMode: false,
+      sensitiveWordsText: '',
+      sensitiveWordsReplace: {},
+      sensitiveWordsRegexes: [],
+    } as unknown as NonNullable<ProviderEntryFormInput['cloak']>;
+    const check = (rows?: { key: string; value: string }[]) =>
+      validateProviderForm(
+        { ...form, cloak: { ...cloak, sensitiveWordsInvalidDraft: rows } },
+        form,
+        'claude',
+        'edit',
+        'standard',
+        ((key: string) => key) as never
+      );
+    const twice = [
+      { key: 'a', value: '1' },
+      { key: 'a', value: '2' },
+    ];
+    expect(check(twice)).toBe('sensitive_replacements.duplicate_key');
+    expect(check()).toBeNull();
+  });
 });

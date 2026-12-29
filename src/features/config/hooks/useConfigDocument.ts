@@ -379,12 +379,7 @@ export function useConfigDocument({
           showNotification(t('config_management.diff.no_changes'), 'info');
         } else {
           setDiffModalOpen(true);
-          showNotification(
-            t('config_management.diff.refreshed', {
-              defaultValue: t('config_management.diff.title'),
-            }),
-            'warning'
-          );
+          showNotification(t('config_management.diff.refreshed'), 'warning');
         }
         return;
       }

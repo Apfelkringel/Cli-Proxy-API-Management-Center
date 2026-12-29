@@ -1037,6 +1037,10 @@ function ProviderFields({
                 <LiteralReplacementEditor
                   value={form.cloak.sensitiveWordsReplace}
                   onChange={(value) => updateCloak('sensitiveWordsReplace', value)}
+                  invalidDraft={form.cloak.sensitiveWordsInvalidDraft}
+                  onInvalidDraft={(rows) =>
+                    updateCloak('sensitiveWordsInvalidDraft', rows ?? undefined)
+                  }
                   disabled={mutating}
                   describedBy={`${fid}-cloak-literal-hint`}
                   inputClassName={styles.input}

@@ -1136,7 +1136,8 @@
     "diff": {
       "title": "确认变更",
       "confirm": "确认保存",
-      "no_changes": "未检测到变更"
+      "no_changes": "未检测到变更",
+      "refreshed": "服务器上的配置已更改。请检查更新后的对比并再次确认。"
     },
     "visual": {
       "serverExtras": {
@@ -1549,6 +1550,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "高级",
@@ -1783,7 +1785,7 @@
     "value_off": "关闭",
     "save_success": "已保存 {{count}} 项改动",
     "save_partial": "保存中断：{{name}} 写入失败（{{message}}）。已应用 {{applied}} 项，{{skipped}} 项未执行。",
-    "save_conflict": "配置在读取后被修改，配置部分未写入。已刷新，请重新调整后保存。",
+    "save_conflict": "配置在读取后被修改，配置部分未写入。已刷新并保留您的更改，请检查后再次保存。",
     "config_target": "配置",
     "unsaved_title": "放弃未保存的路由改动？",
     "unsaved_message": "离开后，未保存的路由调整会丢失。",

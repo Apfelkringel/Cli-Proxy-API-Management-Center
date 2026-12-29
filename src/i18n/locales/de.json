@@ -1143,7 +1143,8 @@
     "diff": {
       "title": "Änderungen prüfen",
       "confirm": "Speichern bestätigen",
-      "no_changes": "Keine Änderungen erkannt"
+      "no_changes": "Keine Änderungen erkannt",
+      "refreshed": "Die Konfiguration wurde auf dem Server geändert. Prüfe den aktualisierten Vergleich und bestätige noch einmal."
     },
     "visual": {
       "serverExtras": {
@@ -1556,6 +1557,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "Erweitert",
@@ -1790,7 +1792,7 @@
     "value_off": "Aus",
     "save_success": "Änderungen gespeichert: {{count}}",
     "save_partial": "Speichern abgebrochen: Schreiben von {{name}} fehlgeschlagen ({{message}}). Übernommen: {{applied}}; nicht versucht: {{skipped}}.",
-    "save_conflict": "Die Konfiguration wurde nach dem Laden geändert, daher wurden diese Änderungen nicht gespeichert. Die Ansicht wurde aktualisiert – ordne neu an und speichere noch einmal.",
+    "save_conflict": "Die Konfiguration wurde nach dem Laden geändert, daher wurde dieser Teil nicht gespeichert. Die Ansicht ist aktualisiert, deine Änderungen sind noch da – prüfe sie und speichere noch einmal.",
     "config_target": "Konfiguration",
     "unsaved_title": "Ungespeicherte Änderungen verwerfen?",
     "unsaved_message": "Wenn du diese Seite verlässt, geht deine ungespeicherte Anordnung verloren.",

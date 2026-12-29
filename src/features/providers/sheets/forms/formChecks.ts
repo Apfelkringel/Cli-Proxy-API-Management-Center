@@ -41,6 +41,9 @@ export function validateProviderForm(
   if (scope !== 'member' && descriptor.baseUrlRequired && !form.baseUrl.trim()) {
     return t('providersPage.form.validation.baseUrlRequired');
   }
+  if (form.cloak?.sensitiveWordsInvalidDraft) {
+    return t('sensitive_replacements.duplicate_key');
+  }
   if (form.priority !== undefined && !Number.isSafeInteger(form.priority)) {
     return t('plugin_management.invalid_priority');
   }
