@@ -344,10 +344,15 @@ describe('addition validation boundaries', () => {
         errors({ antigravityConnectionPoolMaxIdleConnsPerHost: value })
           .antigravityConnectionPoolMaxIdleConnsPerHost
       ).toBe('integer');
-    for (const value of ['0', '-1s', '-1h', '30s', '210s', '211s', ''])
+    for (const value of ['30s', '210s', '211s', ''])
       expect(
         errors({ antigravityConnectionPoolIdleTimeout: value }).antigravityConnectionPoolIdleTimeout
       ).toBeUndefined();
+    // The backend refuses the whole configuration: "expected a positive Go duration".
+    for (const value of ['0', '-1s', '-1h'])
+      expect(
+        errors({ antigravityConnectionPoolIdleTimeout: value }).antigravityConnectionPoolIdleTimeout
+      ).toBe('positive_duration');
   });
   test('timezone and literal IPv4/IPv6 (not URLs, DNS, zones or numeric aliases)', () => {
     for (const value of ['UTC', 'Local', 'Asia/Singapore', 'America/New_York', ''])

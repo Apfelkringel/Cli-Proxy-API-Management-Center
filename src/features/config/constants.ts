@@ -9,8 +9,8 @@ import {
   IconSlidersHorizontal,
   type IconProps,
 } from '@/components/ui/icons';
-import type { VisualConfigFieldPath } from '@/types/visualConfig';
 import type { VisualSectionId } from './searchIndex';
+import type { ConfigValidationField } from './validationTypes';
 
 /** 编辑模式：可视化表单 or YAML 源码。 */
 export type ConfigEditorMode = 'visual' | 'source';
@@ -63,7 +63,7 @@ export const COMMON_FIELD_IDS = [
  * 每个分区承载的校验字段路径（tab 错误徽章的分桶依据）。
  * payload 的校验不走字段路径，由 hasPayloadValidationErrors 旗标补记。
  */
-export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualConfigFieldPath[]> =
+export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly ConfigValidationField[]> =
   {
     connectivity: [
       'port',
@@ -71,6 +71,7 @@ export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualC
       'trustedProxies',
       'discoveryServiceType',
       'maxRequestBodyBytes',
+      'rmSecretKey',
     ],
     network: [
       'tlsHandshakeTimeoutSeconds',
@@ -101,6 +102,9 @@ export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualC
       'codexLiveMediaRelayUDPPortMax',
       'oauthErrorRules',
       'codexLiveMediaRelayICEServers',
+      'pluginStoreAuth',
+      'antigravitySensitiveWordsReplace',
+      'devinSensitiveWordsReplace',
     ],
     payload: [],
   };

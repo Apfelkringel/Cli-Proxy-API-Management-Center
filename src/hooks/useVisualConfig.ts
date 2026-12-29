@@ -2,6 +2,7 @@ import {
   readOAuthErrorRules,
   writeOAuthErrorRules,
   invalidOAuthRule,
+  isValidOAuthChannel,
 } from '@/features/config/visualOAuthErrorRules';
 import { useCallback, useMemo, useReducer } from 'react';
 import { isAlias, isMap, isScalar, isSeq, parseDocument } from 'yaml';
@@ -19,7 +20,6 @@ import type {
   PayloadRule,
   RoutingStrategy,
   VisualConfigValues,
-  VisualConfigValidationErrors,
   PayloadParamValidationErrorCode,
 } from '@/types/visualConfig';
 import { DEFAULT_VISUAL_VALUES, isPayloadReplaceRole } from '@/types/visualConfig';
@@ -45,7 +45,26 @@ import {
   writeVisualServer,
   validateVisualServer,
 } from '@/features/config/visualConfigServer';
-import { assertPortable, prepareParents } from '@/features/config/visualYamlStructure';
+import {
+  assertPortable,
+  deleteIfMapEmpty,
+  deletePathInDoc,
+  ensureParents,
+  prepareParents,
+  preserveNodeComments,
+  replaceSequenceItems,
+} from '@/features/config/visualYamlStructure';
+import {
+  missingPluginStoreAuthFields,
+  pluginStoreAuthId,
+  writePluginStoreAuth,
+} from '@/features/config/visualPluginStoreAuth';
+import { hasPayloadKeyErrors } from '@/features/config/payloadValidation';
+import {
+  type ConfigValidationErrors,
+  type LiteralDraftField,
+} from '@/features/config/validationTypes';
+import type { LiteralDraftRow } from '@/components/providers/sensitiveReplacementDraft';
 import { readConfigBoolean } from '@/features/config/visualConfigBoolean';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -124,22 +143,8 @@ function docHas(doc: YamlDocument, path: YamlPath): boolean {
 }
 
 function ensureMapInDoc(doc: YamlDocument, path: YamlPath): void {
-  const existing = doc.getIn(path, true);
-  if (isMap(existing)) return;
-  // Use a YAML node here; plain objects are not treated as collections by subsequent `setIn`.
-  doc.setIn(path, doc.createNode({}));
-}
-
-function deleteIfMapEmpty(doc: YamlDocument, path: YamlPath): void {
-  const value = doc.getIn(path, true);
-  if (!isMap(value)) return;
-  if (value.items.length === 0) deletePathInDoc(doc, path);
-}
-
-/** Prune only ancestors made empty by this deletion; keep unknown sibling nodes. */
-function deletePathInDoc(doc: YamlDocument, path: YamlPath): void {
-  doc.deleteIn(path);
-  if (path.length > 1) deleteIfMapEmpty(doc, path.slice(0, -1));
+  // The last segment only stands for any key inside the map.
+  ensureParents(doc, [...path, '']);
 }
 
 function setBooleanInDoc(doc: YamlDocument, path: YamlPath, value: boolean): void {
@@ -174,7 +179,7 @@ function setStringListInDoc(doc: YamlDocument, path: YamlPath, values: string[])
 function writeClientKeys(doc: YamlDocument, keys: string[]): void {
   const path = ['access', 'api-keys'];
   if (!keys.length) {
-    if (doc.hasIn(path)) doc.deleteIn(path);
+    if (doc.hasIn(path)) deletePathInDoc(doc, path);
     return;
   }
   const seq = doc.getIn(path, true);
@@ -316,20 +321,52 @@ function getRedisRetentionError(value: string): 'integer_range_1_3600' | undefin
   return parsed >= 1 && parsed <= 3600 ? undefined : 'integer_range_1_3600';
 }
 
+/** bcrypt limit of the backend; an already hashed key has 60 bytes. */
+const MAX_SECRET_KEY_BYTES = 72;
+
 export function getVisualConfigValidationErrors(
   values: VisualConfigValues,
-  dirtyFields?: ReadonlySet<string>
-): VisualConfigValidationErrors {
+  dirtyFields?: ReadonlySet<string>,
+  literalDrafts: VisualConfigState['literalDrafts'] = {}
+): ConfigValidationErrors {
+  // The backend tolerates these stored values with fallbacks. They must not block unrelated
+  // edits; a newly entered value still has to be right.
+  const edited = (field: string) => !dirtyFields || dirtyFields.has(field);
   return {
     ...validateVisualAdditions(values, dirtyFields),
     ...validateVisualServer(values),
     oauthErrorRules: invalidOAuthRule(values.oauthErrorRules)
       ? 'invalid_oauth_error_rules'
+      : edited('oauthErrorRules') &&
+          values.oauthErrorRules.some(({ channel }) => !isValidOAuthChannel(channel))
+        ? 'invalid_channel'
+        : undefined,
+    rmSecretKey:
+      edited('rmSecretKey') &&
+      new TextEncoder().encode(values.rmSecretKey).length > MAX_SECRET_KEY_BYTES
+        ? 'secret_key_too_long'
+        : undefined,
+    pluginStoreAuth:
+      edited('pluginStoreAuth') &&
+      values.pluginStoreAuth.some((rule) => missingPluginStoreAuthFields(rule).size > 0)
+        ? 'required_field'
+        : undefined,
+    antigravitySensitiveWordsReplace: literalDrafts.antigravitySensitiveWordsReplace
+      ? 'duplicate_key'
       : undefined,
-    port: getPortError(values.port),
-    errorLogsMaxFiles: getNonNegativeIntegerError(values.errorLogsMaxFiles),
-    logsMaxTotalSizeMb: getNonNegativeIntegerError(values.logsMaxTotalSizeMb),
-    redisUsageQueueRetentionSeconds: getRedisRetentionError(values.redisUsageQueueRetentionSeconds),
+    devinSensitiveWordsReplace: literalDrafts.devinSensitiveWordsReplace
+      ? 'duplicate_key'
+      : undefined,
+    port: edited('port') ? getPortError(values.port) : undefined,
+    errorLogsMaxFiles: edited('errorLogsMaxFiles')
+      ? getNonNegativeIntegerError(values.errorLogsMaxFiles)
+      : undefined,
+    logsMaxTotalSizeMb: edited('logsMaxTotalSizeMb')
+      ? getNonNegativeIntegerError(values.logsMaxTotalSizeMb)
+      : undefined,
+    redisUsageQueueRetentionSeconds: edited('redisUsageQueueRetentionSeconds')
+      ? getRedisRetentionError(values.redisUsageQueueRetentionSeconds)
+      : undefined,
     requestRetry: getNonNegativeIntegerError(values.requestRetry),
     maxRetryCredentials: getIntegerError(values.maxRetryCredentials),
     maxRetryInterval: getIntegerError(values.maxRetryInterval),
@@ -373,10 +410,14 @@ export function getPayloadParamValidationError(
   }
 }
 
-export function hasPayloadParamValidationErrors(rules: PayloadRule[]): boolean {
+export function hasPayloadParamValidationErrors(
+  rules: Array<PayloadRule | PayloadFilterRule>
+): boolean {
   return rules.some(
     (rule) =>
-      rule.params.some((param) => Boolean(getPayloadParamValidationError(param))) ||
+      rule.params.some(
+        (param) => typeof param !== 'string' && Boolean(getPayloadParamValidationError(param))
+      ) ||
       rule.models.some(
         (model) =>
           (model.match ?? []).some((param) => Boolean(getPayloadParamValidationError(param))) ||
@@ -665,7 +706,7 @@ function parsePluginStoreAuthRules(raw: unknown): PluginStoreAuthRule[] {
       if (!record) return null;
       const match = typeof record.match === 'string' ? record.match : '';
       const rule: PluginStoreAuthRule = {
-        id: `plugin-store-auth-${index}`,
+        id: pluginStoreAuthId(index),
         match,
         applyTo: parsePluginStoreAuthApplyTo(record['apply-to'] ?? record.apply_to),
         type: parsePluginStoreAuthType(record.type),
@@ -675,7 +716,7 @@ function parsePluginStoreAuthRules(raw: unknown): PluginStoreAuthRule[] {
         headerName: typeof record['header-name'] === 'string' ? record['header-name'] : '',
         headerValueEnv:
           typeof record['header-value-env'] === 'string' ? record['header-value-env'] : '',
-        allowInsecure: Boolean(record['allow-insecure'] ?? record.allow_insecure),
+        allowInsecure: readConfigBoolean(record['allow-insecure'] ?? record.allow_insecure, false),
       };
       return rule.match.trim() ||
         rule.type !== 'none' ||
@@ -751,11 +792,7 @@ export function getPayloadReplaceValidationError(rule: PayloadReplaceRule): stri
     )
   )
     return 'payload_replace_invalid_models';
-  if (
-    rule.invalid ||
-    !rule.replacements.length ||
-    rule.replacements.some((entry) => !entry.regex && !entry.from)
-  ) {
+  if (rule.invalid || !rule.replacements.length || rule.replacements.some((entry) => !entry.from)) {
     return 'payload_replace_invalid_replacements';
   }
   return undefined;
@@ -975,10 +1012,11 @@ function parseRawPayloadRules(rules: unknown): PayloadRule[] {
 function serializePayloadParamEntryValue(param: PayloadParamEntry): unknown {
   if (param.valueType === 'number') {
     const num = Number(param.value);
-    return Number.isFinite(num) ? num : param.value;
+    // Number('') is 0: a blank draft must never turn into a real value.
+    return param.value.trim() && Number.isFinite(num) ? num : param.value;
   }
   if (param.valueType === 'boolean') {
-    return param.value === 'true';
+    return param.value.trim().toLowerCase() === 'true';
   }
   if (param.valueType === 'json') {
     try {
@@ -990,44 +1028,8 @@ function serializePayloadParamEntryValue(param: PayloadParamEntry): unknown {
   return param.value;
 }
 
-function serializeStringListForYaml(items?: string[]): string[] {
-  return (items ?? []).map((item) => item.trim()).filter(Boolean);
-}
-
-function serializePluginStoreAuthForYaml(
-  rules: PluginStoreAuthRule[]
-): Array<Record<string, unknown>> {
-  return rules
-    .map((rule) => {
-      const match = rule.match.trim();
-      if (!match) return null;
-      const item: Record<string, unknown> = {
-        match,
-        type: rule.type,
-      };
-      const applyTo = serializeStringListForYaml(rule.applyTo);
-      if (applyTo.length > 0) item['apply-to'] = applyTo;
-      if (rule.tokenEnv.trim()) item['token-env'] = rule.tokenEnv.trim();
-      if (rule.usernameEnv.trim()) item['username-env'] = rule.usernameEnv.trim();
-      if (rule.passwordEnv.trim()) item['password-env'] = rule.passwordEnv.trim();
-      if (rule.headerName.trim()) item['header-name'] = rule.headerName.trim();
-      if (rule.headerValueEnv.trim()) item['header-value-env'] = rule.headerValueEnv.trim();
-      if (rule.allowInsecure) item['allow-insecure'] = true;
-      return item;
-    })
-    .filter((rule): rule is Record<string, unknown> => Boolean(rule));
-}
-
 function mapPair(map: YAMLMap, key: string): Pair | undefined {
   return map.items.find((pair) => String(isScalar(pair.key) ? pair.key.value : pair.key) === key);
-}
-
-function preserveNodeComments(previous: Node | null | undefined, next: Node): Node {
-  if (!previous) return next;
-  next.comment = previous.comment;
-  next.commentBefore = previous.commentBefore;
-  next.spaceBefore = previous.spaceBefore;
-  return next;
 }
 
 function updatePairValue(doc: YamlDocument, pair: Pair, value: unknown): void {
@@ -1083,21 +1085,6 @@ function ensureSeqValue(doc: YamlDocument, map: YAMLMap, key: string): YAMLSeq {
     map.items.push(doc.createPair(key, next));
   }
   return next;
-}
-
-function replaceSequenceItems(seq: YAMLSeq, items: Node[]): void {
-  const originalItems = [...seq.items] as Node[];
-  const comments = new Map<Node, string | null | undefined>();
-  originalItems.forEach((item, index) => {
-    comments.set(item, index === 0 ? seq.commentBefore : item.commentBefore);
-  });
-
-  items.forEach((item) => {
-    item.commentBefore = comments.get(item);
-  });
-  seq.items = items;
-  seq.commentBefore = items.length > 0 ? items[0].commentBefore : undefined;
-  if (items[0]) items[0].commentBefore = undefined;
 }
 
 function syncStringSequence(
@@ -1168,7 +1155,12 @@ function syncEntryMap<T extends { id: string }>(
   });
 
   const managedKeys = new Set(baseline.map((entry) => getKey(entry)));
-  const entries = desired.filter((entry) => getKey(entry).trim());
+  // YAML keys are unique: the last row wins should a duplicate get past validation.
+  const lastByKey = new Map(desired.map((entry) => [getKey(entry).trim(), entry]));
+  const entries = desired.filter((entry) => {
+    const key = getKey(entry).trim();
+    return key && lastByKey.get(key) === entry;
+  });
   const desiredKeys = new Set(entries.map((entry) => getKey(entry).trim()));
   const items = entries.map((entry) => {
     const key = getKey(entry).trim();
@@ -1544,6 +1536,8 @@ type VisualConfigState = {
   dirtyFields: Set<string>;
   visualParseError: string | null;
   rebasedPayload: { yaml: string; serverYaml: string; values: VisualConfigValues } | null;
+  /** Editor rows with duplicate keys; present only while they cannot be stored as a map. */
+  literalDrafts: Partial<Record<LiteralDraftField, LiteralDraftRow[]>>;
 };
 
 type VisualConfigAction =
@@ -1564,6 +1558,11 @@ type VisualConfigAction =
       error: string;
     }
   | {
+      type: 'set_literal_draft';
+      field: LiteralDraftField;
+      rows: LiteralDraftRow[] | null;
+    }
+  | {
       type: 'set_values';
       values: Partial<VisualConfigValues>;
     };
@@ -1577,6 +1576,7 @@ function createInitialVisualConfigState(): VisualConfigState {
     dirtyFields: new Set(),
     visualParseError: null,
     rebasedPayload: null,
+    literalDrafts: {},
   };
 }
 
@@ -1794,6 +1794,7 @@ function visualConfigReducer(
         baselineValues: deepClone(action.values),
         rebasedPayload: null,
         dirtyFields: new Set(),
+        literalDrafts: {},
         visualParseError: null,
       };
     case 'rebase_success': {
@@ -1808,6 +1809,7 @@ function visualConfigReducer(
           values: deepClone(values),
         },
         dirtyFields: getNextDirtyFields(new Set(), values, values, action.baseline),
+        literalDrafts: {},
         visualParseError: null,
       };
     }
@@ -1830,6 +1832,12 @@ function visualConfigReducer(
         visualValues: nextValues,
         dirtyFields: nextDirtyFields,
       };
+    }
+    case 'set_literal_draft': {
+      const literalDrafts = { ...state.literalDrafts };
+      if (action.rows) literalDrafts[action.field] = action.rows;
+      else delete literalDrafts[action.field];
+      return { ...state, literalDrafts };
     }
     default:
       return state;
@@ -2033,28 +2041,32 @@ export function useVisualConfig() {
     visualParseError,
     dirtyFields,
     rebasedPayload,
+    literalDrafts,
   } = state;
-  const visualDirty = dirtyFields.size > 0;
+  // Rows without a representable map are edits too, although no value carries them yet.
+  const visualDirtyFields = useMemo<ReadonlySet<string>>(
+    () => new Set([...dirtyFields, ...Object.keys(literalDrafts)]),
+    [dirtyFields, literalDrafts]
+  );
+  const visualDirty = visualDirtyFields.size > 0;
   const visualValidationErrors = useMemo(
-    () => getVisualConfigValidationErrors(visualValues, dirtyFields),
-    [visualValues, dirtyFields]
+    () => getVisualConfigValidationErrors(visualValues, dirtyFields, literalDrafts),
+    [visualValues, dirtyFields, literalDrafts]
   );
   const visualHasPayloadValidationErrors = useMemo(
     () =>
       visualValues.payloadReplaceRules.some((rule) =>
         Boolean(getPayloadReplaceValidationError(rule))
       ) ||
+      PAYLOAD_DIRTY_FIELDS.some(
+        (field) => dirtyFields.has(field) && visualValues[field].some(hasPayloadKeyErrors)
+      ) ||
       hasPayloadParamValidationErrors(visualValues.payloadDefaultRules) ||
       hasPayloadParamValidationErrors(visualValues.payloadDefaultRawRules) ||
       hasPayloadParamValidationErrors(visualValues.payloadOverrideRules) ||
-      hasPayloadParamValidationErrors(visualValues.payloadOverrideRawRules),
-    [
-      visualValues.payloadReplaceRules,
-      visualValues.payloadDefaultRules,
-      visualValues.payloadDefaultRawRules,
-      visualValues.payloadOverrideRules,
-      visualValues.payloadOverrideRawRules,
-    ]
+      hasPayloadParamValidationErrors(visualValues.payloadOverrideRawRules) ||
+      hasPayloadParamValidationErrors(visualValues.payloadFilterRules),
+    [dirtyFields, visualValues]
   );
 
   const loadVisualValuesFromYaml = useCallback((yamlContent: string) => {
@@ -2250,12 +2262,14 @@ export function useVisualConfig() {
             setStringListInDoc(doc, ['plugins', 'store-sources'], values.pluginStoreSources);
           }
           if (shouldWritePluginStoreAuth) {
-            const storeAuth = serializePluginStoreAuthForYaml(values.pluginStoreAuth);
-            if (storeAuth.length > 0) {
-              doc.setIn(['plugins', 'store-auth'], storeAuth);
-            } else if (docHas(doc, ['plugins', 'store-auth'])) {
-              doc.deleteIn(['plugins', 'store-auth']);
-            }
+            writePluginStoreAuth(
+              doc,
+              payloadBaseline.pluginStoreAuth,
+              values.pluginStoreAuth,
+              rebasedPayload?.yaml ?? baselineYaml,
+              rebasedPayload?.serverYaml ?? baselineYaml,
+              target === 'server'
+            );
           }
           deleteIfMapEmpty(doc, ['plugins']);
         }
@@ -2659,11 +2673,18 @@ export function useVisualConfig() {
     dispatch({ type: 'set_values', values: newValues });
   }, []);
 
+  const setLiteralDraft = useCallback(
+    (field: LiteralDraftField, rows: LiteralDraftRow[] | null) => {
+      dispatch({ type: 'set_literal_draft', field, rows });
+    },
+    []
+  );
+
   return {
     visualValues,
     visualDirty,
     /** 脏字段的叶值键集合（streaming 为点号叶），供 tab 脏点 / 头部计数消费。 */
-    visualDirtyFields: dirtyFields as ReadonlySet<string>,
+    visualDirtyFields,
     visualParseError,
     visualValidationErrors,
     visualHasPayloadValidationErrors,
@@ -2671,6 +2692,8 @@ export function useVisualConfig() {
     rebaseVisualValuesFromYaml,
     applyVisualChangesToYaml,
     setVisualValues,
+    literalDrafts,
+    setLiteralDraft,
   };
 }
 
@@ -2709,6 +2732,11 @@ export const VISUAL_CONFIG_PROTOCOL_OPTIONS = [
     value: 'antigravity',
     labelKey: 'config_management.visual.payload_rules.provider_antigravity',
     defaultLabel: 'Antigravity',
+  },
+  {
+    value: 'interactions',
+    labelKey: 'config_management.visual.payload_rules.provider_interactions',
+    defaultLabel: 'Interactions',
   },
 ] as const;
 

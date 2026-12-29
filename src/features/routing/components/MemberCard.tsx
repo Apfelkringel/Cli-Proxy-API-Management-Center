@@ -1,7 +1,17 @@
 import { ProviderArtwork } from '@/components/common/ProviderArtwork';
-import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconEllipsis, IconGripVertical, IconLock } from '@/components/ui/icons';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { PROVIDER_LOGOS } from '@/features/providers/brandLogos';
 import type { ProviderBrand } from '@/features/providers/types';
 import { getAuthFileIcon } from '@/features/authFiles/constants';
@@ -21,6 +31,9 @@ const FAMILY_BRANDS: Record<string, ProviderBrand> = {
   'openai-compatibility': 'openaiCompatibility',
 };
 
+/** Space an open menu keeps from the left edge of its tier. */
+const MENU_EDGE_GAP = 8;
+
 function memberIcon(member: RoutingMember, theme: ResolvedTheme): string | null {
   if (member.kind === 'credential') return getAuthFileIcon(member.family, theme);
   const logo = PROVIDER_LOGOS[FAMILY_BRANDS[member.family]];
@@ -38,6 +51,8 @@ export interface MemberCardProps {
   canMoveUp: boolean;
   canMoveDown: boolean;
   dragging: boolean;
+  /** Nothing can be edited right now (saving, or not connected). */
+  disabled?: boolean;
   onDragStart: (key: string) => void;
   onDragEnd: () => void;
   onStep: (key: string, direction: 'up' | 'down') => void;
@@ -54,6 +69,7 @@ export function MemberCard({
   canMoveUp,
   canMoveDown,
   dragging,
+  disabled = false,
   onDragStart,
   onDragEnd,
   onStep,
@@ -62,11 +78,24 @@ export function MemberCard({
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
+  const notesId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const icon = memberIcon(member, theme);
   const state = route?.state;
+  const fixed = member.locked || disabled;
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const anchor = menu?.parentElement;
+    if (!menuOpen || !menu || !anchor) return;
+    // The menu hangs from its button's right edge. On a narrow card it would leave the tier on
+    // the left, where the page clips its content.
+    const left = anchor.getBoundingClientRect().right - menu.offsetWidth;
+    const edge = (anchor.closest('li')?.getBoundingClientRect().left ?? 0) + MENU_EDGE_GAP;
+    menu.style.right = `${Math.min(0, left - edge)}px`;
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -74,26 +103,27 @@ export function MemberCard({
     const close = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setMenuOpen(false);
     };
+    // On the document: the menu of a locked card has no enabled item to hold the focus.
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
     document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
   }, [menuOpen]);
 
-  const closeMenu = (restoreFocus: boolean) => {
-    setMenuOpen(false);
-    if (restoreFocus) menuButtonRef.current?.focus();
-  };
-
   const runMenuAction = (action: () => void) => {
-    closeMenu(true);
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
     action();
   };
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      closeMenu(true);
-      return;
-    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     const items = Array.from(
@@ -115,7 +145,7 @@ export function MemberCard({
   };
 
   const handleDragStart = (event: DragEvent<HTMLDivElement>) => {
-    if (member.locked) {
+    if (fixed) {
       event.preventDefault();
       return;
     }
@@ -133,7 +163,7 @@ export function MemberCard({
 
   // Disabled is configuration, reliable for every member. Cooldown and availability are runtime
   // state CPA exposes only for credentials, so an enabled config API key says it has none. That
-  // note lives in the card's title (and the entry InfoTip): repeating it on every card is only noise.
+  // note lives in the card's tooltip (and the entry InfoTip): repeating it on every card is only noise.
   const showNoRuntimeState = member.kind !== 'credential' && !member.disabled;
 
   let chip: string | null = null;
@@ -157,38 +187,34 @@ export function MemberCard({
     route?.share !== null && route?.share !== undefined ? styles.serving : '',
     muted ? styles.muted : '',
     dragging ? styles.dragging : '',
-    member.locked ? styles.locked : '',
+    fixed ? styles.locked : '',
   ]
     .filter(Boolean)
     .join(' ');
 
-  const tooltip = [
-    member.name,
+  const lockedLabel =
+    member.kind === 'credential'
+      ? t('routing.locked')
+      : t('config_management.visual.validation.duplicate_key');
+  const notes = [
     member.detail,
     state === 'ineligible' ? t('routing.state_ineligible') : '',
     showNoRuntimeState ? t('routing.no_runtime_state') : '',
-  ]
-    .filter(Boolean)
-    .join('\n');
+    member.locked ? lockedLabel : '',
+  ].filter(Boolean);
 
-  return (
+  const card = (
     <div
       ref={rootRef}
       className={className}
-      draggable={!member.locked}
+      draggable={!fixed}
       onDragStart={handleDragStart}
       onDragEnd={onDragEnd}
-      title={tooltip}
       data-member-key={member.key}
       data-state={state}
     >
       {member.locked ? (
-        <span
-          className={styles.handle}
-          role="img"
-          aria-label={t('routing.locked')}
-          title={t('routing.locked')}
-        >
+        <span className={styles.handle} role="img" aria-label={lockedLabel}>
           <IconLock size={14} />
         </span>
       ) : (
@@ -196,6 +222,7 @@ export function MemberCard({
           type="button"
           className={styles.handle}
           aria-label={t('routing.drag_handle', { name: member.name })}
+          disabled={disabled}
           onKeyDown={handleHandleKeyDown}
         >
           <IconGripVertical size={14} />
@@ -235,6 +262,7 @@ export function MemberCard({
           type="button"
           className={styles.menuButton}
           aria-label={t('routing.member_actions', { name: member.name })}
+          aria-describedby={notes.length > 0 ? notesId : undefined}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? menuId : undefined}
@@ -242,6 +270,11 @@ export function MemberCard({
         >
           <IconEllipsis size={16} />
         </button>
+        {notes.length > 0 ? (
+          <span id={notesId} hidden>
+            {notes.join(' · ')}
+          </span>
+        ) : null}
         {menuOpen ? (
           <div
             ref={menuRef}
@@ -250,11 +283,11 @@ export function MemberCard({
             className={styles.menu}
             onKeyDown={handleMenuKeyDown}
           >
-            {member.locked ? <p className={styles.menuNote}>{t('routing.locked')}</p> : null}
+            {member.locked ? <p className={styles.menuNote}>{lockedLabel}</p> : null}
             <button
               type="button"
               role="menuitem"
-              disabled={member.locked || !canMoveUp}
+              disabled={fixed || !canMoveUp}
               onClick={() => runMenuAction(() => onStep(member.key, 'up'))}
             >
               {t('routing.move_up')}
@@ -262,7 +295,7 @@ export function MemberCard({
             <button
               type="button"
               role="menuitem"
-              disabled={member.locked || !canMoveDown}
+              disabled={fixed || !canMoveDown}
               onClick={() => runMenuAction(() => onStep(member.key, 'down'))}
             >
               {t('routing.move_down')}
@@ -271,7 +304,7 @@ export function MemberCard({
               <button
                 type="button"
                 role="menuitem"
-                disabled={member.locked}
+                disabled={fixed}
                 onClick={() => runMenuAction(() => onEditWeights(member.key))}
               >
                 {t('routing.edit_weight')}
@@ -281,5 +314,18 @@ export function MemberCard({
         ) : null}
       </span>
     </div>
+  );
+
+  return (
+    <Tooltip
+      content={[member.name, ...notes].map((line, index) => (
+        <Fragment key={index}>
+          {index > 0 ? <br /> : null}
+          {line}
+        </Fragment>
+      ))}
+    >
+      {card}
+    </Tooltip>
   );
 }

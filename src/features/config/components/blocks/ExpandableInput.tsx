@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Tooltip } from '@/components/ui/Tooltip';
 import styles from './Blocks.module.scss';
 
 /** Minimum character count before the expand/collapse toggle appears. */
@@ -7,16 +8,21 @@ const EXPAND_THRESHOLD = 30;
 
 /** Auto-expanding textarea that collapses back to a single-line input on demand. */
 export function ExpandableInput({
+  id,
   value,
   placeholder,
   ariaLabel,
+  errorId,
   disabled,
   className,
   onChange,
 }: {
+  id?: string;
   value: string;
   placeholder?: string;
   ariaLabel?: string;
+  /** Id of the visible error of this field; marks the field invalid. */
+  errorId?: string;
   disabled?: boolean;
   className?: string;
   onChange: (nextValue: string) => void;
@@ -51,29 +57,33 @@ export function ExpandableInput({
     return (
       <div className={styles.expandableInputWrapper}>
         <input
+          id={id}
           className={`input ${className ?? ''}`}
           placeholder={placeholder}
           aria-label={ariaLabel}
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={errorId}
           value={value}
           onChange={(e) => onChange(e.target.value.replace(/[\r\n]/g, ''))}
           disabled={disabled}
         />
         {value.length > EXPAND_THRESHOLD && (
-          <button
-            type="button"
-            className={styles.expandableToggle}
-            disabled={disabled}
-            onClick={() => {
-              setCollapsed(false);
-              requestAnimationFrame(() => {
-                textareaRef.current?.focus();
-              });
-            }}
-            title={t('common.expand')}
-            aria-label={t('common.expand')}
-          >
-            ▼
-          </button>
+          <Tooltip content={t('common.expand')}>
+            <button
+              type="button"
+              className={styles.expandableToggle}
+              disabled={disabled}
+              onClick={() => {
+                setCollapsed(false);
+                requestAnimationFrame(() => {
+                  textareaRef.current?.focus();
+                });
+              }}
+              aria-label={t('common.expand')}
+            >
+              ▼
+            </button>
+          </Tooltip>
         )}
       </div>
     );
@@ -83,24 +93,28 @@ export function ExpandableInput({
     <div className={`${styles.expandableInputWrapper} ${styles.expandableInputExpanded}`}>
       <textarea
         ref={textareaRef}
+        id={id}
         className={`input ${styles.expandableTextarea} ${className ?? ''}`}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
         value={value}
         onChange={handleChange}
         disabled={disabled}
         rows={2}
       />
-      <button
-        type="button"
-        className={styles.expandableToggle}
-        disabled={disabled}
-        onClick={() => setCollapsed(true)}
-        title={t('common.collapse')}
-        aria-label={t('common.collapse')}
-      >
-        ▲
-      </button>
+      <Tooltip content={t('common.collapse')}>
+        <button
+          type="button"
+          className={styles.expandableToggle}
+          disabled={disabled}
+          onClick={() => setCollapsed(true)}
+          aria-label={t('common.collapse')}
+        >
+          ▲
+        </button>
+      </Tooltip>
     </div>
   );
 }

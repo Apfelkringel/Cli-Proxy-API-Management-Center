@@ -8,6 +8,7 @@ import type {
 import { assertConfigListsUnchanged, ConfigDraftConflictError } from '@/services/api/configPatch';
 import { resolveConfigNode } from '@/services/api/configYaml';
 import { readConfigBoolean } from './visualConfigBoolean';
+import { deletePathInDoc, ensureParents } from './visualYamlStructure';
 
 // Source: backend config_v8.go/config_types.go. Shared upstream behavior lives
 // under upstream.*/client.codex; only OAuth-only provider paths keep oauth.providers.*.
@@ -184,8 +185,8 @@ export function readVisualAdditions(doc: Doc) {
     (typeof ADDITION_FIELDS)[number]['key'] | typeof ICE_KEY
   >;
   for (const { key, path, kind } of ADDITION_FIELDS) {
-    const scalar = guardedScalar(key) ? resolveConfigNode(doc, path) : undefined;
-    let raw = isScalar(scalar) ? scalar.value : doc.getIn(path);
+    const scalar = resolveConfigNode(doc, path);
+    let raw = isScalar(scalar) ? scalar.value : scalar;
     if (wideIntegerFields.has(key) && typeof raw === 'number' && !Number.isSafeInteger(raw)) {
       if (isScalar(scalar) && scalar.source) raw = scalar.source; // Show the literal, not the rounded JS number.
     }
@@ -207,12 +208,6 @@ export function readVisualAdditions(doc: Doc) {
       })
     : [];
   return values;
-}
-function parents(doc: Doc, path: string[]) {
-  for (let i = 1; i < path.length; i++) {
-    const parent = path.slice(0, i);
-    if (!isMap(doc.getIn(parent, true))) doc.setIn(parent, doc.createNode({}));
-  }
 }
 // Like the OAuth list writer, refuse shared nodes and unexpected shapes before
 // modifying the AST. Only missing or null parents may become new maps.
@@ -253,7 +248,7 @@ export function writeVisualAdditions(
     if (guardedScalar(key)) assertScalarEditSafe(doc, path);
     const value = values[key];
     if (typeof value === 'string' && !value.trim()) {
-      doc.deleteIn(path);
+      if (resolveConfigNode(doc, path) !== undefined) deletePathInDoc(doc, path);
       continue;
     }
     if (
@@ -261,7 +256,7 @@ export function writeVisualAdditions(
       (!/^-?\d+$/.test(String(value).trim()) || !Number.isSafeInteger(Number(value)))
     )
       continue;
-    parents(doc, path);
+    ensureParents(doc, path);
     doc.setIn(path, kind === 'integer' ? Number(value) : value);
   }
 }
@@ -302,7 +297,7 @@ export function writeICEServers(
     }
     return map;
   });
-  parents(source, ICE_PATH);
+  ensureParents(source, ICE_PATH);
   if (isSeq(seq)) {
     // YAML attaches the first row's leading comment to the sequence itself.
     const first = seq.items[0];
@@ -314,7 +309,7 @@ export function writeICEServers(
   // Empty list is explicit: it clears the backend list, including credentials.
   const draft = source.toString();
   if (guard) assertConfigListsUnchanged(serverYaml, draft, doc.toString(), [ICE_PATH]);
-  parents(doc, ICE_PATH);
+  ensureParents(doc, ICE_PATH);
   doc.setIn(ICE_PATH, source.getIn(ICE_PATH, true));
 }
 
@@ -450,8 +445,7 @@ export function validateVisualAdditions(
         : goDurationSeconds(value);
     if (duration === undefined) errors[key] = 'invalid_duration';
     else if (codex && duration < 0) errors[key] = 'invalid_duration';
-    else if (key === 'videoResultAuthCacheTTL' && duration <= 0) errors[key] = 'positive_duration';
-    // Pool timeout <= 0 switches to short-lived connections; > 210s is clamped by the backend.
+    else if (!codex && duration <= 0) errors[key] = 'positive_duration';
   }
   const timezone = values.claudeHeaderTimezone.trim();
   // Go time.LoadLocation also accepts Local (the backend host's local timezone).

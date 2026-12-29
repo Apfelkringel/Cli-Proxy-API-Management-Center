@@ -46,7 +46,7 @@ export function SectionOAuthBehavior({
                     channel: invalidRule.channel,
                     number: invalidRule.ruleNumber,
                   })
-                : undefined
+                : getValidationMessage(t, validationErrors?.oauthErrorRules)
             }
           >
             <OAuthErrorRulesEditor

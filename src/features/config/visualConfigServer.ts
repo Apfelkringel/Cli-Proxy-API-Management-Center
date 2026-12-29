@@ -1,9 +1,19 @@
-import { isAlias, isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { isAlias, isNode, isScalar, isSeq, parseDocument } from 'yaml';
 import { DEFAULT_VISUAL_VALUES } from '@/types/visualConfig';
 import type { VisualConfigValues, VisualConfigValidationErrors } from '@/types/visualConfig';
-import { assertConfigListsUnchanged } from '@/services/api/configPatch';
-import { parseConfigDocument, rebindModelsPath, sourceStringList } from '@/services/api/configYaml';
-import { assertPortable, prepareParents } from './visualYamlStructure';
+import { assertConfigListsUnchanged, ConfigDraftConflictError } from '@/services/api/configPatch';
+import {
+  parseConfigDocument,
+  rebindModelsPath,
+  resolveConfigNode,
+  sourceStringList,
+} from '@/services/api/configYaml';
+import {
+  assertPortable,
+  ensureParents,
+  prepareParents,
+  preserveNodeComments,
+} from './visualYamlStructure';
 import { readConfigBoolean } from './visualConfigBoolean';
 
 // Backend: config_v8.go, trusted_proxies.go and discovery/service.go.
@@ -46,7 +56,8 @@ export function readVisualServer(doc: Doc) {
       );
       continue;
     }
-    const raw = doc.getIn(path);
+    const node = resolveConfigNode(doc, path);
+    const raw = isScalar(node) ? node.value : node;
     Object.assign(values, {
       [key]:
         kind === 'list'
@@ -65,22 +76,6 @@ export function readVisualServer(doc: Doc) {
     });
   }
   return values;
-}
-
-function parents(doc: Doc, path: readonly string[]) {
-  for (let i = 1; i < path.length; i++) {
-    const parent = path.slice(0, i);
-    const old = doc.getIn(parent, true);
-    if (!isMap(old)) {
-      const replacement = doc.createNode({});
-      if (isScalar(old) || isSeq(old)) {
-        replacement.comment = old.comment;
-        replacement.commentBefore = old.commentBefore;
-        replacement.spaceBefore = old.spaceBefore;
-      }
-      doc.setIn(parent, replacement);
-    }
-  }
 }
 
 /** Lists are atomic, guarded against concurrent edits, and use the retained draft AST. */
@@ -109,6 +104,7 @@ export function writeVisualServer(
           } else if (!isAlias(list)) assertPortable(list, path);
         }
       }
+      ensureParents(source, path);
       const old = source.getIn(path, true);
       const seq = isSeq(old) ? old : source.createNode([]);
       // Match duplicate occurrences independently; never deduplicate or interpret patterns.
@@ -122,17 +118,23 @@ export function writeVisualServer(
         const item = index < 0 ? undefined : available.splice(index, 1)[0].item;
         return !item || (models && isAlias(item)) ? source.createNode(text) : item;
       });
-      parents(source, path);
       source.setIn(path, seq);
       if (guard) assertConfigListsUnchanged(serverYaml, source.toString(), latestYaml, [path]);
-      parents(doc, path);
+      ensureParents(doc, path);
       doc.setIn(path, seq);
     } else {
-      parents(doc, path);
+      ensureParents(doc, path);
       const old = doc.getIn(path, true);
       const desired = typeof value === 'string' ? value.trim() : value;
-      if (isScalar(old)) old.value = desired;
-      else doc.setIn(path, desired);
+      // An anchor may be used elsewhere; changing or dropping it would edit those settings too.
+      if (isNode(old) && !isAlias(old) && old.anchor)
+        throw new ConfigDraftConflictError(path, 'unsafe_yaml_structure');
+      if (isScalar(old) && !old.tag && typeof old.value === typeof desired) old.value = desired;
+      else
+        doc.setIn(
+          path,
+          preserveNodeComments(isNode(old) ? old : undefined, doc.createNode(desired))
+        );
     }
   }
 }

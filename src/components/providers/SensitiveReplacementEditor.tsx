@@ -1,13 +1,18 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconChevronDown, IconChevronUp, IconPlus, IconTrash2 } from '@/components/ui/icons';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { prefersReducedMotion } from '@/hooks/motion';
-import { serializeLiteralDraft } from './sensitiveReplacementDraft';
+import {
+  duplicateLiteralIds,
+  serializeLiteralDraft,
+  type LiteralDraftRow,
+} from './sensitiveReplacementDraft';
 import styles from './SensitiveReplacementEditor.module.scss';
 
 type Pattern = { pattern: string; replacement: string };
 /** `fresh`: created by the add button in this session; only these rows play the enter motion. */
-type LiteralRow = { id: string; key: string; value: string; fresh?: boolean };
+type LiteralRow = LiteralDraftRow & { id: string; fresh?: boolean };
 type PatternRow = Pattern & { id: string; fresh?: boolean };
 
 export interface HostStyleProps {
@@ -25,6 +30,10 @@ export interface HostStyleProps {
 export interface LiteralReplacementEditorProps extends HostStyleProps {
   value: Record<string, string>;
   onChange(value: Record<string, string>): void;
+  /** Rows with duplicate keys the host kept while this editor was unmounted. */
+  invalidDraft?: LiteralDraftRow[];
+  /** Duplicate rows cannot be a map: reported here instead of `onChange`, null once resolved. */
+  onInvalidDraft?(rows: LiteralDraftRow[] | null): void;
 }
 
 export interface PatternReplacementEditorProps extends HostStyleProps {
@@ -37,8 +46,13 @@ const cx = (...classes: Array<string | false | undefined>) => classes.filter(Boo
 const wordSignature = (words: Record<string, string>) =>
   JSON.stringify(Object.entries(words).sort(([a], [b]) => a.localeCompare(b)));
 
-const toLiteralRows = (words: Record<string, string>): LiteralRow[] =>
-  Object.entries(words).map(([key, value], index) => ({ id: `l${index}`, key, value }));
+const toLiteralDraft = (words: Record<string, string>, invalidRows?: LiteralDraftRow[]) => ({
+  source: wordSignature(words),
+  invalid: Boolean(invalidRows),
+  rows: (invalidRows ?? Object.entries(words).map(([key, value]) => ({ key, value }))).map(
+    ({ key, value }, index): LiteralRow => ({ id: `l${index}`, key, value })
+  ),
+});
 
 const toPatternRows = (patterns: Pattern[]): PatternRow[] =>
   patterns.map((rule, index) => ({ ...rule, id: `p${index}` }));
@@ -175,31 +189,32 @@ function RuleRow({
               const label = text(direction === -1 ? 'move_up' : 'move_down');
               const atEnd = direction === -1 ? index === 0 : index === count - 1;
               return (
-                <button
-                  key={direction}
-                  type="button"
-                  id={ids.move(row.id, direction)}
-                  className={styles.iconBtn}
-                  disabled={disabled || atEnd}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => onMove(index, direction)}
-                >
-                  {direction === -1 ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
-                </button>
+                <Tooltip key={direction} content={label}>
+                  <button
+                    type="button"
+                    id={ids.move(row.id, direction)}
+                    className={styles.iconBtn}
+                    disabled={disabled || atEnd}
+                    aria-label={label}
+                    onClick={() => onMove(index, direction)}
+                  >
+                    {direction === -1 ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
+                  </button>
+                </Tooltip>
               );
             })
           : null}
-        <button
-          type="button"
-          className={cx(styles.iconBtn, styles.deleteBtn)}
-          disabled={disabled}
-          aria-label={removeLabel}
-          title={removeLabel}
-          onClick={() => onRemove(index)}
-        >
-          <IconTrash2 size={16} />
-        </button>
+        <Tooltip content={removeLabel}>
+          <button
+            type="button"
+            className={cx(styles.iconBtn, styles.deleteBtn)}
+            disabled={disabled}
+            aria-label={removeLabel}
+            onClick={() => onRemove(index)}
+          >
+            <IconTrash2 size={16} />
+          </button>
+        </Tooltip>
       </div>
       {invalid ? (
         <p id={ids.error(row.id)} className={cx(styles.cellError, styles.error)} role="status">
@@ -358,29 +373,34 @@ function RuleList({
 export function LiteralReplacementEditor({
   value,
   onChange,
+  invalidDraft,
+  onInvalidDraft,
   ...host
 }: LiteralReplacementEditorProps) {
   const sequence = useRef(0);
   const valueKey = wordSignature(value);
-  const [draft, setDraft] = useState(() => ({ source: valueKey, rows: toLiteralRows(value) }));
+  const [draft, setDraft] = useState(() => toLiteralDraft(value, invalidDraft));
   // Content comparison preserves drafts and DOM identity when parents clone unchanged props.
   // A genuinely external value replaces drafts (e.g. switching the edited provider).
-  if (draft.source !== valueKey) {
-    setDraft({ source: valueKey, rows: toLiteralRows(value) });
+  // The same goes for duplicate rows the host dropped (discard or reload).
+  const dropped = draft.invalid && Boolean(onInvalidDraft) && !invalidDraft;
+  if (draft.source !== valueKey || dropped) {
+    setDraft(toLiteralDraft(value));
   }
   const update = (rows: LiteralRow[]) => {
     const next = serializeLiteralDraft(rows);
-    setDraft({ source: next === null ? draft.source : wordSignature(next), rows });
-    if (next !== null) onChange(next);
+    setDraft({
+      source: next === null ? draft.source : wordSignature(next),
+      invalid: next === null,
+      rows,
+    });
+    if (next === null) {
+      onInvalidDraft?.(rows.map(({ key, value: replacement }) => ({ key, value: replacement })));
+      return;
+    }
+    if (draft.invalid) onInvalidDraft?.(null);
+    onChange(next);
   };
-  const invalidIds = new Set(
-    draft.rows
-      .filter(
-        (row) =>
-          row.key !== '' && draft.rows.some((other) => other.id !== row.id && other.key === row.key)
-      )
-      .map((row) => row.id)
-  );
 
   return (
     <RuleList
@@ -392,7 +412,7 @@ export function LiteralReplacementEditor({
         replacement,
         fresh,
       }))}
-      invalidIds={invalidIds}
+      invalidIds={duplicateLiteralIds(draft.rows)}
       onEdit={(id, field, text) =>
         update(
           draft.rows.map((row) =>

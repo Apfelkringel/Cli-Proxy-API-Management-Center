@@ -9,7 +9,7 @@ import { normalizeErrorRule, serializeErrorRule } from '@/services/api/errorRule
 import type { OAuthChannelRules } from '@/types/visualConfig';
 import { isRecord } from '@/utils/helpers';
 import { sourceStringList, oauthRulesPath as root } from '@/services/api/configYaml';
-import { assertPortable, prepareParents } from './visualYamlStructure';
+import { assertPortable, deletePathInDoc, prepareParents } from './visualYamlStructure';
 
 export function readOAuthErrorRules(
   raw: unknown,
@@ -26,7 +26,11 @@ export function readOAuthErrorRules(
                 const fields = isRecord(rule) ? { ...rule } : {};
                 for (const key of ['match', 'match-regexr']) {
                   if (Array.isArray(fields[key]))
-                    fields[key] = sourceStringList(doc, [...root, channel, index, key], fields[key]);
+                    fields[key] = sourceStringList(
+                      doc,
+                      [...root, channel, index, key],
+                      fields[key]
+                    );
                 }
                 return normalizeErrorRule(fields);
               })
@@ -36,6 +40,13 @@ export function readOAuthErrorRules(
       : []
   );
 }
+
+/** The channel becomes one path segment of the management API. */
+export const isValidOAuthChannel = (channel: string) =>
+  Boolean(channel.trim()) &&
+  !['.', '..'].includes(channel) &&
+  !/[/\\]/.test(channel) &&
+  !Array.from(channel).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127);
 
 export class InvalidOAuthRuleError extends Error {
   constructor(
@@ -75,7 +86,7 @@ export function writeOAuthErrorRules(
     prepareParents(doc, root, Boolean(after));
     assertPortable(doc.getIn(path, true), path);
     if (!after) {
-      if (doc.hasIn(path)) doc.deleteIn(path);
+      if (doc.hasIn(path)) deletePathInDoc(doc, path);
       continue;
     }
     // IDs refer to the retained source (the merged draft after recovery), not the latest list.

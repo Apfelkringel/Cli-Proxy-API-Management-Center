@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -10,6 +10,8 @@ import {
 } from '@/hooks/useVisualConfig';
 import { ExpandableInput } from './ExpandableInput';
 import { PayloadModelsEditor } from './PayloadModelsEditor';
+import { RowError } from './RowError';
+import { keyErrors } from '../../payloadValidation';
 import { getValidationMessage } from './shared';
 import styles from './Blocks.module.scss';
 
@@ -27,6 +29,7 @@ export const PayloadRulesEditor = memo(function PayloadRulesEditor({
   onChange: (next: PayloadRule[]) => void;
 }) {
   const { t } = useTranslation();
+  const uid = useId();
   const rules = value;
   const payloadValueTypeOptions = useMemo(
     () =>
@@ -123,9 +126,7 @@ export const PayloadRulesEditor = memo(function PayloadRulesEditor({
       return (
         <Select
           value={
-            param.value.toLowerCase() === 'true' || param.value.toLowerCase() === 'false'
-              ? param.value.toLowerCase()
-              : ''
+            ['true', 'false'].find((option) => option === param.value.trim().toLowerCase()) ?? ''
           }
           options={booleanValueOptions}
           placeholder={t('config_management.visual.payload_rules.value_boolean')}
@@ -162,104 +163,109 @@ export const PayloadRulesEditor = memo(function PayloadRulesEditor({
 
   return (
     <div className={styles.blockStack}>
-      {rules.map((rule, ruleIndex) => (
-        <div key={rule.id} className={styles.ruleCard}>
-          <div className={styles.ruleCardHeader}>
-            <div className={styles.ruleCardTitle}>
-              {t('config_management.visual.payload_rules.rule')} {ruleIndex + 1}
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => removeRule(ruleIndex)}
-              disabled={disabled}
-            >
-              {t('config_management.visual.common.delete')}
-            </Button>
-          </div>
-
-          <PayloadModelsEditor
-            value={rule.models}
-            disabled={disabled}
-            protocolFirst={protocolFirst}
-            onChange={(models) => updateRule(ruleIndex, { models })}
-          />
-
-          <div className={styles.blockStack}>
-            <div className={styles.blockLabel}>
-              {t('config_management.visual.payload_rules.params')}
-            </div>
-            {(rule.params.length ? rule.params : []).map((param, paramIndex) => {
-              const paramError = getParamErrorMessage(param);
-
-              return (
-                <div key={param.id} className={styles.payloadRuleParamGroup}>
-                  <div
-                    className={[
-                      styles.payloadRuleParamRow,
-                      rawJsonValues ? styles.payloadRuleRawParamRow : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                  >
-                    <ExpandableInput
-                      placeholder={t('config_management.visual.payload_rules.json_path')}
-                      ariaLabel={t('config_management.visual.payload_rules.json_path')}
-                      value={param.path}
-                      onChange={(nextValue) =>
-                        updateParam(ruleIndex, paramIndex, { path: nextValue })
-                      }
-                      disabled={disabled}
-                    />
-                    {rawJsonValues ? null : (
-                      <Select
-                        value={param.valueType}
-                        options={payloadValueTypeOptions}
-                        disabled={disabled}
-                        ariaLabel={t('config_management.visual.payload_rules.param_type')}
-                        onChange={(nextValue) =>
-                          updateParam(ruleIndex, paramIndex, {
-                            valueType: nextValue as PayloadParamValueType,
-                            value:
-                              nextValue === 'boolean'
-                                ? 'true'
-                                : nextValue === 'json' && param.value.trim() === ''
-                                  ? '{}'
-                                  : param.value,
-                          })
-                        }
-                      />
-                    )}
-                    {renderParamValueEditor(ruleIndex, paramIndex, param)}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={styles.payloadRowActionButton}
-                      onClick={() => removeParam(ruleIndex, paramIndex)}
-                      disabled={disabled}
-                    >
-                      {t('config_management.visual.common.delete')}
-                    </Button>
-                  </div>
-                  {paramError && (
-                    <div className={`error-box ${styles.payloadParamError}`}>{paramError}</div>
-                  )}
-                </div>
-              );
-            })}
-            <div className={styles.actionRow}>
+      {rules.map((rule, ruleIndex) => {
+        const pathErrors = keyErrors(rule.params.map((param) => param.path));
+        return (
+          <div key={rule.id} className={styles.ruleCard}>
+            <div className={styles.ruleCardHeader}>
+              <div className={styles.ruleCardTitle}>
+                {t('config_management.visual.payload_rules.rule')} {ruleIndex + 1}
+              </div>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
-                onClick={() => addParam(ruleIndex)}
+                onClick={() => removeRule(ruleIndex)}
                 disabled={disabled}
               >
-                {t('config_management.visual.payload_rules.add_param')}
+                {t('config_management.visual.common.delete')}
               </Button>
             </div>
+
+            <PayloadModelsEditor
+              value={rule.models}
+              disabled={disabled}
+              protocolFirst={protocolFirst}
+              onChange={(models) => updateRule(ruleIndex, { models })}
+            />
+
+            <div className={styles.blockStack}>
+              <div className={styles.blockLabel}>
+                {t('config_management.visual.payload_rules.params')}
+              </div>
+              {rule.params.map((param, paramIndex) => {
+                const paramError = getParamErrorMessage(param);
+                const pathError = getValidationMessage(t, pathErrors[paramIndex]);
+                const pathErrorId = pathError ? `${uid}-${param.id}-path-error` : undefined;
+
+                return (
+                  <div key={param.id} className={styles.payloadRuleParamGroup}>
+                    <div
+                      className={[
+                        styles.payloadRuleParamRow,
+                        rawJsonValues ? styles.payloadRuleRawParamRow : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                    >
+                      <ExpandableInput
+                        placeholder={t('config_management.visual.payload_rules.json_path')}
+                        ariaLabel={t('config_management.visual.payload_rules.json_path')}
+                        errorId={pathErrorId}
+                        value={param.path}
+                        onChange={(nextValue) =>
+                          updateParam(ruleIndex, paramIndex, { path: nextValue })
+                        }
+                        disabled={disabled}
+                      />
+                      {rawJsonValues ? null : (
+                        <Select
+                          value={param.valueType}
+                          options={payloadValueTypeOptions}
+                          disabled={disabled}
+                          ariaLabel={t('config_management.visual.payload_rules.param_type')}
+                          onChange={(nextValue) =>
+                            updateParam(ruleIndex, paramIndex, {
+                              valueType: nextValue as PayloadParamValueType,
+                              value:
+                                nextValue === 'boolean'
+                                  ? 'true'
+                                  : nextValue === 'json' && param.value.trim() === ''
+                                    ? '{}'
+                                    : param.value,
+                            })
+                          }
+                        />
+                      )}
+                      {renderParamValueEditor(ruleIndex, paramIndex, param)}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={styles.payloadRowActionButton}
+                        onClick={() => removeParam(ruleIndex, paramIndex)}
+                        disabled={disabled}
+                      >
+                        {t('config_management.visual.common.delete')}
+                      </Button>
+                    </div>
+                    <RowError id={pathErrorId} message={pathError} />
+                    <RowError message={paramError} />
+                  </div>
+                );
+              })}
+              <div className={styles.actionRow}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => addParam(ruleIndex)}
+                  disabled={disabled}
+                >
+                  {t('config_management.visual.payload_rules.add_param')}
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       {rules.length === 0 && (
         <div className={styles.emptyState}>

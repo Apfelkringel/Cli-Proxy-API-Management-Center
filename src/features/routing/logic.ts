@@ -326,6 +326,54 @@ export function buildRoutingPlan(board: RoutingBoard, draft: RoutingDraft): Rout
   return { changes, priorities, weights, settings };
 }
 
+/** The board once the listed writes (member keys and 'settings') have landed. */
+export function boardWithWrites(
+  board: RoutingBoard,
+  plan: RoutingPlan,
+  written: readonly string[]
+): RoutingBoard {
+  const keys = new Set(written);
+  return {
+    ...board,
+    settings: keys.has('settings') ? { ...board.settings, ...plan.settings } : board.settings,
+    members: board.members.map((member) => {
+      if (!keys.has(member.key)) return member;
+      const weights = plan.weights[member.key];
+      return {
+        ...member,
+        priority: plan.priorities[member.key] ?? member.priority,
+        weights: member.weights.map((slot, index) => {
+          const weight = weights?.[index];
+          return weight === undefined ? slot : { ...slot, weight };
+        }),
+      };
+    }),
+  };
+}
+
+/**
+ * Carries unsaved changes over to a freshly read board. A change is dropped when its member is
+ * gone, locked, or its position now holds another key.
+ */
+export function rebaseDraft(
+  previous: RoutingBoard,
+  draft: RoutingDraft,
+  next: RoutingBoard
+): RoutingDraft {
+  const locations = new Map(
+    previous.members.map((member) => [member.key, JSON.stringify(member.location)])
+  );
+  const kept = next.members.filter(
+    (member) => !member.locked && locations.get(member.key) === JSON.stringify(member.location)
+  );
+  return draftFromBoard(
+    boardWithWrites(next, buildRoutingPlan(previous, draft), [
+      ...kept.map((member) => member.key),
+      'settings',
+    ])
+  );
+}
+
 /* ---------------------------------------------------------------------------------------------
  * Models and preview
  * ------------------------------------------------------------------------------------------- */
@@ -405,21 +453,29 @@ export function activeCooldownSeconds(
   const snapshot = member.cooldowns;
   if (!snapshot?.records) return 0;
   const elapsed = Math.max(0, nowMs - snapshot.receivedAtMs) / 1000;
-  let requested: string | null = null;
+  const requested = new Set<string>();
   if (model) {
     const lower = model.trim().toLowerCase();
     const prefix = member.prefix.toLowerCase();
-    requested = baseModelKey(
-      prefix && lower.startsWith(`${prefix}/`) ? lower.slice(prefix.length + 1) : lower
-    );
+    if (prefix) {
+      requested.add(
+        baseModelKey(lower.startsWith(`${prefix}/`) ? lower.slice(prefix.length + 1) : lower)
+      );
+    } else {
+      requested.add(baseModelKey(lower));
+      // CPA lists credential models with their prefix but never reports the prefix itself, while
+      // cooldown records name the bare model.
+      if (member.kind === 'credential' && lower.includes('/')) {
+        requested.add(baseModelKey(lower.slice(lower.indexOf('/') + 1)));
+      }
+    }
   }
   let longest = 0;
   for (const record of snapshot.records) {
     const remaining = Math.ceil(record.remainingSeconds - elapsed);
     if (remaining <= 0) continue;
     const blocks =
-      record.scope === 'credential' ||
-      (requested !== null && baseModelKey(record.modelKey ?? '') === requested);
+      record.scope === 'credential' || requested.has(baseModelKey(record.modelKey ?? ''));
     if (blocks) longest = Math.max(longest, remaining);
   }
   return longest;
@@ -463,7 +519,7 @@ export function resolveRoute(
         else if (model && !memberServesModel(member, models ?? [], model, board.forceModelPrefix)) {
           state = 'ineligible';
         } else if (activeCooldownSeconds(member, model, nowMs) > 0) state = 'cooling';
-        else if (member.unavailable && !member.cooldowns?.records) state = 'blocked';
+        else if (member.unavailable && !member.cooldowns?.records?.length) state = 'blocked';
         else {
           const value = memberUnits(member, draft.weights[key] ?? [], strategy);
           if (value > 0) {
@@ -511,12 +567,16 @@ export function neededChannels(board: RoutingBoard): string[] {
 
 /** Credentials whose live model lists the board needs (disabled ones never serve). */
 export function neededCredentialModels(board: RoutingBoard): string[] {
-  return board.members.flatMap((member) =>
+  const names = board.members.flatMap((member) =>
     member.modelSource.type === 'credential' && !member.disabled ? [member.modelSource.name] : []
   );
+  return [...new Set(names)];
 }
 
-export function clampWeight(value: number): number {
-  if (!Number.isFinite(value)) return 1;
-  return Math.min(ROUTING_WEIGHT_MAX, Math.max(0, Math.round(value)));
+/** A typed count, or null when it is not a whole number from 0 to `max`. */
+export function parseCount(text: string, max = Number.MAX_SAFE_INTEGER): number | null {
+  const digits = text.trim();
+  if (!/^\d+$/.test(digits)) return null;
+  const value = Number(digits);
+  return value <= max ? value : null;
 }

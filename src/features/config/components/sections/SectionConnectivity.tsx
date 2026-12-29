@@ -179,6 +179,7 @@ export function SectionConnectivity({
             <TextSetting
               fieldId="rmSecretKey"
               label={t('config_management.visual.sections.remote.secret_key')}
+              error={getValidationMessage(t, validationErrors?.rmSecretKey)}
               type="password"
               placeholder={t('config_management.visual.sections.remote.secret_key_placeholder')}
               value={values.rmSecretKey}

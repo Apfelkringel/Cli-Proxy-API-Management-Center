@@ -56,6 +56,7 @@ describe('server configuration UI', () => {
       'trustedProxies',
       'discoveryServiceType',
       'maxRequestBodyBytes',
+      'rmSecretKey',
     ]);
   });
 
