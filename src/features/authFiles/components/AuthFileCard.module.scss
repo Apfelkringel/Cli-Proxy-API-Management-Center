@@ -489,6 +489,17 @@
   background: transparent;
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
+
+  &:global(.btn-danger) {
+    color: var(--danger-color);
+  }
+
+  &:global(.btn-danger):focus-visible {
+    outline: 2px solid var(--danger-color);
+    outline-offset: 1px;
+    border-color: color-mix(in srgb, var(--danger-color) 45%, transparent);
+    background: var(--destructive-10);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

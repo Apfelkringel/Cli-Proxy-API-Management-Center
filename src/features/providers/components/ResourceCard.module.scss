@@ -299,10 +299,17 @@
   }
 }
 
-/* 危险动作静默存在，hover 才显色块（与凭证卡一致，避免静态告警噪音） */
+/* 危险动作保持清晰的警示色，便于触屏与键盘用户一眼识别，悬停/聚焦时再叠加色块 */
 .iconButtonDanger {
-  color: var(--text-secondary);
+  color: var(--danger-color);
   border-color: var(--border-subtle);
+
+  &:focus-visible {
+    outline: 2px solid var(--danger-color);
+    outline-offset: 1px;
+    border-color: color-mix(in srgb, var(--danger-color) 45%, transparent);
+    background: var(--destructive-10);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

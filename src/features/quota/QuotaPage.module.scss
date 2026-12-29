@@ -62,13 +62,14 @@
     border-color var(--dur-hover) var(--ease-out-strong),
     box-shadow var(--dur-hover) var(--ease-out-strong);
 
-  &:hover {
+  &:hover:not(:focus-within) {
     border-color: var(--border-hover);
   }
 
   &:focus-within {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px var(--primary-10);
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
   }
 }
 
@@ -148,14 +149,16 @@
     box-shadow: none;
     color: var(--text-primary);
 
-    &:hover {
+    &:hover:not(:focus-visible):not([aria-expanded='true']) {
       border-color: var(--border-hover);
     }
 
     &:focus-visible,
     &[aria-expanded='true'] {
       border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px var(--primary-10);
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+      box-shadow: none;
       background: var(--bg-primary);
       color: var(--text-primary);
     }

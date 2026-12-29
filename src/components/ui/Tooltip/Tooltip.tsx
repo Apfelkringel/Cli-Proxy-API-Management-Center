@@ -204,8 +204,14 @@ function useTooltipController(content: ReactNode, delay: number) {
     if (open) reposition();
   }, [open, reposition, content]);
 
+  const activeContent = hasContent(content);
+
   useEffect(() => {
-    if (!open) return;
+    if (!activeContent) close();
+  }, [activeContent, close]);
+
+  useEffect(() => {
+    if (!open || !activeContent) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       // Capture phase on window: runs before the Sheet/Modal document listeners, so the
@@ -237,7 +243,7 @@ function useTooltipController(content: ReactNode, delay: number) {
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', reposition);
     };
-  }, [close, open, reposition]);
+  }, [activeContent, close, open, reposition]);
 
   useEffect(
     () => () => {

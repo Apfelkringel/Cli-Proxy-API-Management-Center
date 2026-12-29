@@ -4,7 +4,7 @@ const themesCss = await Bun.file('src/styles/themes.scss').text();
 
 const extractBlock = (selector: string): Record<string, string> => {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = themesCss.match(new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\n\\}`));
+  const match = themesCss.match(new RegExp(`^${escaped}\\s*\\{([\\s\\S]*?)\\n\\}`, 'm'));
   if (!match) throw new Error(`Block ${selector} not found in themes.scss`);
   return Object.fromEntries(
     [...match[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, key, val]) => [
@@ -61,6 +61,10 @@ describe('design system tokens', () => {
     ]) {
       expect(root[token]).toBeTruthy();
     }
+    expect(white['--border-subtle']).toBeTruthy();
+    expect(dark['--border-subtle']).toBeTruthy();
+    expect(dark['--chrome-shadow']).toBeTruthy();
+    expect(dark['--toggle-shadow']).toBeTruthy();
   });
 
   for (const [name, tokens] of [

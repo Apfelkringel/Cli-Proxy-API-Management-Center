@@ -1023,7 +1023,7 @@ export function MainLayout() {
         </button>
 
         <div className="mobile-sidebar-actions">
-          <Tooltip content={mobileSidebarToggleLabel}>
+          <Tooltip content={sidebarOpen ? '' : mobileSidebarToggleLabel}>
             <Button
               className="mobile-menu-btn"
               variant="ghost"
@@ -1048,7 +1048,7 @@ export function MainLayout() {
             </Button>
           </Tooltip>
           <div className={`language-menu ${languageMenuOpen ? 'open' : ''}`} ref={languageMenuRef}>
-            <Tooltip content={t('language.switch')}>
+            <Tooltip content={languageMenuOpen ? '' : t('language.switch')}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -1083,7 +1083,7 @@ export function MainLayout() {
             )}
           </div>
           <div className={`theme-menu ${themeMenuOpen ? 'open' : ''}`} ref={themeMenuRef}>
-            <Tooltip content={t('theme.switch')}>
+            <Tooltip content={themeMenuOpen ? '' : t('theme.switch')}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -1178,8 +1178,20 @@ export function MainLayout() {
           className={`sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
         >
           <div className="sidebar-header">
-            <div className="sidebar-brand">
-              <img src={BRAND_LOGO} alt="" className="sidebar-brand-logo" />
+            <div
+              className="sidebar-brand"
+              onMouseEnter={(event) => {
+                if (!showSidebarLabels) {
+                  handleRailTooltipMouseEnter(event, 'sidebar-brand', BRAND_NAME);
+                }
+              }}
+              onMouseLeave={handleRailTooltipMouseLeave}
+            >
+              <img
+                src={BRAND_LOGO}
+                alt={showSidebarLabels ? '' : BRAND_NAME}
+                className="sidebar-brand-logo"
+              />
               {showSidebarLabels && (
                 <span className="sidebar-brand-text">
                   <span className="sidebar-brand-title">{BRAND_NAME}</span>

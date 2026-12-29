@@ -30,23 +30,25 @@
   text-align: left;
   box-sizing: border-box;
 
-  &:hover {
+  &:hover:not(:focus):not([aria-expanded='true']) {
     border-color: var(--border-hover);
   }
 
   &:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow:
-      var(--shadow),
-      0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+    border-color: var(--primary-color);
   }
 
   &[aria-expanded='true'] {
     border-color: var(--primary-color);
-    box-shadow:
-      var(--shadow),
-      0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
   }
 }
 

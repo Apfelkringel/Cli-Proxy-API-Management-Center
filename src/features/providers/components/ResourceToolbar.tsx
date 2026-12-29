@@ -129,7 +129,6 @@ export function ResourceToolbar({
           options={sortOptions}
           onChange={(value) => onSortBy(value as ProviderSortBy)}
           ariaLabel={t('providersPage.toolbar.sortBy')}
-          size="sm"
         />
         <button
           type="button"

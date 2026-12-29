@@ -110,12 +110,6 @@
 
 .sort {
   min-width: 128px;
-
-  button[aria-haspopup='listbox'] {
-    height: var(--control-height);
-    border-radius: var(--radius-control);
-    font-size: 12.5px;
-  }
 }
 
 /* ---------- 显示设置 ---------- */

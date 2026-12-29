@@ -28,13 +28,14 @@
     border-color var(--dur-hover) var(--ease-out-strong),
     box-shadow var(--dur-hover) var(--ease-out-strong);
 
-  &:hover {
+  &:hover:not(:focus-within) {
     border-color: var(--border-hover);
   }
 
   &:focus-within {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px var(--primary-10);
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
   }
 }
 
@@ -91,12 +92,6 @@
   align-items: center;
   gap: 6px;
   min-width: 150px;
-
-  button[aria-haspopup='listbox'] {
-    height: var(--control-height);
-    border-radius: var(--radius-control);
-    font-size: 12.5px;
-  }
 }
 
 .iconToggle {

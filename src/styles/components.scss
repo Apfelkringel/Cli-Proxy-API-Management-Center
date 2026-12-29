@@ -105,14 +105,14 @@ textarea {
     border-color $transition-fast,
     box-shadow $transition-fast;
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled):not(:focus) {
     border-color: var(--border-hover);
   }
 
   &:focus {
-    outline: none;
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 20%, transparent);
   }
 }
 

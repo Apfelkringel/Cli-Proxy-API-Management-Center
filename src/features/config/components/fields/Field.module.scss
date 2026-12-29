@@ -37,14 +37,16 @@
       box-shadow var(--dur-hover, 200ms) var(--ease-out-strong, ease-out);
   }
 
-  :global(.input:hover:not(:disabled)) {
+  :global(.input:hover:not(:disabled):not(:focus)) {
     border-color: var(--border-hover);
   }
 
   :global(.input:focus) {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
     background: var(--bg-primary);
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px var(--primary-10);
+    box-shadow: none;
   }
 
   :global(.input[aria-invalid='true']) {
@@ -259,8 +261,10 @@
 
   &:focus-visible,
   &[aria-expanded='true'] {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px var(--primary-10);
+    box-shadow: none;
   }
 
   &[aria-invalid='true'] {
