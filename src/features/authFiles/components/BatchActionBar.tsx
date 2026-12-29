@@ -18,6 +18,7 @@ export type BatchActionBarProps = {
   selectableFilteredCount: number;
   disableControls: boolean;
   batchStatusDisabled: boolean;
+  batchDownloading?: boolean;
   onSelectPage: () => void;
   onSelectFiltered: () => void;
   onInvertPage: () => void;
@@ -41,6 +42,7 @@ export function BatchActionBar(props: BatchActionBarProps) {
     selectableFilteredCount,
     disableControls,
     batchStatusDisabled,
+    batchDownloading = false,
     onSelectPage,
     onSelectFiltered,
     onInvertPage,
@@ -187,7 +189,8 @@ export function BatchActionBar(props: BatchActionBarProps) {
             variant="secondary"
             size="sm"
             onClick={onDownload}
-            disabled={disableControls || selectionCount === 0}
+            loading={batchDownloading}
+            disabled={disableControls || selectionCount === 0 || batchDownloading}
           >
             {t('auth_files.batch_download')}
           </Button>

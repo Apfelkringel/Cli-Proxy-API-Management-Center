@@ -16,6 +16,10 @@
   align-items: baseline;
   gap: 8px;
   flex-wrap: wrap;
+  width: 100%;
+  background: transparent;
+  text-align: left;
+  font: inherit;
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid transparent;
@@ -24,6 +28,11 @@
     background-color $transition-fast,
     border-color $transition-fast,
     transform var(--dur-press, 160ms) var(--ease-out-strong, ease-out);
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
 
   &:active {
     transform: scale(0.99);

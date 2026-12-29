@@ -54,24 +54,28 @@ export function currentRuleEditorDraft(draft: RuleEditorDraft | null, rules: rea
     : null;
 }
 
-const MAX_WILDCARD_REGEX_CACHE = 512;
-const wildcardRegexCache = new Map<string, RegExp>();
+const matchGlobAnchoredNormalized = (normalizedRule: string, normalizedText: string): boolean => {
+  const parts = normalizedRule.split('*');
+  if (parts.length === 1) return normalizedRule === normalizedText;
 
-const getWildcardRegex = (normalizedRule: string): RegExp => {
-  const cached = wildcardRegexCache.get(normalizedRule);
-  if (cached) return cached;
+  const prefix = parts[0];
+  const suffix = parts[parts.length - 1];
+  if (prefix && !normalizedText.startsWith(prefix)) return false;
 
-  // 按 `*` 切开，逐段转义正则元字符，再用 `.*` 接回——只有 `*` 是通配符。
-  const escaped = normalizedRule
-    .split('*')
-    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('.*');
-  const regex = new RegExp(`^${escaped}$`, 'i');
-  if (wildcardRegexCache.size >= MAX_WILDCARD_REGEX_CACHE) {
-    wildcardRegexCache.clear();
+  let pos = prefix.length;
+  const end = normalizedText.length - suffix.length;
+  if (end < pos) return false;
+  if (suffix && !normalizedText.endsWith(suffix)) return false;
+
+  for (let i = 1; i < parts.length - 1; i += 1) {
+    const segment = parts[i];
+    if (!segment) continue;
+    const found = normalizedText.indexOf(segment, pos);
+    if (found === -1 || found + segment.length > end) return false;
+    pos = found + segment.length;
   }
-  wildcardRegexCache.set(normalizedRule, regex);
-  return regex;
+
+  return true;
 };
 
 export function matchesExcludedRule(rule: string, modelId: string): boolean {
@@ -80,7 +84,7 @@ export function matchesExcludedRule(rule: string, modelId: string): boolean {
   if (!normalizedRule || !normalizedModel) return false;
   if (!isWildcardRule(normalizedRule)) return normalizedRule === normalizedModel;
 
-  return getWildcardRegex(normalizedRule).test(normalizedModel);
+  return matchGlobAnchoredNormalized(normalizedRule, normalizedModel);
 }
 
 /**
@@ -216,9 +220,8 @@ export const matchedModelsByRule = (
     }
     const matched: string[] = [];
     if (isWildcardRule(normalizedRule)) {
-      const regex = getWildcardRegex(normalizedRule);
       for (const candidate of normalizedCandidates) {
-        if (candidate.key && regex.test(candidate.key)) {
+        if (candidate.key && matchGlobAnchoredNormalized(normalizedRule, candidate.key)) {
           matched.push(candidate.id);
         }
       }
@@ -256,18 +259,18 @@ export function summarizeExclusion(
   }
 
   const exactSet = new Set<string>();
-  const wildcardRegexes: RegExp[] = [];
+  const wildcardRules: string[] = [];
   for (const rule of rules) {
     const normalizedRule = ruleKey(rule);
     if (!normalizedRule) continue;
     if (isWildcardRule(normalizedRule)) {
-      wildcardRegexes.push(getWildcardRegex(normalizedRule));
+      wildcardRules.push(normalizedRule);
     } else {
       exactSet.add(normalizedRule);
     }
   }
 
-  if (exactSet.size === 0 && wildcardRegexes.length === 0) {
+  if (exactSet.size === 0 && wildcardRules.length === 0) {
     return { total, excluded: 0, available: total };
   }
 
@@ -279,8 +282,8 @@ export function summarizeExclusion(
       excluded += 1;
       continue;
     }
-    for (let i = 0; i < wildcardRegexes.length; i += 1) {
-      if (wildcardRegexes[i].test(key)) {
+    for (let i = 0; i < wildcardRules.length; i += 1) {
+      if (matchGlobAnchoredNormalized(wildcardRules[i], key)) {
         excluded += 1;
         break;
       }

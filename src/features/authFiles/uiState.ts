@@ -1,3 +1,5 @@
+import { optionalLocalStorage, optionalSessionStorage } from '@/services/storage/optionalLocalStorage';
+
 export const AUTH_FILES_SORT_MODES = ['default', 'az', 'priority'] as const;
 export const AUTH_FILES_STATUS_FILTER_MODES = [
   'all',
@@ -53,8 +55,8 @@ export const readAuthFilesUiState = (): AuthFilesUiState | null => {
   if (typeof window === 'undefined') return null;
   try {
     return (
-      readAuthFilesUiStateFromStorage(window.localStorage) ??
-      readAuthFilesUiStateFromStorage(window.sessionStorage)
+      readAuthFilesUiStateFromStorage(optionalLocalStorage) ??
+      readAuthFilesUiStateFromStorage(optionalSessionStorage)
     );
   } catch {
     return null;
@@ -64,12 +66,12 @@ export const readAuthFilesUiState = (): AuthFilesUiState | null => {
 export const writeAuthFilesUiState = (state: AuthFilesUiState) => {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(AUTH_FILES_UI_STATE_KEY, JSON.stringify(state));
+    optionalLocalStorage.setItem(AUTH_FILES_UI_STATE_KEY, JSON.stringify(state));
   } catch {
     // ignore
   }
   try {
-    window.sessionStorage.removeItem(AUTH_FILES_UI_STATE_KEY);
+    optionalSessionStorage.removeItem(AUTH_FILES_UI_STATE_KEY);
   } catch {
     // ignore
   }
@@ -78,7 +80,7 @@ export const writeAuthFilesUiState = (state: AuthFilesUiState) => {
 export const readPersistedAuthFilesCompactMode = (): boolean | null => {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(AUTH_FILES_COMPACT_MODE_KEY);
+    const raw = optionalLocalStorage.getItem(AUTH_FILES_COMPACT_MODE_KEY);
     if (raw === null) return null;
     return JSON.parse(raw) === true;
   } catch {
@@ -89,7 +91,7 @@ export const readPersistedAuthFilesCompactMode = (): boolean | null => {
 export const writePersistedAuthFilesCompactMode = (compactMode: boolean) => {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(AUTH_FILES_COMPACT_MODE_KEY, JSON.stringify(compactMode));
+    optionalLocalStorage.setItem(AUTH_FILES_COMPACT_MODE_KEY, JSON.stringify(compactMode));
   } catch {
     // ignore
   }

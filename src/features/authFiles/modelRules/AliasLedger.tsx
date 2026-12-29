@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AutocompleteInput } from '@/components/ui/AutocompleteInput';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { IconPlus, IconX } from '@/components/ui/icons';
 import type { AuthFileModelItem } from '../constants';
 import type { AliasDraftEntry, AliasRowIssue } from './draft';
@@ -93,16 +94,17 @@ export function AliasLedgerRow({
           disabled={disabled}
         />
       </div>
-      <button
-        type="button"
-        className={styles.rowRemove}
-        onClick={onRemove}
-        disabled={disabled}
-        title={t('oauth_model_alias.remove_mapping', { number })}
-        aria-label={t('oauth_model_alias.remove_mapping', { number })}
-      >
-        <IconX size={14} aria-hidden="true" />
-      </button>
+      <Tooltip content={t('oauth_model_alias.remove_mapping', { number })}>
+        <button
+          type="button"
+          className={styles.rowRemove}
+          onClick={onRemove}
+          disabled={disabled}
+          aria-label={t('oauth_model_alias.remove_mapping', { number })}
+        >
+          <IconX size={14} aria-hidden="true" />
+        </button>
+      </Tooltip>
       {issue ? (
         <p className={styles.rowIssue} id={issueId}>
           {t(ISSUE_KEYS[issue])}

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { IconEllipsis, IconPlus, IconRefreshCw } from '@/components/ui/icons';
 import { useDismiss } from '@/hooks/useDismiss';
 import { useRevealGroup } from '@/hooks/motion';
@@ -93,20 +94,21 @@ export function VaultHeader(props: VaultHeaderProps) {
           {t('common.refresh')}
         </button>
         <div className={styles.more} ref={menuRef}>
-          <button
-            type="button"
-            className={styles.ghostAction}
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-expanded={menuOpen}
-            aria-label={t('auth_files.more_actions')}
-            title={t('auth_files.more_actions')}
-          >
-            {uploading || syncingModelCatalog || refreshingCredentials ? (
-              <LoadingSpinner size={16} />
-            ) : (
-              <IconEllipsis size={16} />
-            )}
-          </button>
+          <Tooltip content={t('auth_files.more_actions')}>
+            <button
+              type="button"
+              className={styles.ghostAction}
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+              aria-label={t('auth_files.more_actions')}
+            >
+              {uploading || syncingModelCatalog || refreshingCredentials ? (
+                <LoadingSpinner size={16} />
+              ) : (
+                <IconEllipsis size={16} />
+              )}
+            </button>
+          </Tooltip>
           {menuOpen && (
             <div className={styles.menu}>
               <button type="button" onClick={run(onUpload)} disabled={disableControls || uploading}>

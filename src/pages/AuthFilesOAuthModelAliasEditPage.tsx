@@ -102,6 +102,8 @@ export function AuthFilesOAuthModelAliasEditPage() {
       ),
     });
     if (keepProviders.length) setKeepProviders([]);
+  } else if (data.status !== 'ready' && keepProviders.length) {
+    setKeepProviders([]);
   }
 
   const setDraft = useCallback((update: (current: AliasDraft) => AliasDraft) => {
@@ -239,6 +241,7 @@ export function AuthFilesOAuthModelAliasEditPage() {
   );
 
   const handleDiscard = useCallback(() => {
+    setKeepProviders([]);
     setSaveAttempted(false);
     setDraft(() => ensureAliasRow(buildAliasDraft(baseline, generateId), selected, generateId));
   }, [baseline, selected, setDraft]);
@@ -265,7 +268,10 @@ export function AuthFilesOAuthModelAliasEditPage() {
       if (!outcome) return;
       setKeepProviders(outcome.failed);
       const current = await data.reload();
-      if (!current) return;
+      if (!current) {
+        setKeepProviders([]);
+        return;
+      }
       if (outcome.failed.length) {
         showNotification(
           outcome.message
@@ -358,6 +364,7 @@ export function AuthFilesOAuthModelAliasEditPage() {
               ref={diagramRef}
               modelAlias={graphAlias}
               allProviderModels={graphModels}
+              disabled={disabled}
               onUpdate={
                 disabled
                   ? undefined
@@ -366,19 +373,34 @@ export function AuthFilesOAuthModelAliasEditPage() {
                         addAliasLink(current, provider, name, alias, generateId)
                       )
               }
-              onDeleteLink={(provider, name, alias) =>
-                setDraft((current) => removeAliasLink(current, provider, name, alias))
+              onDeleteLink={
+                disabled
+                  ? undefined
+                  : (provider, name, alias) =>
+                      setDraft((current) => removeAliasLink(current, provider, name, alias))
               }
-              onToggleFork={(provider, name, alias, fork) =>
-                setDraft((current) => setAliasLinkFork(current, provider, name, alias, fork))
+              onToggleFork={
+                disabled
+                  ? undefined
+                  : (provider, name, alias, fork) =>
+                      setDraft((current) => setAliasLinkFork(current, provider, name, alias, fork))
               }
-              onRenameAlias={(oldAlias, newAlias) =>
-                setDraft((current) => renameAlias(current, oldAlias, newAlias))
+              onRenameAlias={
+                disabled
+                  ? undefined
+                  : (oldAlias, newAlias) =>
+                      setDraft((current) => renameAlias(current, oldAlias, newAlias))
               }
-              onDeleteAlias={(alias) => setDraft((current) => deleteAlias(current, alias))}
-              onEditProvider={selectProvider}
-              onDeleteProvider={(provider) =>
-                setDraft((current) => clearAliasProvider(current, provider))
+              onDeleteAlias={
+                disabled
+                  ? undefined
+                  : (alias) => setDraft((current) => deleteAlias(current, alias))
+              }
+              onEditProvider={disabled ? undefined : selectProvider}
+              onDeleteProvider={
+                disabled
+                  ? undefined
+                  : (provider) => setDraft((current) => clearAliasProvider(current, provider))
               }
               className={styles.graphCanvas}
             />

@@ -1,8 +1,9 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui/Modal';
-import { InfoTip } from '@/components/ui/Tooltip';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
 import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
+import { isSafeHttpUrl } from '@/utils/safeUrl';
 import type { ProviderFlowState } from '../hooks/useOAuthFlows';
 import { resolveFlowView, splitAuthUrl, type FlowView } from '../flowView';
 import { maskProxyUrl } from '../loginProxy';
@@ -198,28 +199,30 @@ function Step({
 
 function OpenStep({ state, text, signInNote }: OAuthFlowDialogProps) {
   const { t } = useTranslation();
-  const url = state.url;
-  const parts = url ? splitAuthUrl(url) : null;
+  const safeUrl = isSafeHttpUrl(state.url) ? state.url!.trim() : undefined;
+  const parts = safeUrl ? splitAuthUrl(safeUrl) : null;
 
   return (
     <Step title={t('auth_login.step_open_auth_page')} note={signInNote}>
-      <div className={styles.urlField} aria-busy={!url}>
-        {parts ? (
-          <span className={styles.urlText} title={url}>
-            <span className={styles.urlHost}>{parts.host}</span>
-            <span className={styles.urlRest}>{parts.rest}</span>
-          </span>
+      <div className={styles.urlField} aria-busy={!safeUrl}>
+        {parts && safeUrl ? (
+          <Tooltip content={safeUrl}>
+            <span className={styles.urlText}>
+              <span className={styles.urlHost}>{parts.host}</span>
+              <span className={styles.urlRest}>{parts.rest}</span>
+            </span>
+          </Tooltip>
         ) : (
           <span className={styles.urlSkeleton} aria-label={t('auth_login.generating_link')} />
         )}
-        {url && <CopyButton value={url} label={text('copy_link')} />}
+        {safeUrl && <CopyButton value={safeUrl} label={text('copy_link')} />}
       </div>
       <div>
         <button
           type="button"
           className={styles.primary}
-          disabled={!url}
-          onClick={() => url && window.open(url, '_blank', 'noopener,noreferrer')}
+          disabled={!safeUrl}
+          onClick={() => safeUrl && window.open(safeUrl, '_blank', 'noopener,noreferrer')}
         >
           {text('open_link')}
           <IconExternalLink size={14} aria-hidden="true" />
@@ -286,7 +289,7 @@ function CallbackStep({
           value={state.callbackUrl || ''}
           onChange={(event) => onCallbackChange(event.target.value)}
           placeholder={t(placeholderKey)}
-          disabled={disabled}
+          disabled={disabled || state.callbackSubmitting}
           autoComplete="off"
           spellCheck={false}
           aria-invalid={feedback?.tone === 'error'}

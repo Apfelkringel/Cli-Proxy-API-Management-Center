@@ -4,6 +4,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { IconTrash2 } from '@/components/ui/icons';
 import type { AliasNode, SourceNode } from './ModelMappingDiagramTypes';
 import styles from './ModelMappingDiagram.module.scss';
@@ -112,8 +113,8 @@ interface SettingsAliasModalProps {
   alias: string | null;
   aliasNodes: AliasNode[];
   onClose: () => void;
-  onToggleFork: (provider: string, sourceModel: string, alias: string, fork: boolean) => void;
-  onUnlink: (provider: string, sourceModel: string, alias: string) => void;
+  onToggleFork?: (provider: string, sourceModel: string, alias: string, fork: boolean) => void;
+  onUnlink?: (provider: string, sourceModel: string, alias: string) => void;
 }
 
 export function SettingsAliasModal({
@@ -139,7 +140,8 @@ export function SettingsAliasModal({
     >
       {alias
         ? (() => {
-            const node = aliasNodes.find((n) => n.alias === alias);
+            const aliasKey = alias.toLowerCase();
+            const node = aliasNodes.find((n) => n.alias.toLowerCase() === aliasKey);
             if (!node || node.sources.length === 0) {
               return (
                 <div className={styles.settingsEmpty}>
@@ -150,14 +152,20 @@ export function SettingsAliasModal({
             return (
               <div className={styles.settingsList}>
                 {node.sources.map((source) => {
-                  const entry = source.aliases.find((item) => item.alias === alias);
+                  const entry = source.aliases.find(
+                    (item) => item.alias.toLowerCase() === aliasKey
+                  );
                   const forkEnabled = entry?.fork === true;
+                  const deleteLabel = t('oauth_model_alias.diagram_delete_link', {
+                    provider: source.provider,
+                    name: source.name,
+                  });
                   return (
                     <div key={source.id} className={styles.settingsRow}>
                       <div className={styles.settingsNames}>
                         <span className={styles.settingsSource}>{source.name}</span>
                         <span className={styles.settingsArrow}>→</span>
-                        <span className={styles.settingsAlias}>{alias}</span>
+                        <span className={styles.settingsAlias}>{node.alias}</span>
                       </div>
                       <div className={styles.settingsActions}>
                         <span className={styles.settingsLabel}>
@@ -165,26 +173,24 @@ export function SettingsAliasModal({
                         </span>
                         <ToggleSwitch
                           checked={forkEnabled}
+                          disabled={!onToggleFork}
                           onChange={(value) =>
-                            onToggleFork(source.provider, source.name, alias, value)
+                            onToggleFork?.(source.provider, source.name, node.alias, value)
                           }
                           ariaLabel={t('oauth_model_alias.alias_fork_label')}
                         />
-                        <button
-                          type="button"
-                          className={styles.settingsDelete}
-                          onClick={() => onUnlink(source.provider, source.name, alias)}
-                          aria-label={t('oauth_model_alias.diagram_delete_link', {
-                            provider: source.provider,
-                            name: source.name,
-                          })}
-                          title={t('oauth_model_alias.diagram_delete_link', {
-                            provider: source.provider,
-                            name: source.name,
-                          })}
-                        >
-                          <IconTrash2 size={14} />
-                        </button>
+                        {onUnlink && (
+                          <Tooltip content={deleteLabel}>
+                            <button
+                              type="button"
+                              className={styles.settingsDelete}
+                              onClick={() => onUnlink(source.provider, source.name, node.alias)}
+                              aria-label={deleteLabel}
+                            >
+                              <IconTrash2 size={14} />
+                            </button>
+                          </Tooltip>
+                        )}
                       </div>
                     </div>
                   );
@@ -202,8 +208,8 @@ interface SettingsSourceModalProps {
   t: TFunction;
   source: SourceNode | null;
   onClose: () => void;
-  onToggleFork: (provider: string, sourceModel: string, alias: string, fork: boolean) => void;
-  onUnlink: (provider: string, sourceModel: string, alias: string) => void;
+  onToggleFork?: (provider: string, sourceModel: string, alias: string, fork: boolean) => void;
+  onUnlink?: (provider: string, sourceModel: string, alias: string) => void;
 }
 
 export function SettingsSourceModal({
@@ -233,42 +239,46 @@ export function SettingsSourceModal({
           </div>
         ) : (
           <div className={styles.settingsList}>
-            {source.aliases.map((entry) => (
-              <div key={`${source.id}-${entry.alias}`} className={styles.settingsRow}>
-                <div className={styles.settingsNames}>
-                  <span className={styles.settingsSource}>{source.name}</span>
-                  <span className={styles.settingsArrow}>→</span>
-                  <span className={styles.settingsAlias}>{entry.alias}</span>
+            {source.aliases.map((entry) => {
+              const deleteLabel = t('oauth_model_alias.diagram_delete_link', {
+                provider: source.provider,
+                name: source.name,
+              });
+              return (
+                <div key={`${source.id}-${entry.alias}`} className={styles.settingsRow}>
+                  <div className={styles.settingsNames}>
+                    <span className={styles.settingsSource}>{source.name}</span>
+                    <span className={styles.settingsArrow}>→</span>
+                    <span className={styles.settingsAlias}>{entry.alias}</span>
+                  </div>
+                  <div className={styles.settingsActions}>
+                    <span className={styles.settingsLabel}>
+                      {t('oauth_model_alias.alias_fork_label')}
+                    </span>
+                    <ToggleSwitch
+                      checked={entry.fork === true}
+                      disabled={!onToggleFork}
+                      onChange={(value) =>
+                        onToggleFork?.(source.provider, source.name, entry.alias, value)
+                      }
+                      ariaLabel={t('oauth_model_alias.alias_fork_label')}
+                    />
+                    {onUnlink && (
+                      <Tooltip content={deleteLabel}>
+                        <button
+                          type="button"
+                          className={styles.settingsDelete}
+                          onClick={() => onUnlink(source.provider, source.name, entry.alias)}
+                          aria-label={deleteLabel}
+                        >
+                          <IconTrash2 size={14} />
+                        </button>
+                      </Tooltip>
+                    )}
+                  </div>
                 </div>
-                <div className={styles.settingsActions}>
-                  <span className={styles.settingsLabel}>
-                    {t('oauth_model_alias.alias_fork_label')}
-                  </span>
-                  <ToggleSwitch
-                    checked={entry.fork === true}
-                    onChange={(value) =>
-                      onToggleFork(source.provider, source.name, entry.alias, value)
-                    }
-                    ariaLabel={t('oauth_model_alias.alias_fork_label')}
-                  />
-                  <button
-                    type="button"
-                    className={styles.settingsDelete}
-                    onClick={() => onUnlink(source.provider, source.name, entry.alias)}
-                    aria-label={t('oauth_model_alias.diagram_delete_link', {
-                      provider: source.provider,
-                      name: source.name,
-                    })}
-                    title={t('oauth_model_alias.diagram_delete_link', {
-                      provider: source.provider,
-                      name: source.name,
-                    })}
-                  >
-                    <IconTrash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )
       ) : null}

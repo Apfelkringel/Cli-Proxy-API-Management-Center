@@ -111,6 +111,7 @@ export function ExcludedModelsPanel({
         // 不拦住就会「关面板 = 关 Sheet / 离开页面 + 触发未保存弹窗」。
         event.preventDefault();
         event.stopPropagation();
+        event.nativeEvent.stopImmediatePropagation();
         if (query) {
           setQuery('');
           setHighlight(0);

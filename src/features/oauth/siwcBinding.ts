@@ -44,7 +44,7 @@ export function isSiwcCallbackValid(value: string, state: string): boolean {
       !url.hash &&
       ['state', 'code', 'client_id', 'error'].every((key) => params.getAll(key).length <= 1) &&
       get('state') === state &&
-      (get('error') || (get('code') && get('client_id')))
+      (get('error') || get('code'))
     );
   } catch {
     return false;

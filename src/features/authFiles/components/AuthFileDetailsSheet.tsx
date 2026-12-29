@@ -25,7 +25,7 @@ import { credentialPolicyError, readCredentialPolicy } from '../credentialPolicy
 import styles from './AuthFileDetailsSheet.module.scss';
 
 /** API 边界归一化补写的派生字段——INFO 视图里只展示后端原始形状，避免重复噪音。 */
-const DERIVED_INFO_KEYS = [
+export const DERIVED_INFO_KEYS = [
   'successCount',
   'failureCount',
   'recentRequests',
@@ -36,7 +36,16 @@ const DERIVED_INFO_KEYS = [
   'modified',
   // 'email' 不在此列：后端原始键名与 camelCase 同形，删掉会藏起真实数据。
   'projectId',
-];
+  'siwcBindSupported',
+  'useSiwc',
+  'siwcBound',
+  'siwcStatus',
+  'siwcExpiresAt',
+  'cooldownSnapshot',
+  'supportsQuota',
+  'quotaProvider',
+  'quotaPluginId',
+] as const;
 
 export type AuthFileDetailsSheetProps = {
   disableControls: boolean;
@@ -159,6 +168,7 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
               !dirty ||
               !editor?.json ||
               Boolean(editor?.headersTouched && editor.headersError) ||
+              Boolean(editor?.priorityError) ||
               Boolean(editor?.weightError) ||
               Boolean(credentialPolicyError(editor?.policy))
             }
@@ -179,17 +189,34 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
             <>
               {editor.error && <div className={styles.error}>{editor.error}</div>}
               <div className={styles.jsonWrapper}>
-                <label className={styles.label}>{t('auth_files.prefix_proxy_info_label')}</label>
-                <textarea className={styles.textarea} rows={8} readOnly value={displayInfoText} />
+                <label className={styles.label} htmlFor={`${hintIdBase}-info`}>
+                  {t('auth_files.prefix_proxy_info_label')}
+                </label>
+                <textarea
+                  id={`${hintIdBase}-info`}
+                  className={styles.textarea}
+                  rows={8}
+                  readOnly
+                  value={displayInfoText}
+                />
               </div>
               <div className={styles.jsonWrapper}>
-                <label className={styles.label}>
+                <label
+                  className={styles.label}
+                  htmlFor={editor.json ? `${hintIdBase}-source` : undefined}
+                >
                   {editor.json
                     ? t('auth_files.prefix_proxy_source_label')
                     : t('auth_files.prefix_proxy_invalid_content_label')}
                 </label>
                 {editor.json ? (
-                  <textarea className={styles.textarea} rows={10} readOnly value={previewText} />
+                  <textarea
+                    id={`${hintIdBase}-source`}
+                    className={styles.textarea}
+                    rows={10}
+                    readOnly
+                    value={previewText}
+                  />
                 ) : (
                   <pre className={styles.invalidPreview}>{invalidContentPreview}</pre>
                 )}
@@ -214,6 +241,7 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
                     value={editor.priority}
                     placeholder={t('auth_files.priority_placeholder')}
                     hint={t('auth_files.priority_hint')}
+                    error={editor.priorityError ?? undefined}
                     disabled={disableControls || editor.saving || !editor.json}
                     onChange={(e) => onChange('priority', e.target.value)}
                   />
@@ -318,8 +346,9 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
                     onChange={(value) => onChange('excludedModelsText', value)}
                   />
                   <div className="form-group">
-                    <label>{t('auth_files.headers_label')}</label>
+                    <label htmlFor={`${hintIdBase}-headers`}>{t('auth_files.headers_label')}</label>
                     <textarea
+                      id={`${hintIdBase}-headers`}
                       className={`input ${editor.headersError ? styles.textareaInvalid : ''}`}
                       value={editor.headersText}
                       placeholder={t('auth_files.headers_placeholder')}

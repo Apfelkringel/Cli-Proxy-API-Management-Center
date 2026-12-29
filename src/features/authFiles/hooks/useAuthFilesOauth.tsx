@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { authFilesApi } from '@/services/api';
-import { useNotificationStore } from '@/stores';
+import { apiClient, authFilesApi } from '@/services/api';
+import { useAuthStore, useNotificationStore } from '@/stores';
 import type { OAuthModelAliasEntry } from '@/types';
 import type { OAuthConfigLoadError } from '@/features/authFiles/constants';
 
@@ -32,25 +32,45 @@ export function useAuthFilesOauth(): UseAuthFilesOauthResult {
   const excludedLoadRequestRef = useRef(0);
   const modelAliasLoadRequestRef = useRef(0);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const unsubscribe = useAuthStore.subscribe((current, previous) => {
+      if (
+        current.apiBase !== previous.apiBase ||
+        current.managementKey !== previous.managementKey ||
+        current.isAuthenticated !== previous.isAuthenticated
+      ) {
+        excludedLoadRequestRef.current += 1;
+        modelAliasLoadRequestRef.current += 1;
+        excludedUnsupportedRef.current = false;
+        mappingsUnsupportedRef.current = false;
+        setExcluded({});
+        setExcludedError('loading');
+        setModelAlias({});
+        setModelAliasError('loading');
+      }
+    });
+    return () => {
+      unsubscribe();
       excludedLoadRequestRef.current += 1;
       modelAliasLoadRequestRef.current += 1;
-    },
-    []
-  );
+    };
+  }, []);
 
   const loadExcluded = useCallback(async () => {
     const requestId = ++excludedLoadRequestRef.current;
+    const connectionRevision = apiClient.getConnectionRevision();
+    const isCurrent = () =>
+      requestId === excludedLoadRequestRef.current &&
+      connectionRevision === apiClient.getConnectionRevision();
     setExcludedError('loading');
     try {
       const res = await authFilesApi.getOauthExcludedModels();
-      if (requestId !== excludedLoadRequestRef.current) return;
+      if (!isCurrent()) return;
       excludedUnsupportedRef.current = false;
       setExcluded(res || {});
       setExcludedError(null);
     } catch (err: unknown) {
-      if (requestId !== excludedLoadRequestRef.current) return;
+      if (!isCurrent()) return;
       const status =
         typeof err === 'object' && err !== null && 'status' in err
           ? (err as { status?: unknown }).status
@@ -71,15 +91,19 @@ export function useAuthFilesOauth(): UseAuthFilesOauthResult {
 
   const loadModelAlias = useCallback(async () => {
     const requestId = ++modelAliasLoadRequestRef.current;
+    const connectionRevision = apiClient.getConnectionRevision();
+    const isCurrent = () =>
+      requestId === modelAliasLoadRequestRef.current &&
+      connectionRevision === apiClient.getConnectionRevision();
     setModelAliasError('loading');
     try {
       const res = await authFilesApi.getOauthModelAlias();
-      if (requestId !== modelAliasLoadRequestRef.current) return;
+      if (!isCurrent()) return;
       mappingsUnsupportedRef.current = false;
       setModelAlias(res || {});
       setModelAliasError(null);
     } catch (err: unknown) {
-      if (requestId !== modelAliasLoadRequestRef.current) return;
+      if (!isCurrent()) return;
       const status =
         typeof err === 'object' && err !== null && 'status' in err
           ? (err as { status?: unknown }).status
