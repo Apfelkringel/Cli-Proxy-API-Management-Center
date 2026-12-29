@@ -7,12 +7,12 @@ import {
   type CredentialPolicyField,
   type CredentialPolicyValue,
 } from '@/features/authFiles/credentialPolicy';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient, authFilesApi, type AuthFileFieldsPatch } from '@/services/api';
 import { notifyAuthFilesChanged } from '@/features/authFiles/authFilesEvents';
 import type { AuthFileItem } from '@/types';
-import { useNotificationStore } from '@/stores';
+import { useAuthStore, useNotificationStore } from '@/stores';
 import {
   applyAuthFileWebsockets,
   applyAuthFileUsingApi,
@@ -41,7 +41,11 @@ type AuthFileHeadersErrorKey =
 type AuthFileContentErrorKey =
   'auth_files.prefix_proxy_invalid_json' | 'auth_files.prefix_proxy_html_challenge';
 type AuthFileWeightErrorKey = 'auth_files.weight_invalid_integer' | 'auth_files.weight_invalid_max';
-type AuthFileEditorErrorKey = AuthFileHeadersErrorKey | AuthFileWeightErrorKey;
+type AuthFilePriorityErrorKey = 'auth_files.priority_invalid';
+type AuthFileEditorErrorKey =
+  | AuthFileHeadersErrorKey
+  | AuthFileWeightErrorKey
+  | AuthFilePriorityErrorKey;
 
 export type PrefixProxyEditorField =
   | CredentialPolicyField
@@ -74,6 +78,7 @@ export type PrefixProxyEditorState = {
   prefix: string;
   proxyUrl: string;
   priority: string;
+  priorityError?: string | null;
   weight: string;
   weightError: string | null;
   disableCooling: boolean;
@@ -149,6 +154,12 @@ const parseHeadersText = (
 
 const credentialWeightErrorKey = (error: CredentialWeightError): AuthFileWeightErrorKey =>
   error === 'max' ? 'auth_files.weight_invalid_max' : 'auth_files.weight_invalid_integer';
+
+const validatePriorityText = (text: string): AuthFilePriorityErrorKey | null => {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  return parsePriorityValue(trimmed) === undefined ? 'auth_files.priority_invalid' : null;
+};
 
 const normalizeTextField = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
@@ -308,6 +319,10 @@ export const buildAuthFileFieldsPatch = (
 
   const originalPriority = parsePriorityValue(original.priority);
   const priorityText = editor.priority.trim();
+  const priorityError = validatePriorityText(priorityText);
+  if (priorityError) {
+    throw new Error(resolveError(priorityError));
+  }
   const nextPriority = parsePriorityValue(priorityText);
   if (!priorityText) {
     if (originalPriority !== undefined && originalPriority !== 0) {
@@ -492,15 +507,31 @@ export function useAuthFilesPrefixProxyEditor(
 
   const [prefixProxyEditor, setPrefixProxyEditor] = useState<PrefixProxyEditorState | null>(null);
 
+  useEffect(() => {
+    const unsubscribe = useAuthStore.subscribe((current, previous) => {
+      if (
+        current.apiBase !== previous.apiBase ||
+        current.managementKey !== previous.managementKey ||
+        current.isAuthenticated !== previous.isAuthenticated
+      ) {
+        editorRequestRef.current += 1;
+        setPrefixProxyEditor(null);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
   const hasBlockingValidationError = Boolean(
     (prefixProxyEditor?.headersTouched && prefixProxyEditor.headersError) ||
+    prefixProxyEditor?.priorityError ||
     prefixProxyEditor?.weightError ||
     credentialPolicyError(prefixProxyEditor?.policy)
   );
-  const prefixProxyUpdatedText =
-    prefixProxyEditor && !hasBlockingValidationError
-      ? buildPrefixProxyUpdatedText(prefixProxyEditor, (key) => t(key))
-      : '';
+  const prefixProxyUpdatedText = prefixProxyEditor
+    ? hasBlockingValidationError
+      ? prefixProxyEditor.rawText
+      : buildPrefixProxyUpdatedText(prefixProxyEditor, (key) => t(key))
+    : '';
 
   const prefixProxyPatch =
     prefixProxyEditor?.json && !hasBlockingValidationError
@@ -508,7 +539,11 @@ export function useAuthFilesPrefixProxyEditor(
       : null;
 
   const prefixProxyDirty =
-    hasKeys(prefixProxyPatch) || Boolean(credentialPolicyError(prefixProxyEditor?.policy));
+    hasKeys(prefixProxyPatch) ||
+    Boolean(prefixProxyEditor?.priorityError) ||
+    Boolean(prefixProxyEditor?.weightError) ||
+    Boolean(prefixProxyEditor?.headersTouched && prefixProxyEditor.headersError) ||
+    Boolean(credentialPolicyError(prefixProxyEditor?.policy));
 
   const closePrefixProxyEditor = () => {
     editorRequestRef.current += 1;
@@ -544,6 +579,7 @@ export function useAuthFilesPrefixProxyEditor(
       prefix: '',
       proxyUrl: '',
       priority: '',
+      priorityError: null,
       weight: '',
       weightError: null,
       disableCooling: false,
@@ -632,6 +668,7 @@ export function useAuthFilesPrefixProxyEditor(
           prefix,
           proxyUrl,
           priority: priority !== undefined ? String(priority) : '',
+          priorityError: null,
           weight: weight !== undefined ? String(weight) : '',
           weightError: null,
           disableCooling,
@@ -682,7 +719,15 @@ export function useAuthFilesPrefixProxyEditor(
       }
       if (field === 'prefix') return { ...prev, prefix: String(value) };
       if (field === 'proxyUrl') return { ...prev, proxyUrl: String(value) };
-      if (field === 'priority') return { ...prev, priority: String(value) };
+      if (field === 'priority') {
+        const priority = String(value);
+        const errorKey = validatePriorityText(priority);
+        return {
+          ...prev,
+          priority,
+          priorityError: errorKey ? t(errorKey) : null,
+        };
+      }
       if (field === 'weight') {
         const weight = String(value);
         const error = validateCredentialWeightText(weight);

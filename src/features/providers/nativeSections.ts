@@ -1,5 +1,6 @@
 import type { Config, ProviderKeyConfig } from '@/types';
 import { isRecord } from '@/utils/helpers';
+import { buildRecentRequestCompositeKey } from '@/utils/recentRequests';
 import { normalizeNativeProviderGroup, type NativeProviderFamily } from '@/services/api/providers';
 import type { ProviderRecentUsageMap } from '@/components/providers/utils';
 import {
@@ -56,6 +57,16 @@ export function buildNativeSections(
   });
 }
 
+// Members sharing endpoint and key share one usage entry; count it once.
+const uniqueByUsageKey = (members: ProviderResource[]) => [
+  ...new Map(
+    members.map((member) => [
+      buildRecentRequestCompositeKey(member.baseUrl ?? undefined, member.apiKey ?? undefined),
+      member,
+    ])
+  ).values(),
+];
+
 export function selectVisibleSections(
   sections: NativeSection[],
   query: ResourceListQuery,
@@ -78,7 +89,10 @@ export function selectVisibleSections(
   const score = (section: NativeSection) =>
     query.sortBy === 'priority'
       ? Number(section.source.group.priority) || 0
-      : section.members.reduce((sum, member) => sum + getResourceRecentSuccess(member, usage), 0);
+      : uniqueByUsageKey(section.members).reduce(
+          (sum, member) => sum + getResourceRecentSuccess(member, usage),
+          0
+        );
   return visible
     .map((section) => ({ section, score: query.sortBy === 'name' ? 0 : score(section) }))
     .sort((a, b) => {

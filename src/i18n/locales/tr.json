@@ -379,7 +379,9 @@
     "quota_refresh_single": "Kotayı Yenile",
     "quota_refresh_hint": "Yalnızca Bu Kimlik Bilgisinin Kotasını Yenile",
     "quota_refresh_success": "“{{name}}” için Kota Yenilendi",
-    "quota_refresh_failed": "“{{name}}” için Kota Yenilenemedi: {{message}}"
+    "quota_refresh_failed": "“{{name}}” için Kota Yenilenemedi: {{message}}",
+    "delete_title": "Dosyayı Sil",
+    "priority_invalid": "Öncelik geçerli bir tam sayı olmalıdır"
   },
   "antigravity_subscription": {
     "plan_unknown": "Bilinmiyor",
@@ -1084,7 +1086,8 @@
     "search_empty_desc": "Farklı Bir Anahtar Sözcük Dene veya Süzgeçleri Temizle.",
     "double_click_copy_hint": "Ham Günlük Satırını Kopyalamak için Çift Tıkla",
     "copy_success": "Günlük Panoya Kopyalandı",
-    "copy_failed": "Kopyalama Başarısız"
+    "copy_failed": "Kopyalama Başarısız",
+    "clear_confirm_title": "Günlükleri Temizle"
   },
   "config_management": {
     "title": "Yapılandırma Paneli",
@@ -1140,7 +1143,8 @@
     "diff": {
       "title": "Değişiklikleri İncele",
       "confirm": "Kaydı Onayla",
-      "no_changes": "Değişiklik Algılanmadı"
+      "no_changes": "Değişiklik Algılanmadı",
+      "refreshed": "Yapılandırma sunucuda değişti. Güncellenen karşılaştırmayı inceleyip yeniden onaylayın."
     },
     "visual": {
       "serverExtras": {
@@ -1553,6 +1557,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "Gelişmiş",
@@ -1609,7 +1614,11 @@
         "payload_replace_invalid_paths": "En az bir boş olmayan JSON yolu girin. Yollar rol, all veya positions ile birlikte kullanılamaz.",
         "payload_replace_invalid_models": "Adı boş olmayan ve koşulları geçerli en az bir model ekleyin.",
         "payload_replace_invalid_replacements": "En az bir geçerli değiştirme ekleyin. Düz metin kaynağı boş olamaz; düzenli ifadeler Go RE2 kullanır. Boş değiştirme metni eşleşmeyi siler.",
-        "invalid_catalog_source": "Bir http(s) URL'si veya Mutlak Dosya Yolu Gir"
+        "invalid_catalog_source": "Bir http(s) URL'si veya Mutlak Dosya Yolu Gir",
+        "secret_key_too_long": "Gizli anahtar en fazla 72 UTF-8 bayt olabilir",
+        "duplicate_key": "Yinelenen anahtar kullanılamaz",
+        "required_field": "Bu alan zorunludur",
+        "invalid_channel": "Kanal adı /, \\ veya .. içeremez"
       },
       "common": {
         "edit": "Düzenle",
@@ -1783,7 +1792,7 @@
     "value_off": "Kapalı",
     "save_success": "Kaydedilen değişiklik: {{count}}",
     "save_partial": "Kaydetme durdu: {{name}} yazılamadı ({{message}}). Uygulanan: {{applied}}; denenmeyen: {{skipped}}.",
-    "save_conflict": "Yapılandırma yüklendikten sonra değişti, bu yüzden yapılandırma kısmı yazılmadı. Pano yenilendi; yeniden düzenleyip kaydedin.",
+    "save_conflict": "Yapılandırma yüklendikten sonra değişti, bu yüzden yapılandırma kısmı yazılmadı. Pano yenilendi, değişiklikleriniz korundu; inceleyip yeniden kaydedin.",
     "config_target": "yapılandırma",
     "unsaved_title": "Kaydedilmemiş yönlendirme değişiklikleri silinsin mi?",
     "unsaved_message": "Sayfadan ayrılırsanız kaydedilmemiş düzen kaybolur.",
@@ -2006,7 +2015,8 @@
     "login_failed": "Giriş Başarısız",
     "commercial_mode_restart_required": "Ticari Mod Ayarı Değişti. Etki Etmesi için Hizmeti Yeniden Başlat",
     "copy_failed": "Kopyalama Başarısız",
-    "link_copied": "Bağlantı Panoya Kopyalandı"
+    "link_copied": "Bağlantı Panoya Kopyalandı",
+    "load_failed": "Yükleme başarısız"
   },
   "language": {
     "switch": "Dil",
@@ -2508,5 +2518,8 @@
     "remove_pattern": "{{row}}. regex satırını sil",
     "move_up": "{{row}}. regex satırını yukarı taşı",
     "move_down": "{{row}}. regex satırını aşağı taşı"
+  },
+  "quota_timeline": {
+    "remaining_percent": "%{{percent}} kaldı"
   }
 }

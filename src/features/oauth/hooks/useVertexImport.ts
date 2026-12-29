@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNotificationStore } from '@/stores';
+import { useAuthStore, useNotificationStore } from '@/stores';
+import { apiClient } from '@/services/api/client';
 import { vertexApi } from '@/services/api/vertex';
+import { MAX_AUTH_FILE_SIZE } from '@/utils/constants';
+import { formatFileSize } from '@/utils/format';
 import { getErrorMessage } from '@/utils/helpers';
 import { notifyAuthFilesChanged } from '@/features/authFiles/authFilesEvents';
 
@@ -32,6 +35,27 @@ export function useVertexImport(options: {
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const [vertex, setVertex] = useState<VertexImportState>({ location: '', loading: false });
+  const requestIdRef = useRef(0);
+  const importingRevisionRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = useAuthStore.subscribe((current, previous) => {
+      if (
+        current.apiBase !== previous.apiBase ||
+        current.managementKey !== previous.managementKey ||
+        current.isAuthenticated !== previous.isAuthenticated
+      ) {
+        requestIdRef.current += 1;
+        importingRevisionRef.current = null;
+        setVertex({ location: '', loading: false });
+      }
+    });
+    return () => {
+      requestIdRef.current += 1;
+      importingRevisionRef.current = null;
+      unsubscribe();
+    };
+  }, []);
 
   const pickFile = (file: File | undefined) => {
     if (!file) return;
@@ -44,20 +68,36 @@ export function useVertexImport(options: {
       }));
       return;
     }
+    if (file.size > MAX_AUTH_FILE_SIZE) {
+      setVertex((prev) => ({
+        ...prev,
+        file: undefined,
+        result: undefined,
+        error: t('auth_files.upload_error_size', { maxSize: formatFileSize(MAX_AUTH_FILE_SIZE) }),
+      }));
+      return;
+    }
     setVertex((prev) => ({ ...prev, file, error: undefined, result: undefined }));
   };
 
   const setLocation = (location: string) => setVertex((prev) => ({ ...prev, location }));
 
   const importCredential = async () => {
+    const revision = apiClient.getConnectionRevision();
+    if (importingRevisionRef.current === revision) return;
     if (!vertex.file) {
       setVertex((prev) => ({ ...prev, error: t('vertex_import.file_required') }));
       return;
     }
+    const requestId = ++requestIdRef.current;
+    const isCurrent = () =>
+      requestId === requestIdRef.current && revision === apiClient.getConnectionRevision();
+    importingRevisionRef.current = revision;
     const location = vertex.location.trim();
     setVertex((prev) => ({ ...prev, loading: true, error: undefined, result: undefined }));
     try {
       const res = await vertexApi.importCredential(vertex.file, location || undefined);
+      if (!isCurrent()) return;
       const result: VertexImportResult = {
         projectId: res.project_id,
         email: res.email,
@@ -69,6 +109,7 @@ export function useVertexImport(options: {
       onCredentialAdded();
       if (!isFocused()) showNotification(t('vertex_import.success'), 'success');
     } catch (err: unknown) {
+      if (!isCurrent()) return;
       const message = getErrorMessage(err);
       setVertex((prev) => ({
         ...prev,
@@ -83,11 +124,19 @@ export function useVertexImport(options: {
           'error'
         );
       }
+    } finally {
+      if (importingRevisionRef.current === revision && requestId === requestIdRef.current) {
+        importingRevisionRef.current = null;
+      }
     }
   };
 
   /** 导入成功后再导入一个：清空文件与结果，保留区域。 */
-  const resetForAnother = () => setVertex((prev) => ({ location: prev.location, loading: false }));
+  const resetForAnother = () => {
+    requestIdRef.current += 1;
+    importingRevisionRef.current = null;
+    setVertex((prev) => ({ location: prev.location, loading: false }));
+  };
 
   return { vertex, pickFile, setLocation, importCredential, resetForAnother };
 }

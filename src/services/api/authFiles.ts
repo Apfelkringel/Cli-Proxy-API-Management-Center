@@ -3,6 +3,7 @@
  */
 
 import { normalizeCredentialRecovery } from './credentialRecovery';
+import { enrichApiErrorFromBlob } from './apiError';
 import { apiClient } from './client';
 import { getConfigValue, guardConfigConnection } from './configValue';
 import { isRecord } from '@/utils/helpers';
@@ -320,7 +321,9 @@ const normalizeAuthFileEntry = (
     useSiwc: entry.use_siwc === true,
     siwcBound: entry.siwc_bound === true,
     siwcStatus:
-      entry.siwc_status === 'off' || entry.siwc_status === 'valid' || entry.siwc_status === 'invalid'
+      entry.siwc_status === 'off' ||
+      entry.siwc_status === 'valid' ||
+      entry.siwc_status === 'invalid'
         ? entry.siwc_status
         : undefined,
     siwcExpiresAt: readTextField(entry, 'siwc_expires_at') || undefined,
@@ -495,8 +498,14 @@ export const serializeOauthModelAliases = (
     return payload;
   });
 
-const OAUTH_MODEL_ALIAS_ENDPOINT = '/config/oauth/model-alias';
 const OAUTH_EXCLUDED_MODELS_ENDPOINT = '/config/oauth/excluded-models';
+
+async function readOauthConfigMap(field: 'model-alias' | 'excluded-models'): Promise<unknown> {
+  // Reading from the root v8 config avoids 404 console errors when optional oauth nodes are absent.
+  const data = await getConfigValue<unknown>('/config', {});
+  if (!isRecord(data) || !isRecord(data.oauth)) return {};
+  return data.oauth[field] ?? {};
+}
 
 const oauthMapWrites = new Map<string, Promise<void>>();
 
@@ -665,13 +674,18 @@ export const authFilesApi = {
   deleteFile: (name: string) => authFilesApi.deleteFiles([name]),
 
   download: async (name: string): Promise<Blob> => {
-    const response = await apiClient.getRaw(
-      `/credentials/download?name=${encodeURIComponent(name)}`,
-      {
-        responseType: 'blob',
-      }
-    );
-    return response.data as Blob;
+    try {
+      const response = await apiClient.getRaw(
+        `/credentials/download?name=${encodeURIComponent(name)}`,
+        {
+          responseType: 'blob',
+        }
+      );
+      return response.data as Blob;
+    } catch (error) {
+      await enrichApiErrorFromBlob(error, undefined, { allowPlainText: true });
+      throw error;
+    }
   },
 
   downloadText: async (name: string): Promise<string> => {
@@ -681,7 +695,7 @@ export const authFilesApi = {
 
   // OAuth excluded models
   async getOauthExcludedModels(): Promise<Record<string, string[]>> {
-    const data = await getConfigValue(OAUTH_EXCLUDED_MODELS_ENDPOINT, {});
+    const data = await readOauthConfigMap('excluded-models');
     return normalizeOauthExcludedModels(data);
   },
 
@@ -693,12 +707,21 @@ export const authFilesApi = {
 
   replaceOauthExcludedModels: (map: Record<string, string[]>) =>
     queueOauthMapWrite(OAUTH_EXCLUDED_MODELS_ENDPOINT, async () => {
-      await apiClient.put(OAUTH_EXCLUDED_MODELS_ENDPOINT, normalizeOauthExcludedModels(map));
+      const assertConnection = guardConfigConnection();
+      const client = apiClient.captureConnection();
+      const { headers } = await client.getRaw('/config');
+      assertConnection();
+      const etag: unknown = headers.etag;
+      if (typeof etag !== 'string' || !etag.trim()) throw new Error('Missing config ETag');
+      await client.put(OAUTH_EXCLUDED_MODELS_ENDPOINT, normalizeOauthExcludedModels(map), {
+        headers: { 'If-Match': etag },
+      });
+      assertConnection();
     }),
 
   // OAuth model aliases
   async getOauthModelAlias(): Promise<Record<string, OAuthModelAliasEntry[]>> {
-    const data = await getConfigValue(OAUTH_MODEL_ALIAS_ENDPOINT, {});
+    const data = await readOauthConfigMap('model-alias');
     return normalizeOauthModelAlias(data);
   },
 
@@ -713,8 +736,7 @@ export const authFilesApi = {
     );
   },
 
-  deleteOauthModelAlias: (channel: string) =>
-    updateOauthProviderMap('model-alias', channel),
+  deleteOauthModelAlias: (channel: string) => updateOauthProviderMap('model-alias', channel),
 
   // Get models supported by the credential
   async getModelsForAuthFile(

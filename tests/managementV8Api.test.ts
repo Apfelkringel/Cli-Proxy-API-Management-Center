@@ -23,6 +23,10 @@ const mock = (
 const etag = '"fixture-version"';
 const conditional = { headers: { 'If-Match': etag } };
 const snapshot = (oauth: Record<string, unknown> = {}) => ({ data: { oauth }, headers: { etag } });
+const pluginSnapshot = (config: Record<string, unknown>) => ({
+  data: { plugins: { configs: { example: config } } },
+  headers: { etag },
+});
 const mockConfigRead = (response: unknown = snapshot()) => {
   spies.push(spyOn(apiClient, 'captureConnection').mockReturnValue(apiClient));
   return mock('getRaw', response);
@@ -81,12 +85,16 @@ describe('v8 management API contracts', () => {
     }
   });
 
-  test('OAuth configuration reads direct maps and writes direct provider lists', async () => {
+  test('OAuth configuration reads root config maps and writes direct provider lists', async () => {
     const get = mock('get', {
-      codex: [
-        { name: 'source', alias: 'alias', 'force-mapping': false },
-        { name: 'camel', alias: 'camel-alias', forceMapping: true },
-      ],
+      oauth: {
+        'model-alias': {
+          codex: [
+            { name: 'source', alias: 'alias', 'force-mapping': false },
+            { name: 'camel', alias: 'camel-alias', forceMapping: true },
+          ],
+        },
+      },
     });
     const put = mock('put');
     mockConfigRead();
@@ -95,7 +103,7 @@ describe('v8 management API contracts', () => {
       { name: 'camel', alias: 'camel-alias', forceMapping: true },
     ];
     expect(await authFilesApi.getOauthModelAlias()).toEqual({ codex: aliases });
-    expect(get).toHaveBeenLastCalledWith('/config/oauth/model-alias');
+    expect(get).toHaveBeenLastCalledWith('/config');
     await authFilesApi.saveOauthModelAlias('codex', aliases);
     expect(put).toHaveBeenLastCalledWith(
       '/config/oauth/model-alias',
@@ -107,9 +115,9 @@ describe('v8 management API contracts', () => {
       },
       conditional
     );
-    get.mockResolvedValue({ codex: ['blocked'] });
+    get.mockResolvedValue({ oauth: { 'excluded-models': { codex: ['blocked'] } } });
     expect(await authFilesApi.getOauthExcludedModels()).toEqual({ codex: ['blocked'] });
-    expect(get).toHaveBeenLastCalledWith('/config/oauth/excluded-models');
+    expect(get).toHaveBeenLastCalledWith('/config');
     await authFilesApi.saveOauthExcludedModels('codex', ['blocked']);
     expect(put).toHaveBeenLastCalledWith(
       '/config/oauth/excluded-models',
@@ -341,11 +349,13 @@ describe('v8 management API contracts', () => {
     const post = mock('post');
     expect(await pluginsApi.getConfig('example')).toEqual({ enabled: false, custom: 'value' });
     expect(get).toHaveBeenLastCalledWith('/config/plugins/configs/example');
+    mockConfigRead(pluginSnapshot({ enabled: false, custom: 'value' }));
     await pluginsApi.patchConfig('example', { custom: 'new' });
-    expect(put).toHaveBeenLastCalledWith('/config/plugins/configs/example', {
-      enabled: false,
-      custom: 'new',
-    });
+    expect(put).toHaveBeenLastCalledWith(
+      '/config/plugins/configs/example',
+      { enabled: false, custom: 'new' },
+      conditional
+    );
     await pluginsApi.updateEnabled('example', false);
     expect(put).toHaveBeenLastCalledWith('/config/plugins/configs/example/enabled', false);
     await pluginStoreApi.list();
@@ -353,24 +363,27 @@ describe('v8 management API contracts', () => {
     await pluginStoreApi.install('example', { sourceId: 'official', version: '1.2.3' });
     expect(post).toHaveBeenLastCalledWith(
       '/plugins/store/example/install?source=official&version=1.2.3',
-      { version: '1.2.3' }
+      { version: '1.2.3' },
+      { timeout: 300_000 }
     );
   });
 
   test('plugin form clears delete fields and object edits replace instead of deep-merging', async () => {
-    mock('get', {
-      enabled: true,
-      untouched: { future: 'preserved' },
-      cleared: 'remove-me',
-      edited: { keep: 1, obsolete: 2 },
-    });
+    mockConfigRead(
+      pluginSnapshot({
+        enabled: true,
+        untouched: { future: 'preserved' },
+        cleared: 'remove-me',
+        edited: { keep: 1, obsolete: 2 },
+      })
+    );
     const put = mock('put');
     await pluginsApi.patchConfig('example', { cleared: null, edited: { keep: 3 } });
-    expect(put).toHaveBeenCalledWith('/config/plugins/configs/example', {
-      enabled: true,
-      untouched: { future: 'preserved' },
-      edited: { keep: 3 },
-    });
+    expect(put).toHaveBeenCalledWith(
+      '/config/plugins/configs/example',
+      { enabled: true, untouched: { future: 'preserved' }, edited: { keep: 3 } },
+      conditional
+    );
   });
 
   test.each([null, '', '*', 'W/"weak"'])(

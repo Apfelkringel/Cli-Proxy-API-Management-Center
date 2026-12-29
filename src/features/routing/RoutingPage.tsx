@@ -3,7 +3,8 @@
  *
  * Every move, weight and setting is a local draft until it is saved as one plan. Saving writes
  * credentials one by one, then the configuration once, and always reloads the board afterwards
- * so it shows what actually landed, including after a partial failure.
+ * so it shows what actually landed. After a failure the changes that were not written stay in
+ * the draft.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -35,6 +36,7 @@ import { getErrorMessage } from '@/utils/helpers';
 import { createSharedClock } from '@/utils/time/sharedClock';
 import {
   assignPriorities,
+  boardWithWrites,
   RoutingPriorityError,
   buildRoutingPlan,
   collectModelOptions,
@@ -42,6 +44,7 @@ import {
   moveMember,
   neededChannels,
   neededCredentialModels,
+  rebaseDraft,
   resolveRoute,
   stepMember,
 } from './logic';
@@ -58,6 +61,12 @@ const cooldownClock = createSharedClock({ intervalMs: 5_000 });
 
 const EMPTY_CATALOG: RoutingModelCatalog = { channels: {}, credentials: {} };
 
+/** An arrangement whose unsaved changes survive a reload. */
+interface Arrangement {
+  board: RoutingBoard;
+  draft: RoutingDraft;
+}
+
 interface ModelProgress {
   done: number;
   total: number;
@@ -66,7 +75,9 @@ interface ModelProgress {
 export function RoutingPage() {
   const { t } = useTranslation();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
+  const apiBase = useAuthStore((state) => state.apiBase);
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
+  const clearConfigCache = useConfigStore((state) => state.clearCache);
   const showNotification = useNotificationStore((state) => state.showNotification);
   const showConfirmation = useNotificationStore((state) => state.showConfirmation);
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
@@ -93,6 +104,7 @@ export function RoutingPage() {
   const [weightEdit, setWeightEdit] = useState<{ key: string; session: number } | null>(null);
   const [weightOpen, setWeightOpen] = useState(false);
   const requestRef = useRef(0);
+  const focusFrameRef = useRef(0);
   const catalogRef = useRef<RoutingModelCatalog>(EMPTY_CATALOG);
 
   const connected = connectionStatus === 'connected';
@@ -102,7 +114,9 @@ export function RoutingPage() {
     const known = catalogRef.current;
     // Each board load retries failed lookups (null), but keeps successful empty lists.
     const channels = neededChannels(next).filter((channel) => known.channels[channel] == null);
-    const credentials = neededCredentialModels(next).filter((name) => known.credentials[name] == null);
+    const credentials = neededCredentialModels(next).filter(
+      (name) => known.credentials[name] == null
+    );
     const total = channels.length + credentials.length;
     if (total === 0) {
       setModelProgress(null);
@@ -126,31 +140,37 @@ export function RoutingPage() {
     );
   }, []);
 
-  const load = useCallback(async () => {
-    const requestId = ++requestRef.current;
-    const isCurrent = () => requestId === requestRef.current;
-    if (!connected) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setWeightOpen(false);
-    setReviewOpen(false);
-    setError(null);
-    try {
-      const [config, files] = await Promise.all([fetchConfig(true), routingApi.listCredentials()]);
-      if (!isCurrent()) return;
-      const next = buildRoutingBoard(config.raw ?? {}, files);
-      setBoard(next);
-      setDraft(draftFromBoard(next));
-      loadModels(next, requestId);
-    } catch (err) {
-      if (!isCurrent()) return;
-      setError(getErrorMessage(err));
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [connected, fetchConfig, loadModels]);
+  const load = useCallback(
+    async (keep?: Arrangement) => {
+      const requestId = ++requestRef.current;
+      const isCurrent = () => requestId === requestRef.current;
+      if (!connected) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setWeightOpen(false);
+      setReviewOpen(false);
+      setError(null);
+      try {
+        const [config, files] = await Promise.all([
+          fetchConfig(true),
+          routingApi.listCredentials(),
+        ]);
+        if (!isCurrent()) return;
+        const next = buildRoutingBoard(config.raw ?? {}, files);
+        setBoard(next);
+        setDraft(keep ? rebaseDraft(keep.board, keep.draft, next) : draftFromBoard(next));
+        loadModels(next, requestId);
+      } catch (err) {
+        if (!isCurrent()) return;
+        setError(getErrorMessage(err));
+      } finally {
+        if (isCurrent()) setLoading(false);
+      }
+    },
+    [connected, fetchConfig, loadModels]
+  );
 
   useEffect(() => {
     void load();
@@ -158,7 +178,15 @@ export function RoutingPage() {
       // Late responses from this mount must not land on a later one.
       requestRef.current += 1;
     };
-  }, [load]);
+  }, [load, apiBase]);
+
+  useEffect(() => {
+    // Another server's board must not stay on screen or be written to this one.
+    setBoard(null);
+    setDraft(null);
+  }, [apiBase]);
+
+  useEffect(() => () => cancelAnimationFrame(focusFrameRef.current), []);
 
   useEffect(() => {
     // A new connection is a new backend: model lists are not shared across it.
@@ -174,6 +202,7 @@ export function RoutingPage() {
 
   // The global header refresh reloads the board; with a draft it asks first.
   const refresh = useCallback(() => {
+    if (saving) return;
     if (!dirty) return load();
     showConfirmation({
       title: t('routing.unsaved_title'),
@@ -183,11 +212,12 @@ export function RoutingPage() {
       variant: 'danger',
       onConfirm: () => load(),
     });
-  }, [dirty, load, showConfirmation, t]);
+  }, [dirty, load, saving, showConfirmation, t]);
 
   useHeaderRefresh(refresh);
 
-  const { allowNextNavigation } = useUnsavedChangesGuard({
+  useUnsavedChangesGuard({
+    enabled: isCurrentLayer,
     shouldBlock: dirty,
     dialog: {
       title: t('routing.unsaved_title'),
@@ -217,15 +247,17 @@ export function RoutingPage() {
   );
 
   const applyTiers = useCallback(
-    (tiers: RoutingTier[]) => {
-      if (!board || !draft) return;
+    (tiers: RoutingTier[]): boolean => {
+      if (!board || !draft) return false;
       try {
         assignPriorities(tiers, board.members);
-        setDraft({ ...draft, tiers });
       } catch (err) {
         if (!(err instanceof RoutingPriorityError)) throw err;
         showNotification(t('routing.locked_priority_conflict'), 'warning');
+        return false;
       }
+      setDraft({ ...draft, tiers });
+      return true;
     },
     [board, draft, showNotification, t]
   );
@@ -239,9 +271,10 @@ export function RoutingPage() {
 
   const handleStep = useCallback(
     (key: string, direction: 'up' | 'down') => {
-      if (draft) applyTiers(stepMember(draft.tiers, key, direction));
+      if (!draft || !applyTiers(stepMember(draft.tiers, key, direction))) return;
       // Keep keyboard focus on the moved card after it re-renders in its new tier.
-      requestAnimationFrame(() => {
+      cancelAnimationFrame(focusFrameRef.current);
+      focusFrameRef.current = requestAnimationFrame(() => {
         const card = document.querySelector<HTMLElement>(
           `[data-member-key="${CSS.escape(key)}"] button`
         );
@@ -297,19 +330,20 @@ export function RoutingPage() {
   };
 
   const save = async () => {
-    if (!board || !plan || saving) return;
+    if (!board || !draft || !plan || saving || !connected) return;
+    const requestId = requestRef.current;
     setSaving(true);
-    try {
-      const result = await routingApi.applyPlan(board, plan);
-      reportResult(result);
-    } catch (err) {
-      showNotification(getErrorMessage(err, t('common.unknown_error')), 'error');
-    } finally {
-      setSaving(false);
-      setReviewOpen(false);
-      allowNextNavigation();
-      await load();
-    }
+    const result = await routingApi.applyPlan(board, plan);
+    setSaving(false);
+    setReviewOpen(false);
+    reportResult(result);
+    // Leaving the page or changing the connection meanwhile has its own load, or none.
+    if (requestId !== requestRef.current) return;
+    // Count what landed as stored first, so only the rest stays unsaved even if reloading fails.
+    const written = boardWithWrites(board, plan, result.applied);
+    setBoard(written);
+    if (result.applied.length > 0) clearConfigCache();
+    await load({ board: written, draft });
   };
 
   const entryControl = (
@@ -358,24 +392,44 @@ export function RoutingPage() {
       return <EmptyState title={t('routing.empty_title')} description={t('routing.empty_desc')} />;
     }
     return (
-      <div className={styles.layout} ref={layoutRef}>
-        <section className={styles.board} aria-label={t('routing.title')}>
-          <TierLadder
-            members={members}
-            draft={draft}
-            preview={preview}
-            priorities={priorities}
-            model={selectedModel}
-            nowMs={nowMs}
-            theme={resolvedTheme}
-            entryControl={entryControl}
-            onMove={handleMove}
-            onStep={handleStep}
-            onEditWeights={handleEditWeights}
+      <>
+        {error !== null ? (
+          <div className={`error-box ${styles.loadError}`} role="alert">
+            <span>{t('routing.load_failed', { message: error || t('common.unknown_error') })}</span>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void load({ board, draft })}
+              disabled={!connected}
+            >
+              {t('routing.retry')}
+            </Button>
+          </div>
+        ) : null}
+        <div className={styles.layout} ref={layoutRef}>
+          <section className={styles.board} aria-label={t('routing.title')}>
+            <TierLadder
+              members={members}
+              draft={draft}
+              preview={preview}
+              priorities={priorities}
+              model={selectedModel}
+              nowMs={nowMs}
+              theme={resolvedTheme}
+              entryControl={entryControl}
+              disabled={saving || !connected}
+              onMove={handleMove}
+              onStep={handleStep}
+              onEditWeights={handleEditWeights}
+            />
+          </section>
+          <PolicyPanel
+            settings={draft.settings}
+            disabled={saving || !connected}
+            onChange={handleSettings}
           />
-        </section>
-        <PolicyPanel settings={draft.settings} disabled={saving} onChange={handleSettings} />
-      </div>
+        </div>
+      </>
     );
   };
 

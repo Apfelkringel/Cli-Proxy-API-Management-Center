@@ -383,7 +383,9 @@
     "quota_refresh_single": "Обновить квоту",
     "quota_refresh_hint": "Обновить квоту только для этих учётных данных",
     "quota_refresh_success": "Квота для \"{{name}}\" обновлена",
-    "quota_refresh_failed": "Не удалось обновить квоту для \"{{name}}\": {{message}}"
+    "quota_refresh_failed": "Не удалось обновить квоту для \"{{name}}\": {{message}}",
+    "delete_title": "Удалить файл",
+    "priority_invalid": "Приоритет должен быть целым числом"
   },
   "antigravity_subscription": {
     "plan_unknown": "Неизвестно",
@@ -1098,7 +1100,8 @@
     "search_empty_desc": "Попробуйте другой запрос или сбросьте фильтры.",
     "double_click_copy_hint": "Дважды нажмите, чтобы скопировать строку журнала",
     "copy_success": "Строка журнала скопирована",
-    "copy_failed": "Не удалось скопировать"
+    "copy_failed": "Не удалось скопировать",
+    "clear_confirm_title": "Очистить логи"
   },
   "config_management": {
     "title": "Панель конфигурации",
@@ -1154,7 +1157,8 @@
     "diff": {
       "title": "Обзор изменений",
       "confirm": "Подтвердить",
-      "no_changes": "Изменений не обнаружено"
+      "no_changes": "Изменений не обнаружено",
+      "refreshed": "Конфигурация на сервере изменилась. Проверьте обновлённое сравнение и подтвердите ещё раз."
     },
     "visual": {
       "serverExtras": {
@@ -1567,6 +1571,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "Дополнительно",
@@ -1623,7 +1628,11 @@
         "payload_replace_invalid_paths": "Укажите хотя бы один непустой путь JSON. Пути несовместимы с ролью, all и positions.",
         "payload_replace_invalid_models": "Добавьте хотя бы одну модель с непустым именем и корректными условиями.",
         "payload_replace_invalid_replacements": "Добавьте хотя бы одну допустимую замену. Исходный текст не может быть пустым; регулярные выражения используют Go RE2. Пустая замена удаляет совпадение.",
-        "invalid_catalog_source": "Введите URL http(s) или абсолютный путь к файлу."
+        "invalid_catalog_source": "Введите URL http(s) или абсолютный путь к файлу.",
+        "secret_key_too_long": "Секретный ключ не может превышать 72 байта UTF-8",
+        "duplicate_key": "Повторяющийся ключ не допускается",
+        "required_field": "Это поле обязательно",
+        "invalid_channel": "Имя канала не может содержать /, \\ или .."
       },
       "common": {
         "edit": "Изменить",
@@ -1797,7 +1806,7 @@
     "value_off": "Выкл.",
     "save_success": "Сохранено изменений: {{count}}",
     "save_partial": "Сохранение прервано: не удалось записать {{name}} ({{message}}). Применено: {{applied}}; не выполнено: {{skipped}}.",
-    "save_conflict": "Конфигурация изменилась после загрузки, её часть не записана. Данные обновлены — настройте заново и сохраните.",
+    "save_conflict": "Конфигурация изменилась после загрузки, её часть не записана. Данные обновлены, ваши изменения сохранены в черновике — проверьте их и сохраните ещё раз.",
     "config_target": "конфигурация",
     "unsaved_title": "Отменить несохранённые изменения?",
     "unsaved_message": "При уходе со страницы несохранённая расстановка будет потеряна.",
@@ -2020,7 +2029,8 @@
     "login_failed": "Вход не выполнен",
     "commercial_mode_restart_required": "Режим коммерческого использования изменён. Перезапустите сервис, чтобы применить изменения",
     "copy_failed": "Не удалось скопировать",
-    "link_copied": "Ссылка скопирована в буфер обмена"
+    "link_copied": "Ссылка скопирована в буфер обмена",
+    "load_failed": "Ошибка загрузки"
   },
   "language": {
     "switch": "Язык",
@@ -2526,5 +2536,8 @@
     "remove_pattern": "Удалить правило regex {{row}}",
     "move_up": "Переместить правило regex {{row}} вверх",
     "move_down": "Переместить правило regex {{row}} вниз"
+  },
+  "quota_timeline": {
+    "remaining_percent": "Осталось {{percent}}%"
   }
 }

@@ -17,7 +17,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { InfoTip } from '@/components/ui/Tooltip';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
 import { lockScroll, unlockScroll } from '@/components/ui/scrollLock';
 import {
   IconCopy,
@@ -67,7 +67,6 @@ type TabType = 'logs' | 'errors';
 
 interface LogRowProps {
   line: LogEntry;
-  doubleClickCopyHint: string;
   copyLineLabel: string;
   viewRequestLabel: string | undefined;
   onCopyLine: (raw: string) => void;
@@ -76,7 +75,6 @@ interface LogRowProps {
 
 const LogRow = memo(function LogRow({
   line,
-  doubleClickCopyHint,
   copyLineLabel,
   viewRequestLabel,
   onCopyLine,
@@ -93,7 +91,6 @@ const LogRow = memo(function LogRow({
       onDoubleClick={() => {
         onCopyLine(line.raw);
       }}
-      title={doubleClickCopyHint}
     >
       <div className={styles.timestamp}>{line.timestamp || ''}</div>
       <div className={styles.rowMain}>
@@ -115,21 +112,22 @@ const LogRow = memo(function LogRow({
         )}
 
         {line.source && (
-          <span className={styles.source} title={line.source}>
-            {line.source}
-          </span>
+          <Tooltip content={line.source}>
+            <span className={styles.source}>{line.source}</span>
+          </Tooltip>
         )}
 
         {line.requestId && (
-          <button
-            type="button"
-            className={[styles.badge, styles.requestIdBadge].join(' ')}
-            title={viewRequestLabel}
-            aria-label={viewRequestLabel}
-            onClick={() => onOpenRequestLog(line.requestId!)}
-          >
-            {line.requestId}
-          </button>
+          <Tooltip content={viewRequestLabel}>
+            <button
+              type="button"
+              className={[styles.badge, styles.requestIdBadge].join(' ')}
+              aria-label={viewRequestLabel}
+              onClick={() => onOpenRequestLog(line.requestId!)}
+            >
+              {line.requestId}
+            </button>
+          </Tooltip>
         )}
 
         {typeof line.statusCode === 'number' && (
@@ -158,29 +156,30 @@ const LogRow = memo(function LogRow({
         )}
 
         {line.path && (
-          <span className={styles.path} title={line.path}>
-            {line.path}
-          </span>
+          <Tooltip content={line.path}>
+            <span className={styles.path}>{line.path}</span>
+          </Tooltip>
         )}
 
         {line.message && <span className={styles.message}>{line.message}</span>}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={styles.copyButton}
-          title={copyLineLabel}
-          onClick={() => onCopyLine(line.raw)}
-          aria-label={copyLineLabel}
-        >
-          <IconCopy size={14} />
-        </Button>
+        <Tooltip content={copyLineLabel}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={styles.copyButton}
+            onClick={() => onCopyLine(line.raw)}
+            aria-label={copyLineLabel}
+          >
+            <IconCopy size={14} />
+          </Button>
+        </Tooltip>
       </div>
     </div>
   );
 });
 
 export function LogsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
@@ -243,6 +242,7 @@ export function LogsPage() {
   });
 
   const disableControls = connectionStatus !== 'connected';
+  const isLiveReading = autoRefresh && !disableControls && !showFileLoggingRequired;
   const refreshDisabled = disableControls || loading || clearingLogs || cpaNeedsFileLogging;
   const autoRefreshDisabled = disableControls || showFileLoggingRequired;
   const clearDisabled = disableControls || clearingLogs || showFileLoggingRequired;
@@ -469,6 +469,7 @@ export function LogsPage() {
     logState,
     setLogState,
     bufferStart: logBuffer.bufferStart,
+    active: activeTab === 'logs',
     loading,
     isSearching,
     filteredLineCount: filteredLines.length,
@@ -504,9 +505,6 @@ export function LogsPage() {
     },
     [openErrorLog]
   );
-  const doubleClickCopyHint = t('logs.double_click_copy_hint', {
-    defaultValue: 'Double-click to copy',
-  });
   const copyLineLabel = t('logs.copy_line');
 
   const downloadRequestLog = async (id: string) => {
@@ -602,23 +600,22 @@ export function LogsPage() {
               </div>
             )}
             <footer className={styles.statusBar}>
-              <div
-                className={styles.readStatus}
-                role="status"
-                data-live={autoRefresh && !disableControls}
-              >
+              <div className={styles.readStatus} role="status" data-live={isLiveReading}>
                 <span className={styles.statusDot} aria-hidden="true" />
                 {t(
-                  catchingUp && autoRefresh
+                  catchingUp && isLiveReading
                     ? 'logs.read_status_catching_up'
-                    : autoRefresh
+                    : isLiveReading
                       ? 'logs.read_status_live'
                       : 'logs.read_status_paused'
                 )}
                 {lastUpdated && (
                   <>
                     {' '}
-                    · {t('logs.last_updated', { time: new Date(lastUpdated).toLocaleTimeString() })}
+                    ·{' '}
+                    {t('logs.last_updated', {
+                      time: new Date(lastUpdated).toLocaleTimeString(i18n.language),
+                    })}
                   </>
                 )}
               </div>
@@ -662,15 +659,16 @@ export function LogsPage() {
                   className={styles.searchInput}
                   rightElement={
                     searchQuery ? (
-                      <button
-                        type="button"
-                        className={styles.searchClear}
-                        onClick={() => setSearchQuery('')}
-                        title={t('logs.clear_search')}
-                        aria-label={t('logs.clear_search')}
-                      >
-                        <IconX size={16} />
-                      </button>
+                      <Tooltip content={t('logs.clear_search')}>
+                        <button
+                          type="button"
+                          className={styles.searchClear}
+                          onClick={() => setSearchQuery('')}
+                          aria-label={t('logs.clear_search')}
+                        >
+                          <IconX size={16} />
+                        </button>
+                      </Tooltip>
                     ) : (
                       <IconSearch size={16} className={styles.searchIcon} />
                     )
@@ -693,26 +691,29 @@ export function LogsPage() {
                 ]}
               />
               <div className={styles.filterPanelHeader}>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className={styles.filterPanelToggle}
-                  onClick={() => setStructuredFiltersExpanded((prev) => !prev)}
-                  aria-haspopup="dialog"
-                  aria-label={t('logs.filter_panel_title')}
-                  title={t('logs.filter_panel_title')}
-                >
-                  <span className={styles.filterPanelButtonContent}>
-                    <IconSlidersHorizontal size={16} />
-                    <span className={styles.filterPanelLabel}>{t('logs.filter_panel_title')}</span>
-                    {structuredFilterCount > 0 && (
-                      <span className={styles.filterPanelCount}>
-                        {t('logs.filter_panel_active_count', { count: structuredFilterCount })}
+                <Tooltip content={t('logs.filter_panel_title')}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className={styles.filterPanelToggle}
+                    onClick={() => setStructuredFiltersExpanded((prev) => !prev)}
+                    aria-haspopup="dialog"
+                    aria-label={t('logs.filter_panel_title')}
+                  >
+                    <span className={styles.filterPanelButtonContent}>
+                      <IconSlidersHorizontal size={16} />
+                      <span className={styles.filterPanelLabel}>
+                        {t('logs.filter_panel_title')}
                       </span>
-                    )}
-                  </span>
-                </Button>
+                      {structuredFilterCount > 0 && (
+                        <span className={styles.filterPanelCount}>
+                          {t('logs.filter_panel_active_count', { count: structuredFilterCount })}
+                        </span>
+                      )}
+                    </span>
+                  </Button>
+                </Tooltip>
               </div>
 
               <Modal
@@ -780,16 +781,16 @@ export function LogsPage() {
                         filters.pathOptions.map(({ path, count }) => {
                           const active = filters.pathFilters.includes(path);
                           return (
-                            <button
-                              key={path}
-                              type="button"
-                              className={`${styles.filterChip} ${active ? styles.filterChipActive : ''}`}
-                              onClick={() => filters.togglePathFilter(path)}
-                              aria-pressed={active}
-                              title={path}
-                            >
-                              {path} ({count})
-                            </button>
+                            <Tooltip key={path} content={path}>
+                              <button
+                                type="button"
+                                className={`${styles.filterChip} ${active ? styles.filterChipActive : ''}`}
+                                onClick={() => filters.togglePathFilter(path)}
+                                aria-pressed={active}
+                              >
+                                {path} ({count})
+                              </button>
+                            </Tooltip>
                           );
                         })
                       )}
@@ -845,68 +846,77 @@ export function LogsPage() {
               </Modal>
 
               <div className={styles.toolbar}>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => loadLogs(false)}
-                  disabled={refreshDisabled}
-                  className={styles.actionButton}
-                  title={t('logs.refresh_button')}
-                  aria-label={t('logs.refresh_button')}
-                >
-                  <IconRefreshCw size={16} />
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className={styles.actionButton}
-                  aria-pressed={autoRefresh}
-                  aria-label={t('logs.reading_enabled')}
-                  title={t('logs.reading_enabled')}
-                  onClick={() => setAutoRefresh(!autoRefresh)}
-                  disabled={autoRefreshDisabled}
-                >
-                  <IconTimer size={16} />
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={downloadLogs}
-                  disabled={logBuffer.buffer.length === 0}
-                  className={styles.actionButton}
-                  title={t('logs.download_cached')}
-                  aria-label={t('logs.download_cached')}
-                >
-                  <IconDownload size={16} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearLogs}
-                  disabled={clearDisabled}
-                  className={styles.actionButton}
-                  title={t('logs.clear_button')}
-                  aria-label={t('logs.clear_button')}
-                >
-                  <IconTrash2 size={16} />
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setFullscreenLogs((prev) => !prev)}
-                  className={styles.actionButton}
-                  aria-pressed={fullscreenLogs}
-                  aria-label={
-                    fullscreenLogs ? t('logs.exit_fullscreen_button') : t('logs.fullscreen_button')
-                  }
-                  title={
+                <Tooltip content={t('logs.refresh_button')}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => loadLogs(false)}
+                    disabled={refreshDisabled}
+                    className={styles.actionButton}
+                    aria-label={t('logs.refresh_button')}
+                  >
+                    <IconRefreshCw size={16} />
+                  </Button>
+                </Tooltip>
+                <Tooltip content={t('logs.reading_enabled')}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className={styles.actionButton}
+                    aria-pressed={autoRefresh}
+                    aria-label={t('logs.reading_enabled')}
+                    onClick={() => setAutoRefresh(!autoRefresh)}
+                    disabled={autoRefreshDisabled}
+                  >
+                    <IconTimer size={16} />
+                  </Button>
+                </Tooltip>
+                <Tooltip content={t('logs.download_cached')}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={downloadLogs}
+                    disabled={logBuffer.buffer.length === 0}
+                    className={styles.actionButton}
+                    aria-label={t('logs.download_cached')}
+                  >
+                    <IconDownload size={16} />
+                  </Button>
+                </Tooltip>
+                <Tooltip content={t('logs.clear_button')}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearLogs}
+                    disabled={clearDisabled}
+                    className={styles.actionButton}
+                    aria-label={t('logs.clear_button')}
+                  >
+                    <IconTrash2 size={16} />
+                  </Button>
+                </Tooltip>
+                <Tooltip
+                  content={
                     fullscreenLogs ? t('logs.exit_fullscreen_button') : t('logs.fullscreen_button')
                   }
                 >
-                  <span className={styles.buttonContent}>
-                    {fullscreenLogs ? <IconMinimize2 size={16} /> : <IconMaximize2 size={16} />}
-                  </span>
-                </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setFullscreenLogs((prev) => !prev)}
+                    className={styles.actionButton}
+                    aria-pressed={fullscreenLogs}
+                    aria-label={
+                      fullscreenLogs
+                        ? t('logs.exit_fullscreen_button')
+                        : t('logs.fullscreen_button')
+                    }
+                  >
+                    <span className={styles.buttonContent}>
+                      {fullscreenLogs ? <IconMinimize2 size={16} /> : <IconMaximize2 size={16} />}
+                    </span>
+                  </Button>
+                </Tooltip>
               </div>
             </div>
 
@@ -967,7 +977,6 @@ export function LogsPage() {
                         <LogRow
                           key={line.id}
                           line={line}
-                          doubleClickCopyHint={doubleClickCopyHint}
                           copyLineLabel={copyLineLabel}
                           viewRequestLabel={
                             line.requestId
@@ -1058,7 +1067,9 @@ export function LogsPage() {
                               <div className="item-title">{item.name}</div>
                               <div className="item-subtitle">
                                 {item.size ? `${(item.size / 1024).toFixed(1)} KB` : ''}{' '}
-                                {item.modified ? formatUnixTimestamp(item.modified) : ''}
+                                {item.modified
+                                  ? formatUnixTimestamp(item.modified, i18n.language)
+                                  : ''}
                               </div>
                             </div>
                             <div className="item-actions">
@@ -1137,7 +1148,9 @@ export function LogsPage() {
               </span>
               <span>
                 {t('logs.error_logs_modified')}:{' '}
-                {selectedErrorLog.modified ? formatUnixTimestamp(selectedErrorLog.modified) : '-'}
+                {selectedErrorLog.modified
+                  ? formatUnixTimestamp(selectedErrorLog.modified, i18n.language)
+                  : '-'}
               </span>
             </div>
           )}

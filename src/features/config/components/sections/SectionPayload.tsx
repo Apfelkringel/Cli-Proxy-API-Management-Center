@@ -5,8 +5,14 @@ import {
   getPayloadReplaceValidationError,
   hasPayloadParamValidationErrors,
 } from '@/hooks/useVisualConfig';
-import type { PayloadFilterRule, PayloadReplaceRule, PayloadRule } from '@/types/visualConfig';
+import type {
+  PayloadFilterRule,
+  PayloadReplaceRule,
+  PayloadRule,
+  VisualConfigValues,
+} from '@/types/visualConfig';
 import { CONFIG_TAB_ICONS, SECTION_INDEX_LABELS } from '../../constants';
+import { hasPayloadKeyErrors } from '../../payloadValidation';
 import type { ConfigSectionProps } from '../../types';
 import { SectionCard } from '../SectionCard';
 import { FieldAnchor, FieldStack } from '../fields/FieldPrimitives';
@@ -16,41 +22,37 @@ import { PayloadRulesEditor } from '../blocks/PayloadRulesEditor';
 
 const Icon = CONFIG_TAB_ICONS.payload;
 
-type ValidatedGroup =
-  | 'payloadDefaultRules'
-  | 'payloadDefaultRawRules'
-  | 'payloadOverrideRules'
-  | 'payloadOverrideRawRules'
-  | 'payloadReplaceRules';
+const GROUPS = [
+  'payloadDefaultRules',
+  'payloadDefaultRawRules',
+  'payloadOverrideRules',
+  'payloadOverrideRawRules',
+  'payloadReplaceRules',
+  'payloadFilterRules',
+] as const;
+type RuleGroup = (typeof GROUPS)[number];
+
+function hasGroupErrors(values: VisualConfigValues, group: RuleGroup): boolean {
+  if (values[group].some(hasPayloadKeyErrors)) return true;
+  return group === 'payloadReplaceRules'
+    ? values[group].some((rule) => Boolean(getPayloadReplaceValidationError(rule)))
+    : hasPayloadParamValidationErrors(values[group]);
+}
 
 /** 06 Payload 配置：默认值 / 原始 JSON / 覆盖 / 替换 / 过滤 六个规则组。 */
 export function SectionPayload({ values, disabled, animateIn, onChange }: ConfigSectionProps) {
   const { t } = useTranslation();
-  const [opened, setOpened] = useState<Partial<Record<ValidatedGroup, boolean>>>({});
+  const [opened, setOpened] = useState<Partial<Record<RuleGroup, boolean>>>({});
 
   // 校验错误按组计算：只展开出错的那一组，不牵连其它抽屉。
-  const groupErrors = useMemo<Record<ValidatedGroup, boolean>>(
-    () => ({
-      payloadDefaultRules: hasPayloadParamValidationErrors(values.payloadDefaultRules),
-      payloadDefaultRawRules: hasPayloadParamValidationErrors(values.payloadDefaultRawRules),
-      payloadOverrideRules: hasPayloadParamValidationErrors(values.payloadOverrideRules),
-      payloadOverrideRawRules: hasPayloadParamValidationErrors(values.payloadOverrideRawRules),
-      payloadReplaceRules: values.payloadReplaceRules.some((rule) =>
-        Boolean(getPayloadReplaceValidationError(rule))
-      ),
-    }),
-    [
-      values.payloadDefaultRules,
-      values.payloadDefaultRawRules,
-      values.payloadOverrideRules,
-      values.payloadOverrideRawRules,
-      values.payloadReplaceRules,
-    ]
+  const groupErrors = useMemo(
+    () => new Set(GROUPS.filter((group) => hasGroupErrors(values, group))),
+    [values]
   );
 
   // 受控展开且不带 key：错误出现时把该组带到眼前，错误消失后不重挂载、不在用户手下收起。
-  const groupProps = (group: ValidatedGroup) => ({
-    open: Boolean(opened[group]) || groupErrors[group],
+  const groupProps = (group: RuleGroup) => ({
+    open: Boolean(opened[group]) || groupErrors.has(group),
     onToggle: (event: SyntheticEvent<HTMLDetailsElement>) => {
       const next = event.currentTarget.open;
       setOpened((current) => (current[group] === next ? current : { ...current, [group]: next }));
@@ -161,7 +163,10 @@ export function SectionPayload({ values, disabled, animateIn, onChange }: Config
         </FieldAnchor>
 
         <FieldAnchor fieldId="payloadFilterRules">
-          <Collapsible label={t('config_management.visual.sections.payload.filter_rules')}>
+          <Collapsible
+            label={t('config_management.visual.sections.payload.filter_rules')}
+            {...groupProps('payloadFilterRules')}
+          >
             <PayloadFilterRulesEditor
               value={values.payloadFilterRules}
               disabled={disabled}

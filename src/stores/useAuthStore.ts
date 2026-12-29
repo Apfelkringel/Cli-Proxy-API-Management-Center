@@ -22,10 +22,12 @@ const authStorage = new ObfuscatedStorageService(() => optionalLocalStorage);
 
 interface AuthStoreState extends AuthState {
   connectionStatus: ConnectionStatus;
+  autoLoginError: unknown;
 
   // 操作
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => void;
+  clearAutoLoginError: () => void;
   checkAuth: () => Promise<boolean>;
   restoreSession: () => Promise<boolean>;
   /** 同步判断 restoreSession 是否会尝试自动登录（不产生副作用），用于决定首屏显示启动画面还是表单 */
@@ -58,6 +60,9 @@ export const useAuthStore = create<AuthStoreState>()(
       serverBuildDate: null,
       supportsPlugin: false,
       connectionStatus: 'disconnected',
+      autoLoginError: null,
+
+      clearAutoLoginError: () => set({ autoLoginError: null }),
 
       // 恢复会话并自动登录
       restoreSession: () => {
@@ -79,6 +84,7 @@ export const useAuthStore = create<AuthStoreState>()(
             apiBase: resolvedBase,
             managementKey: resolvedKey,
             rememberPassword: resolvedRememberPassword,
+            autoLoginError: null,
           });
           apiClient.setConfig({ apiBase: resolvedBase, managementKey: resolvedKey });
 
@@ -92,6 +98,7 @@ export const useAuthStore = create<AuthStoreState>()(
               return true;
             } catch (error) {
               console.warn('Auto login failed:', error);
+              set({ autoLoginError: error });
               return false;
             }
           }
@@ -127,6 +134,7 @@ export const useAuthStore = create<AuthStoreState>()(
             serverVersion: null,
             serverBuildDate: null,
             supportsPlugin: false,
+            autoLoginError: null,
           });
           useConfigStore.getState().clearCache();
           useModelsStore.getState().clearCache();
@@ -175,6 +183,8 @@ export const useAuthStore = create<AuthStoreState>()(
       // 登出
       logout: () => {
         restoreSessionPromise = null;
+        optionalLocalStorage.removeItem('isLoggedIn');
+        optionalLocalStorage.removeItem(STORAGE_KEY_AUTH);
         useNotificationStore.getState().clearSession();
         apiClient.setConfig({ apiBase: '', managementKey: '' }, { newSession: true });
         useConfigStore.getState().clearCache();
@@ -190,7 +200,6 @@ export const useAuthStore = create<AuthStoreState>()(
           supportsPlugin: false,
           connectionStatus: 'disconnected',
         });
-        optionalLocalStorage.removeItem('isLoggedIn');
       },
 
       // 检查认证状态
@@ -201,13 +210,18 @@ export const useAuthStore = create<AuthStoreState>()(
           return false;
         }
 
+        apiClient.setConfig({ apiBase, managementKey });
+        const attempt = apiClient.getConnectionRevision();
+        const isCurrentAttempt = () => attempt === apiClient.getConnectionRevision();
+
         try {
-          // 重新配置客户端
-          apiClient.setConfig({ apiBase, managementKey });
           set({ supportsPlugin: false });
 
-          // 验证连接
-          await useConfigStore.getState().fetchConfig();
+          // Force refresh so server-plugin-support-update / version headers are re-emitted.
+          await useConfigStore.getState().fetchConfig(true);
+          if (!isCurrentAttempt()) {
+            return false;
+          }
 
           set({
             isAuthenticated: true,
@@ -216,11 +230,13 @@ export const useAuthStore = create<AuthStoreState>()(
 
           return true;
         } catch {
-          set({
-            isAuthenticated: false,
-            connectionStatus: 'error',
-            supportsPlugin: false,
-          });
+          if (isCurrentAttempt()) {
+            set({
+              isAuthenticated: false,
+              connectionStatus: 'error',
+              supportsPlugin: false,
+            });
+          }
           return false;
         }
       },

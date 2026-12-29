@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { IconAlertTriangle, IconExternalLink, IconPlug } from '@/components/ui/icons';
@@ -88,21 +89,22 @@ export function PluginInstallGateModal({
   const identity = (
     <div className={styles.identity}>
       <div className={styles.logoBox} aria-hidden="true">
-        <GateLogo src={logo} />
+        <GateLogo key={logo} src={logo} />
       </div>
       <h3 className={styles.name}>{title}</h3>
       {repositoryURL ? (
-        <a
-          className={styles.repoLink}
-          href={repositoryURL}
-          target="_blank"
-          rel="noreferrer"
-          title={t('plugin_store.open_repository')}
-          aria-label={t('plugin_store.open_repository')}
-        >
-          <span>{repoLabel}</span>
-          <IconExternalLink size={14} />
-        </a>
+        <Tooltip content={t('plugin_store.open_repository')}>
+          <a
+            className={styles.repoLink}
+            href={repositoryURL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('plugin_store.open_repository')}
+          >
+            <span>{repoLabel}</span>
+            <IconExternalLink size={14} />
+          </a>
+        </Tooltip>
       ) : (
         <p className={styles.slug}>{repoLabel}</p>
       )}

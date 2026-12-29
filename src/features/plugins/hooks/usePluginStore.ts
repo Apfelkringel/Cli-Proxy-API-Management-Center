@@ -5,7 +5,9 @@ import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
 import { getErrorMessage, isRecord } from '@/utils/helpers';
 import type { PluginStoreEntry, PluginStoreResponse } from '@/types';
 import { isOfficialPlugin, notifyPluginResourcesChanged } from '../pluginResources';
-import { waitForPluginStoreState } from '../pluginPolling';
+import { capturePluginSession, waitForPluginStoreState } from '../pluginPolling';
+import { clearPluginReleaseVersionsCache } from '../pluginReleaseVersions';
+import { useUnmountSignal } from './useUnmountSignal';
 import { getStoreEntryKey, pluginVersionMatches } from '../pluginStoreEntries';
 import type { PluginInstallOptionsModalProps } from '../components/PluginInstallOptionsModal';
 
@@ -68,6 +70,18 @@ export function usePluginStore({ connected, actionBusy, onInstallSettled }: UseP
   const [installOptionsEntry, setInstallOptionsEntry] = useState<PluginStoreEntry | null>(null);
   const [installOptionsIsUpdate, setInstallOptionsIsUpdate] = useState(false);
   const [installVersion, setInstallVersion] = useState('');
+  const unmountSignal = useUnmountSignal();
+
+  // Restart notices, running installs and open dialogs belong to the server they started on.
+  useEffect(() => {
+    setRestartRequiredKeys([]);
+    setInstallingKey('');
+    setGateOpen(false);
+    setGateEntry(null);
+    setGateRequestedVersion('');
+    setInstallOptionsEntry(null);
+    setInstallVersion('');
+  }, [apiBase, connected, managementKey]);
 
   const onInstallSettledRef = useRef(onInstallSettled);
   useEffect(() => {
@@ -95,6 +109,8 @@ export function usePluginStore({ connected, actionBusy, onInstallSettled }: UseP
     }
 
     setLoading(true);
+    // A reload should also offer releases published since the dialog was last open.
+    clearPluginReleaseVersionsCache();
     try {
       const response = await pluginStoreApi.list();
       if (loadSeq.current !== seq) return;
@@ -128,11 +144,12 @@ export function usePluginStore({ connected, actionBusy, onInstallSettled }: UseP
   const runInstall = useCallback(
     async (entry: PluginStoreEntry, isUpdate: boolean, requestedVersion = '') => {
       if (installBlocked) return;
-      const session = { apiBase, managementKey };
+      const tag = { apiBase, managementKey };
+      const session = capturePluginSession(unmountSignal.current);
       const applyResponse = (response: PluginStoreResponse) => {
         // Polling results are the freshest store state; supersede any in-flight load.
         loadSeq.current += 1;
-        setStore({ ...session, value: response });
+        setStore({ ...tag, value: response });
         setStoreError(null);
         setLoading(false);
       };
@@ -145,6 +162,7 @@ export function usePluginStore({ connected, actionBusy, onInstallSettled }: UseP
           sourceId: entry.sourceId || undefined,
           version: version || undefined,
         });
+        if (session.connectionChanged()) return;
         clearConfigCache();
         const sourceId = result.sourceId || entry.sourceId;
         const installedState = await waitForPluginStoreState(
@@ -153,7 +171,8 @@ export function usePluginStore({ connected, actionBusy, onInstallSettled }: UseP
           (plugin) =>
             plugin.installed &&
             plugin.configured &&
-            (!version || pluginVersionMatches(plugin.installedVersion, version))
+            (!version || pluginVersionMatches(plugin.installedVersion, version)),
+          session
         );
         applyResponse(installedState.response);
         if (
@@ -190,7 +209,8 @@ export function usePluginStore({ connected, actionBusy, onInstallSettled }: UseP
           const registeredState = await waitForPluginStoreState(
             entry.id,
             sourceId,
-            (plugin) => plugin.registered && plugin.effectiveEnabled
+            (plugin) => plugin.registered && plugin.effectiveEnabled,
+            session
           );
           applyResponse(registeredState.response);
           if (
@@ -209,15 +229,20 @@ export function usePluginStore({ connected, actionBusy, onInstallSettled }: UseP
           'success'
         );
       } catch (err: unknown) {
+        if (session.connectionChanged()) return;
+        // Left the page while the runtime was catching up: the plugin is installed.
+        if (session.signal?.aborted) return notifyPluginResourcesChanged();
         showNotification(`${t(failedKey)}: ${getErrorMessage(err, t(failedKey))}`, 'error');
         throw err;
       } finally {
-        setInstallingKey('');
-        // The installed list is a separate endpoint; refresh it whatever the outcome.
-        onInstallSettledRef.current();
+        if (!session.connectionChanged()) {
+          setInstallingKey('');
+          // The installed list is a separate endpoint; refresh it whatever the outcome.
+          onInstallSettledRef.current();
+        }
       }
     },
-    [apiBase, clearConfigCache, installBlocked, managementKey, showNotification, t]
+    [apiBase, clearConfigCache, installBlocked, managementKey, showNotification, t, unmountSignal]
   );
 
   const openInstall = useCallback(

@@ -101,8 +101,10 @@ observability:
       observability: { ...parseYaml(yaml).observability, logs: { debug: true } },
     });
     expect(output).toContain('# file values, not a runtime snapshot');
-    // The existing bounded validation still blocks invalid visual saves.
-    expect(config.visualValidationErrors.redisUsageQueueRetentionSeconds).toBe(
+    // A stored value the backend tolerates must not block an unrelated edit; a new one must.
+    expect(config.visualValidationErrors.redisUsageQueueRetentionSeconds).toBeUndefined();
+    const edited = runVisualConfig(yaml, [{ redisUsageQueueRetentionSeconds: '5001' }]);
+    expect(edited.visualValidationErrors.redisUsageQueueRetentionSeconds).toBe(
       'integer_range_1_3600'
     );
   });

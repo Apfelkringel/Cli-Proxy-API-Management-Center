@@ -253,7 +253,8 @@ describe('cooldown section rendering', () => {
 
     const available = render(snapshot, { onReset: () => {} });
     expect(available).toContain(i18n.t('auth_files.cooldown_reset_button'));
-    expect(available).toContain(Bun.escapeHTML(i18n.t('auth_files.cooldown_reset_hint')));
+    // The hint is a Tooltip now: keyboard-reachable, so no native title.
+    expect(available).not.toContain(' title="');
     expect(available).not.toContain('disabled=""');
 
     const pending = render(snapshot, { onReset: () => {}, resetting: true });

@@ -7,9 +7,9 @@ $diff-line-height: 20px;
 $diff-gutter-width: 50px;
 $diff-prefix-width: 20px;
 
-// GitHub-inspired diff colors (theme-adaptive via color-mix)
-$diff-add-color: #3fb950;
-$diff-del-color: #f85149;
+// Theme tokens: readable as text on their own tints in light and dark.
+$diff-add-color: var(--viz-success);
+$diff-del-color: var(--viz-failure);
 $diff-hunk-color: #388bfd;
 
 .diffModal {
@@ -133,7 +133,7 @@ $diff-hunk-color: #388bfd;
   align-items: center;
   background: color-mix(in srgb, $diff-hunk-color 8%, var(--bg-primary));
   border-bottom: 1px solid color-mix(in srgb, $diff-hunk-color 12%, var(--border-color));
-  color: color-mix(in srgb, $diff-hunk-color 75%, var(--text-secondary));
+  color: color-mix(in srgb, $diff-hunk-color 50%, var(--text-secondary));
   min-height: $diff-line-height;
 }
 
@@ -268,12 +268,10 @@ $diff-hunk-color: #388bfd;
   .lineNum {
     width: 36px;
     padding: 0 4px;
-    font-size: 10px;
   }
 
   .linePrefix {
     width: 16px;
-    font-size: 11px;
   }
 
   .hunkGutter {
@@ -285,15 +283,10 @@ $diff-hunk-color: #388bfd;
   }
 
   .diffBody {
-    font-size: 11px;
     line-height: 18px;
   }
 
   .fileName {
     font-size: 12px;
-  }
-
-  .fileStats {
-    font-size: 11px;
   }
 }

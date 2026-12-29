@@ -1,9 +1,9 @@
 // 两阶段保存：预览前读取 → 确认时再读取；服务端变化则重新预览。
 // 可视化仅提交 v8 字段差异，源码保留整份 YAML 保存。
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parse as parseYaml } from 'yaml';
-import { useConfigStore, useNotificationStore } from '@/stores';
+import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
 import { configFileApi } from '@/services/api/configFile';
 import {
   parseConfigDocument,
@@ -20,6 +20,7 @@ import {
   ConfigDraftConflictError,
   hasConfigPatchChanges,
   rebaseConfigDraft,
+  UnwrittenConfigPatchError,
   type ConfigPatchPlan,
 } from '@/services/api/configPatch';
 import type { ConfigEditorMode } from '../constants';
@@ -148,6 +149,57 @@ export async function confirmSourceDraft(
   }
 }
 
+/**
+ * Counterpart of confirmSourceDraft for field edits. `onWrite` runs once the server may hold
+ * any part of the plan; before that a failure leaves nothing to recover.
+ */
+export async function confirmVisualPatch(
+  previewYaml: string,
+  plan: ConfigPatchPlan,
+  revision: number,
+  isCurrent: () => boolean,
+  invalidatePreview: () => void,
+  onWrite: () => void
+) {
+  const { yaml, etag } = await configFileApi.fetchConfigYamlSnapshot();
+  if (!isCurrent()) return null;
+  if (yaml !== previewYaml) return { yaml, etag, review: true };
+  try {
+    await applyConfigPatch(plan, revision, etag);
+  } catch (error) {
+    if (!(error instanceof UnwrittenConfigPatchError)) {
+      onWrite();
+      throw error;
+    }
+    if (!error.stale) throw error;
+    if (!isCurrent()) return null;
+    // If readback fails, the next Save must start a new preview, not reuse this one.
+    invalidatePreview();
+    return { ...(await configFileApi.fetchConfigYamlSnapshot()), review: true };
+  }
+  onWrite();
+  return { yaml, etag, review: false };
+}
+
+/** Field edits are saved as a patch in either editor mode; only a source draft is a full PUT. */
+export function savePreviewMode(sourceDirty: boolean): ConfigEditorMode {
+  return sourceDirty ? 'source' : 'visual';
+}
+
+/**
+ * What the document has to do for the current connection. A mere reconnect must not throw away
+ * edits, while a draft of another server must never survive.
+ */
+export function documentLoadAction(
+  connected: boolean,
+  apiBase: string,
+  loadedApiBase: string | null,
+  dirty: boolean
+): 'wait' | 'keep' | 'load' {
+  if (!connected) return 'wait';
+  return dirty && loadedApiBase === apiBase ? 'keep' : 'load';
+}
+
 export function useConfigDocument({
   mode,
   visualDirty,
@@ -157,6 +209,8 @@ export function useConfigDocument({
   applyVisualChangesToYaml,
 }: UseConfigDocumentArgs) {
   const { t } = useTranslation();
+  const connected = useAuthStore((state) => state.connectionStatus === 'connected');
+  const apiBase = useAuthStore((state) => state.apiBase);
   const showNotification = useNotificationStore((state) => state.showNotification);
   const showConfirmation = useNotificationStore((state) => state.showConfirmation);
 
@@ -178,6 +232,7 @@ export function useConfigDocument({
   const previewEtag = useRef<string | null>(null);
   const previewRevision = useRef<number | null>(null);
   const operationId = useRef(0);
+  const loadedApiBase = useRef<string | null>(null);
 
   // Ignore old reads/completions after unmount, another load, or an ABA connection switch.
   const beginOperation = useCallback(() => {
@@ -193,11 +248,15 @@ export function useConfigDocument({
 
   const loadConfig = useCallback(async () => {
     const operation = beginOperation();
+    const server = useAuthStore.getState().apiBase;
     setLoading(true);
+    // A load supersedes any pending save, whose completion is ignored from here on.
+    setSaving(false);
     setLoadError(null);
     try {
       const data = await configFileApi.fetchConfigYaml();
       if (!operation.isCurrent()) return;
+      loadedApiBase.current = server;
       setContent(data);
       setRecoveryRequired(false);
       setSourceDirty(false);
@@ -214,12 +273,39 @@ export function useConfigDocument({
     }
   }, [beginOperation, loadVisualValuesFromYaml]);
 
+  const syncWithConnection = useEffectEvent(() => {
+    const action = documentLoadAction(connected, apiBase, loadedApiBase.current, isDirty);
+    if (action === 'wait') return;
+    if (action === 'load') {
+      if (loadedApiBase.current !== null && loadedApiBase.current !== apiBase) {
+        // Drop the other server's draft now, so a failed load cannot leave it savable here.
+        setContent('');
+        setSourceDirty(false);
+        setRecoveryRequired(false);
+        setDiffModalOpen(false);
+        loadVisualValuesFromYaml('{}');
+      }
+      void loadConfig();
+      return;
+    }
+    // Reconnected to the same server: the draft stays, a request of the old session is void.
+    operationId.current += 1;
+    if (saving && diffModalOpen && previewMode === 'visual') setRecoveryRequired(true);
+    setLoading(false);
+    setSaving(false);
+    setDiffModalOpen(false);
+  });
+
   useEffect(() => {
-    void loadConfig();
-    return () => {
+    syncWithConnection();
+  }, [connected, apiBase]);
+
+  useEffect(
+    () => () => {
       operationId.current += 1;
-    };
-  }, [loadConfig]);
+    },
+    []
+  );
 
   // After a partial mutation the current server, not the original load, must become the
   // dirty baseline. Retain the intended edits while also adopting untouched concurrent values.
@@ -256,7 +342,17 @@ export function useConfigDocument({
               operation.isCurrent,
               () => setDiffModalOpen(false)
             )
-          : { ...(await configFileApi.fetchConfigYamlSnapshot()), review: false };
+          : previewPlan &&
+            (await confirmVisualPatch(
+              previewServerYaml,
+              previewPlan,
+              operation.revision,
+              operation.isCurrent,
+              () => setDiffModalOpen(false),
+              () => {
+                visualWriteAttempted = true;
+              }
+            ));
       if (!confirmed || !operation.isCurrent()) return;
       previewEtag.current = confirmed.etag;
       const latestServerYaml = confirmed.yaml;
@@ -283,6 +379,7 @@ export function useConfigDocument({
           showNotification(t('config_management.diff.no_changes'), 'info');
         } else {
           setDiffModalOpen(true);
+          showNotification(t('config_management.diff.refreshed'), 'warning');
         }
         return;
       }
@@ -292,12 +389,6 @@ export function useConfigDocument({
       const commercialModeChanged = previousCommercialMode !== nextCommercialMode;
       const trustedProxiesChanged = hasTrustedProxiesChange(latestServerYaml, mergedYaml);
 
-      if (previewMode === 'visual') {
-        if (!previewPlan) return;
-        visualWriteAttempted = true;
-        await applyConfigPatch(previewPlan, operation.revision);
-      }
-      if (!operation.isCurrent()) return;
       useConfigStore.getState().clearCache();
       const latestContent = await configFileApi.fetchConfigYaml();
       if (!operation.isCurrent()) return;
@@ -452,8 +543,9 @@ export function useConfigDocument({
         diffOriginal = normalizeYamlForVisualDiff(latestServerYaml);
       }
 
+      const nextPreviewMode = savePreviewMode(sourceDirty);
       const nextPlan =
-        mode === 'visual' ? buildConfigPatch(latestServerYaml, nextMergedYaml) : null;
+        nextPreviewMode === 'visual' ? buildConfigPatch(latestServerYaml, nextMergedYaml) : null;
       if (nextPlan ? !hasConfigPatchChanges(nextPlan) : diffOriginal === nextMergedYaml) {
         setSourceDirty(false);
         setContent(latestServerYaml);
@@ -468,7 +560,7 @@ export function useConfigDocument({
       setServerYaml(diffOriginal);
       setMergedYaml(nextMergedYaml);
       setPreviewServerYaml(latestServerYaml);
-      setPreviewMode(mode);
+      setPreviewMode(nextPreviewMode);
       setPreviewPlan(nextPlan);
       previewEtag.current = etag;
       previewRevision.current = operation.revision;

@@ -31,15 +31,19 @@ export const createAuthFileStatusPending = (): AuthFileStatusPending => ({
   batch: false,
 });
 
+export function resetAuthFileStatusPending(pending: AuthFileStatusPending, revision: number): void {
+  pending.revision = revision;
+  pending.keys = new Set();
+  pending.batch = false;
+}
+
 const authIndexOf = (file: AuthFileItem) => String(file.authIndex ?? '').trim() || undefined;
 
 /** A new connection drops pending markers left by requests of the previous one. */
 function adoptRevision(pending: AuthFileStatusPending, deps: AuthFileStatusDeps): number {
   const revision = deps.getConnectionRevision();
   if (pending.revision !== revision) {
-    pending.revision = revision;
-    pending.keys = new Set();
-    pending.batch = false;
+    resetAuthFileStatusPending(pending, revision);
     deps.setBatchStatusUpdating(false);
     deps.setStatusUpdating({});
   }
@@ -105,7 +109,10 @@ export async function toggleAuthFileStatus(
  * individually; nothing starts while a batch or any target identity is pending.
  */
 export async function batchSetAuthFileStatus(
-  deps: AuthFileStatusDeps & { deselectAll: () => void },
+  deps: AuthFileStatusDeps & {
+    deselectNames?: (names: string[]) => void;
+    deselectAll?: () => void;
+  },
   pending: AuthFileStatusPending,
   files: AuthFileItem[],
   names: string[],
@@ -190,7 +197,9 @@ export async function batchSetAuthFileStatus(
       );
     }
 
-    deps.deselectAll();
+    const processedNames = Array.from(new Set(Array.from(targets.values(), (file) => file.name)));
+    if (deps.deselectNames) deps.deselectNames(processedNames);
+    else deps.deselectAll?.();
   } finally {
     if (isCurrent()) {
       pending.batch = false;

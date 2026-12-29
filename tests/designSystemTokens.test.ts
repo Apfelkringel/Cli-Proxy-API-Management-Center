@@ -78,6 +78,23 @@ describe('design system tokens', () => {
         expect(contrast(fg, tokens[surface])).toBeGreaterThanOrEqual(4.5);
       }
     });
+
+    test(`${name} theme status, viz, and solid button contrast tokens meet WCAG AA (4.5:1)`, () => {
+      const vizSuccess = tokens['--viz-success'] ?? root['--viz-success'];
+      const vizFailure = tokens['--viz-failure'] ?? root['--viz-failure'];
+      for (const surface of ['--bg-primary', '--bg-secondary']) {
+        expect(contrast(vizSuccess, tokens[surface])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(vizFailure, tokens[surface])).toBeGreaterThanOrEqual(4.5);
+      }
+      const dangerSolid = tokens['--danger-solid'];
+      const dangerSolidHover = tokens['--danger-solid-hover'];
+      expect(contrast('#ffffff', dangerSolid)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast('#ffffff', dangerSolidHover)).toBeGreaterThanOrEqual(4.5);
+      const primarySolidHover = tokens['--primary-solid-hover'].startsWith('#')
+        ? tokens['--primary-solid-hover']
+        : tokens['--primary-hover'];
+      expect(contrast(tokens['--primary-contrast'], primarySolidHover)).toBeGreaterThanOrEqual(4.5);
+    });
   }
 
   test('typography, header status indicators, and UI icons stay unified', async () => {

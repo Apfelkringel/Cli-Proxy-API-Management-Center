@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -16,7 +16,9 @@ import {
 import { FieldShell } from '../fields/FieldPrimitives';
 import { ExpandableInput } from './ExpandableInput';
 import { StringListEditor } from './StringListEditor';
-import { buildProtocolOptions, getValidationMessage } from './shared';
+import { RowError } from './RowError';
+import { keyErrors } from '../../payloadValidation';
+import { buildProtocolOptions, getValidationMessage, withStoredValues } from './shared';
 import styles from './Blocks.module.scss';
 
 function hasPayloadModelAdvancedSettings(model: PayloadModelEntry) {
@@ -42,33 +44,43 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
   onChange: (next: PayloadModelEntry[]) => void;
 }) {
   const { t } = useTranslation();
+  const uid = useId();
+  const requiredMessage = getValidationMessage(t, 'required_field');
   const rule = { models: value };
-  const protocolOptions = useMemo(() => buildProtocolOptions(t, [{ models: value }]), [value, t]);
+  const protocolOptions = useMemo(() => buildProtocolOptions(t, value), [value, t]);
   const updateRule = (patch: { models: PayloadModelEntry[] }) => onChange(patch.models);
   const fromProtocolOptions = useMemo(
-    () => [
-      {
-        value: '',
-        label: t('config_management.visual.payload_rules.provider_default'),
-      },
-      {
-        value: 'openai',
-        label: t('config_management.visual.payload_rules.provider_openai'),
-      },
-      {
-        value: 'responses',
-        label: t('config_management.visual.payload_rules.provider_responses'),
-      },
-      {
-        value: 'gemini',
-        label: t('config_management.visual.payload_rules.provider_gemini'),
-      },
-      {
-        value: 'claude',
-        label: t('config_management.visual.payload_rules.provider_claude'),
-      },
-    ],
-    [t]
+    () =>
+      withStoredValues(
+        [
+          {
+            value: '',
+            label: t('config_management.visual.payload_rules.provider_default'),
+          },
+          {
+            value: 'openai',
+            label: t('config_management.visual.payload_rules.provider_openai'),
+          },
+          {
+            value: 'responses',
+            label: t('config_management.visual.payload_rules.provider_responses'),
+          },
+          {
+            value: 'gemini',
+            label: t('config_management.visual.payload_rules.provider_gemini'),
+          },
+          {
+            value: 'claude',
+            label: t('config_management.visual.payload_rules.provider_claude'),
+          },
+          {
+            value: 'interactions',
+            label: t('config_management.visual.payload_rules.provider_interactions'),
+          },
+        ],
+        value.map((model) => model.fromProtocol)
+      ),
+    [t, value]
   );
   const payloadValueTypeOptions = useMemo(
     () =>
@@ -196,9 +208,8 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
       return (
         <Select
           value={
-            condition.value.toLowerCase() === 'true' || condition.value.toLowerCase() === 'false'
-              ? condition.value.toLowerCase()
-              : ''
+            ['true', 'false'].find((option) => option === condition.value.trim().toLowerCase()) ??
+            ''
           }
           options={booleanValueOptions}
           placeholder={t('config_management.visual.payload_rules.value_boolean')}
@@ -244,7 +255,10 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
   return (
     <div className={styles.blockStack}>
       <div className={styles.blockLabel}>{t('config_management.visual.payload_rules.models')}</div>
-      {(rule.models.length ? rule.models : []).map((model, modelIndex) => {
+      {rule.models.length === 0 ? <RowError message={requiredMessage} /> : null}
+      {rule.models.map((model, modelIndex) => {
+        const nameErrorId = model.name.trim() ? undefined : `${uid}-${model.id}-name-error`;
+        const headerErrors = keyErrors((model.headers ?? []).map((header) => header.name));
         const hasAdvancedSettings = hasPayloadModelAdvancedSettings(model);
         const advancedExpanded = modelAdvancedOverrides[model.id] ?? hasAdvancedSettings;
 
@@ -274,6 +288,7 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
                   <ExpandableInput
                     placeholder={t('config_management.visual.payload_rules.model_name')}
                     ariaLabel={t('config_management.visual.payload_rules.model_name')}
+                    errorId={nameErrorId}
                     value={model.name}
                     onChange={(nextValue) => updateModel(modelIndex, { name: nextValue })}
                     disabled={disabled}
@@ -284,6 +299,7 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
                   <ExpandableInput
                     placeholder={t('config_management.visual.payload_rules.model_name')}
                     ariaLabel={t('config_management.visual.payload_rules.model_name')}
+                    errorId={nameErrorId}
                     value={model.name}
                     onChange={(nextValue) => updateModel(modelIndex, { name: nextValue })}
                     disabled={disabled}
@@ -322,6 +338,7 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
                 {t('config_management.visual.common.delete')}
               </Button>
             </div>
+            {nameErrorId ? <RowError id={nameErrorId} message={requiredMessage} /> : null}
 
             {advancedExpanded ? (
               <div className={styles.payloadModelAdvanced}>
@@ -346,41 +363,49 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
                   <div className={styles.blockLabel}>
                     {t('config_management.visual.payload_rules.headers')}
                   </div>
-                  {(model.headers ?? []).map((header, headerIndex) => (
-                    <div key={header.id} className={styles.payloadHeaderRow}>
-                      <ExpandableInput
-                        placeholder={t('config_management.visual.payload_rules.header_name')}
-                        ariaLabel={t('config_management.visual.payload_rules.header_name')}
-                        value={header.name}
-                        onChange={(nextValue) =>
-                          updateHeader(modelIndex, headerIndex, {
-                            name: nextValue,
-                          })
-                        }
-                        disabled={disabled}
-                      />
-                      <ExpandableInput
-                        placeholder={t('config_management.visual.payload_rules.header_value')}
-                        ariaLabel={t('config_management.visual.payload_rules.header_value')}
-                        value={header.value}
-                        onChange={(nextValue) =>
-                          updateHeader(modelIndex, headerIndex, {
-                            value: nextValue,
-                          })
-                        }
-                        disabled={disabled}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className={styles.payloadRowActionButton}
-                        onClick={() => removeHeader(modelIndex, headerIndex)}
-                        disabled={disabled}
-                      >
-                        {t('config_management.visual.common.delete')}
-                      </Button>
-                    </div>
-                  ))}
+                  {(model.headers ?? []).map((header, headerIndex) => {
+                    const headerError = getValidationMessage(t, headerErrors[headerIndex]);
+                    const headerErrorId = headerError ? `${uid}-${header.id}-error` : undefined;
+                    return (
+                      <div key={header.id} className={styles.payloadRuleParamGroup}>
+                        <div className={styles.payloadHeaderRow}>
+                          <ExpandableInput
+                            errorId={headerErrorId}
+                            placeholder={t('config_management.visual.payload_rules.header_name')}
+                            ariaLabel={t('config_management.visual.payload_rules.header_name')}
+                            value={header.name}
+                            onChange={(nextValue) =>
+                              updateHeader(modelIndex, headerIndex, {
+                                name: nextValue,
+                              })
+                            }
+                            disabled={disabled}
+                          />
+                          <ExpandableInput
+                            placeholder={t('config_management.visual.payload_rules.header_value')}
+                            ariaLabel={t('config_management.visual.payload_rules.header_value')}
+                            value={header.value}
+                            onChange={(nextValue) =>
+                              updateHeader(modelIndex, headerIndex, {
+                                value: nextValue,
+                              })
+                            }
+                            disabled={disabled}
+                          />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={styles.payloadRowActionButton}
+                            onClick={() => removeHeader(modelIndex, headerIndex)}
+                            disabled={disabled}
+                          >
+                            {t('config_management.visual.common.delete')}
+                          </Button>
+                        </div>
+                        <RowError id={headerErrorId} message={headerError} />
+                      </div>
+                    );
+                  })}
                   <div className={styles.actionRow}>
                     <Button
                       variant="secondary"
@@ -403,11 +428,15 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
                         t,
                         getPayloadParamValidationError(condition)
                       );
+                      const pathErrorId = condition.path.trim()
+                        ? undefined
+                        : `${uid}-${condition.id}-path-error`;
 
                       return (
                         <div key={condition.id} className={styles.payloadRuleParamGroup}>
                           <div className={styles.payloadRuleParamRow}>
                             <ExpandableInput
+                              errorId={pathErrorId}
                               placeholder={t(
                                 'config_management.visual.payload_rules.condition_path'
                               )}
@@ -455,11 +484,10 @@ export const PayloadModelsEditor = memo(function PayloadModelsEditor({
                               {t('config_management.visual.common.delete')}
                             </Button>
                           </div>
-                          {conditionError ? (
-                            <div className={`error-box ${styles.payloadParamError}`}>
-                              {conditionError}
-                            </div>
+                          {pathErrorId ? (
+                            <RowError id={pathErrorId} message={requiredMessage} />
                           ) : null}
+                          <RowError message={conditionError} />
                         </div>
                       );
                     })}

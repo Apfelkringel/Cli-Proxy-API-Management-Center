@@ -137,6 +137,7 @@ export function AuthFilesOAuthExcludedEditPage() {
   );
 
   const handleDiscard = useCallback(() => {
+    setKeepProviders([]);
     setDraft(() => buildExcludedDraft(baseline));
   }, [baseline, setDraft]);
 
@@ -152,7 +153,10 @@ export function AuthFilesOAuthExcludedEditPage() {
       if (!outcome) return;
       setKeepProviders(outcome.failed);
       const current = await data.reload();
-      if (!current) return;
+      if (!current) {
+        setKeepProviders([]);
+        return;
+      }
       if (outcome.failed.length) {
         showNotification(
           outcome.message
@@ -283,7 +287,9 @@ export function AuthFilesOAuthExcludedEditPage() {
                           setExcludedRules(
                             current,
                             provider,
-                            rules.filter((item) => item !== rule)
+                            (current[provider] ?? []).filter(
+                              (item) => item.toLowerCase() !== rule.toLowerCase()
+                            )
                           )
                         )
                       }

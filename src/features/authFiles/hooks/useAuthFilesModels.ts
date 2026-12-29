@@ -1,7 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient, authFilesApi } from '@/services/api';
-import { useNotificationStore } from '@/stores';
+import { useAuthStore, useNotificationStore } from '@/stores';
 import type { AuthFileItem } from '@/types';
 import type { AuthFileModelItem } from '@/features/authFiles/constants';
 
@@ -55,6 +55,21 @@ export function useAuthFilesModels(): UseAuthFilesModelsResult {
     });
   }, []);
 
+  useEffect(() => {
+    const unsubscribe = useAuthStore.subscribe((current, previous) => {
+      if (
+        current.apiBase !== previous.apiBase ||
+        current.managementKey !== previous.managementKey ||
+        current.isAuthenticated !== previous.isAuthenticated
+      ) {
+        modelsConnectionRef.current = apiClient.getConnectionRevision();
+        invalidateModels();
+        closeModelsModal();
+      }
+    });
+    return unsubscribe;
+  }, [closeModelsModal, invalidateModels]);
+
   const showModels = useCallback(
     async (item: AuthFileItem) => {
       const revision = apiClient.getConnectionRevision();
@@ -80,21 +95,24 @@ export function useAuthFilesModels(): UseAuthFilesModelsResult {
 
       const cacheVersion = modelsCacheVersionRef.current;
       const fileVersion = modelsFileVersionRef.current.get(cacheKey) ?? 0;
+      const isConnectionCurrent = () => revision === apiClient.getConnectionRevision();
       const isCacheCurrent = () =>
-        revision === apiClient.getConnectionRevision() &&
+        isConnectionCurrent() &&
         cacheVersion === modelsCacheVersionRef.current &&
         fileVersion === (modelsFileVersionRef.current.get(cacheKey) ?? 0);
-      const isRequestCurrent = () => requestId === activeModelsRequestIdRef.current;
+      const isRequestCurrent = () =>
+        requestId === activeModelsRequestIdRef.current && isConnectionCurrent();
 
       setModelsLoading(true);
       try {
         const models = await authFilesApi.getModelsForAuthFile(item.name);
         if (isCacheCurrent()) {
           modelsCacheRef.current.set(cacheKey, models);
-          if (isRequestCurrent()) setModelsList(models);
         }
+        // Keep the active modal populated even if an unrelated mutation invalidated the cache mid-flight.
+        if (isRequestCurrent()) setModelsList(models);
       } catch (err) {
-        if (!isRequestCurrent() || !isCacheCurrent()) return;
+        if (!isRequestCurrent()) return;
         if (typeof err === 'object' && err !== null && 'status' in err && err.status === 404) {
           setModelsError('unsupported');
         } else {

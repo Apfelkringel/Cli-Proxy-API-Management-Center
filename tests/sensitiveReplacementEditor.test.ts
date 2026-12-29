@@ -60,7 +60,7 @@ describe('sensitive replacement editor', () => {
     const html = renderPatterns();
     expect(html).toContain('aria-label="Regex pattern, row 1"');
     expect(html).toContain('aria-label="Move regex row 2 up"');
-    expect(html).toContain('title="Move regex row 2 up"');
+    expect(html).not.toContain(' title="');
     expect(html).toContain('aria-label="Remove regex row 1"');
     expect(html).toContain('>(?=unsupported)</textarea>');
     expect(html).toContain('>  kept\nline two  </textarea>');

@@ -12,6 +12,7 @@ test.skipIf(!origin || !playwright)(
     const release = Promise.withResolvers<void>();
     try {
       const page = await browser.newPage({ locale: 'en-US', reducedMotion: 'reduce' });
+      await page.addInitScript(() => localStorage.setItem('cli-proxy-chosen-language', 'en'));
       page.setDefaultTimeout(5_000);
       let requestLog = false;
       await page.route(
@@ -80,6 +81,7 @@ test.skipIf(!origin || !playwright)(
     const browser = await chromium.launch({ channel: 'chrome' });
     try {
       const page = await browser.newPage({ locale: 'en-US', reducedMotion: 'reduce' });
+      await page.addInitScript(() => localStorage.setItem('cli-proxy-chosen-language', 'en'));
       page.setDefaultTimeout(5_000);
       // Keep the user's clipboard untouched, including when the test runs on a desktop.
       await page.addInitScript(() => {

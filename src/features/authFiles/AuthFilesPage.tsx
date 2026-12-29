@@ -168,6 +168,7 @@ export function AuthFilesPage() {
     handleRefreshAllCredentials,
     cooldownResetting,
     batchStatusUpdating,
+    batchDownloading,
     fileInputRef,
     loadFiles,
     handleUploadClick,
@@ -462,6 +463,19 @@ export function AuthFilesPage() {
     });
     return Array.from(types);
   }, [files]);
+
+  useEffect(() => {
+    if (
+      uiStateHydrated &&
+      !loading &&
+      files.length > 0 &&
+      normalizedFilter !== 'all' &&
+      !existingTypes.includes(normalizedFilter)
+    ) {
+      setFilter('all');
+      setPage(1);
+    }
+  }, [existingTypes, files.length, loading, normalizedFilter, uiStateHydrated]);
 
   const filesMatchingStatusFilters = useMemo(
     () =>
@@ -865,6 +879,7 @@ export function AuthFilesPage() {
         selectableFilteredCount={selectableNames.length}
         disableControls={disableControls || deletingAll}
         batchStatusDisabled={batchStatusButtonsDisabled}
+        batchDownloading={batchDownloading}
         onSelectPage={() => selectAllVisible(pageItems)}
         onSelectFiltered={() => selectAllVisible(sorted)}
         onInvertPage={() => invertVisibleSelection(pageItems)}

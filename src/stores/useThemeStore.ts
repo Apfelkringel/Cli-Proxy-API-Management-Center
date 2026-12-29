@@ -12,6 +12,11 @@ import { STORAGE_KEY_THEME } from '@/utils/constants';
 type ResolvedTheme = 'light' | 'dark';
 type AppliedTheme = ResolvedTheme | 'white';
 
+const SUPPORTED_THEMES: readonly Theme[] = ['light', 'white', 'dark', 'auto'];
+
+export const isSupportedTheme = (value: unknown): value is Theme =>
+  typeof value === 'string' && SUPPORTED_THEMES.includes(value as Theme);
+
 interface ThemeState {
   theme: Theme;
   resolvedTheme: ResolvedTheme;
@@ -20,7 +25,11 @@ interface ThemeState {
 }
 
 const getSystemTheme = (): ResolvedTheme => {
-  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  ) {
     return 'dark';
   }
   return 'light';
@@ -45,6 +54,10 @@ const resolveTheme = (theme: Theme): AppliedTheme => {
 };
 
 const applyTheme = (resolved: AppliedTheme) => {
+  if (typeof document === 'undefined' || !document.documentElement) {
+    return;
+  }
+
   if (resolved === 'dark') {
     document.documentElement.setAttribute('data-theme', 'dark');
     return;
@@ -61,14 +74,15 @@ const applyTheme = (resolved: AppliedTheme) => {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      theme: 'auto',
+      theme: 'light',
       resolvedTheme: 'light',
 
       setTheme: (theme) => {
-        const resolved = resolveTheme(theme);
+        const safeTheme: Theme = isSupportedTheme(theme) ? theme : 'light';
+        const resolved = resolveTheme(safeTheme);
         applyTheme(resolved);
         set({
-          theme,
+          theme: safeTheme,
           resolvedTheme: normalizeResolvedTheme(resolved),
         });
       },
@@ -76,11 +90,15 @@ export const useThemeStore = create<ThemeState>()(
       initializeTheme: () => {
         const { theme, setTheme } = get();
 
-        // 应用已保存的主题
-        setTheme(theme);
+        // Apply saved theme (without writing back to storage if unchanged).
+        const safeTheme: Theme = isSupportedTheme(theme) ? theme : 'light';
+        const resolved = resolveTheme(safeTheme);
+        applyTheme(resolved);
+        if (safeTheme !== theme || normalizeResolvedTheme(resolved) !== get().resolvedTheme) {
+          setTheme(safeTheme);
+        }
 
-        // 监听系统主题变化（仅在 auto 模式下生效）
-        if (!window.matchMedia) {
+        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
           return () => {};
         }
 
@@ -88,9 +106,9 @@ export const useThemeStore = create<ThemeState>()(
         const listener = () => {
           const { theme: currentTheme } = get();
           if (currentTheme === 'auto') {
-            const resolved = resolveAutoTheme();
-            applyTheme(resolved);
-            set({ resolvedTheme: normalizeResolvedTheme(resolved) });
+            const nextResolved = resolveAutoTheme();
+            applyTheme(nextResolved);
+            set({ resolvedTheme: normalizeResolvedTheme(nextResolved) });
           }
         };
 
@@ -102,6 +120,19 @@ export const useThemeStore = create<ThemeState>()(
     {
       storage: createJSONStorage(() => optionalLocalStorage),
       name: STORAGE_KEY_THEME,
+      merge: (persistedState, currentState) => {
+        const record =
+          persistedState && typeof persistedState === 'object'
+            ? (persistedState as Partial<ThemeState>)
+            : {};
+        const nextTheme = isSupportedTheme(record.theme) ? record.theme : currentState.theme;
+        const resolved = resolveTheme(nextTheme);
+        return {
+          ...currentState,
+          theme: nextTheme,
+          resolvedTheme: normalizeResolvedTheme(resolved),
+        };
+      },
     }
   )
 );

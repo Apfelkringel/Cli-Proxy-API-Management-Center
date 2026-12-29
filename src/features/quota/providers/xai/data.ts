@@ -28,7 +28,7 @@ import {
   isXaiFile,
 } from '@/utils/quota';
 import { normalizeAuthIndex } from '@/utils/authIndex';
-import type { QuotaProviderData } from '../types';
+import type { QuotaFetchOptions, QuotaProviderData } from '../types';
 
 const XAI_PAID_HEALTH_REQUEST_TIMEOUT_MS = 15000;
 const XAI_SUBSCRIPTION_REQUEST_TIMEOUT_MS = 8000;
@@ -101,6 +101,7 @@ const requestXaiBilling = async (
   return buildXaiBillingSummary(payload?.config);
 };
 
+/** Sends a one-token chat: the only way to tell whether paid API access works. */
 const requestXaiPaidHealth = async (authIndex: string): Promise<XaiBillingSummary> => {
   const [profileRequest, chatRequest] = await Promise.allSettled([
     apiCallApi.request(
@@ -201,7 +202,11 @@ const withSubscriptionPlan = (
   return { ...summary, planLabel: plan.label, planTier: plan.tier };
 };
 
-const fetchXaiQuota = async (file: AuthFileItem, t: TFunction): Promise<XaiBillingSummary> => {
+const fetchXaiQuota = async (
+  file: AuthFileItem,
+  t: TFunction,
+  options?: QuotaFetchOptions
+): Promise<XaiBillingSummary> => {
   const rawAuthIndex = file['auth_index'] ?? file.authIndex;
   const authIndex = normalizeAuthIndex(rawAuthIndex);
   if (!authIndex) {
@@ -227,6 +232,8 @@ const fetchXaiQuota = async (file: AuthFileItem, t: TFunction): Promise<XaiBilli
       ? weeklyResult.reason
       : new Error(t('xai_quota.empty_data'));
 
+  // A profile alone does not prove paid access, so without a probe the billing error stands.
+  if (options?.allowChatProbe === false) throw billingError;
   try {
     return await requestXaiPaidHealth(authIndex);
   } catch {
@@ -240,6 +247,7 @@ export const XAI_CONFIG: QuotaProviderData<XaiQuotaState, XaiBillingSummary> = {
   i18nPrefix: 'xai_quota',
   filterFn: (file) => isXaiFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchXaiQuota,
+  refreshesSilently: (file) => !isPaidXaiAuthFile(file),
   enrichQuota: async (file, summary) => {
     const authIndex = normalizeAuthIndex(file['auth_index'] ?? file.authIndex);
     if (!authIndex) return summary;

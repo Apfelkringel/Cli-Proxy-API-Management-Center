@@ -15,7 +15,10 @@ export function maskApiKey(key: string): string {
   }
 
   const MASKED_LENGTH = 10;
-  const visibleChars = trimmed.length < 4 ? 1 : 2;
+  if (trimmed.length <= 4) {
+    return '*'.repeat(Math.max(trimmed.length, 4));
+  }
+  const visibleChars = trimmed.length <= 8 ? 1 : 2;
   const start = trimmed.slice(0, visibleChars);
   const end = trimmed.slice(-visibleChars);
   const maskedLength = Math.max(MASKED_LENGTH - visibleChars * 2, 1);
@@ -28,11 +31,11 @@ export function maskApiKey(key: string): string {
  * 格式化文件大小
  */
 export function formatFileSize(bytes: number): string {
-  if (bytes === 0) return '0 B';
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
 
-  const units = ['B', 'KB', 'MB', 'GB'];
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   const k = 1024;
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  const i = Math.min(Math.max(0, Math.floor(Math.log(bytes) / Math.log(k))), units.length - 1);
 
   return `${(bytes / Math.pow(k, i)).toFixed(2)} ${units[i]}`;
 }

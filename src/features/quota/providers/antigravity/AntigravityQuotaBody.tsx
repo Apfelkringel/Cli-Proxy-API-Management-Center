@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { AntigravityQuotaState, AntigravityQuotaSubscription } from '@/types';
-import { InfoTip } from '@/components/ui/Tooltip';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
 import { planValueClassForTier, resolveAntigravityCardTier } from '../../cardTier';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { collectQuotaRowInstants, pickUrgentRowId } from '../../resetSchedule';
@@ -198,21 +198,28 @@ export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<Antigrav
                 return (
                   <div key={bucket.id} className={classes.quotaRow}>
                     <div className={classes.quotaRowHeader}>
-                      <span className={classes.quotaModel} title={bucketDescription}>
-                        {bucketLabel}
-                      </span>
+                      <Tooltip content={bucketDescription}>
+                        <span
+                          className={classes.quotaModel}
+                          tabIndex={bucketDescription ? 0 : undefined}
+                        >
+                          {bucketLabel}
+                        </span>
+                      </Tooltip>
                       <div className={classes.quotaMeta}>
                         <span className={classes.quotaPercent}>{percentLabel}</span>
-                        <span
-                          className={
-                            soon
-                              ? `${classes.quotaReset} ${classes.quotaResetRelativeSoon}`
-                              : classes.quotaReset
-                          }
-                          title={soon ? t('quota_management.soonest_row_hint') : undefined}
-                        >
-                          {resetLabel}
-                        </span>
+                        <Tooltip content={soon ? t('quota_management.soonest_row_hint') : null}>
+                          <span
+                            className={
+                              soon
+                                ? `${classes.quotaReset} ${classes.quotaResetRelativeSoon}`
+                                : classes.quotaReset
+                            }
+                            tabIndex={soon ? 0 : undefined}
+                          >
+                            {resetLabel}
+                          </span>
+                        </Tooltip>
                       </div>
                     </div>
                     <QuotaMeter percent={percent} classes={classes} index={index} />

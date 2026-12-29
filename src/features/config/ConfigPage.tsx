@@ -6,6 +6,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useRevealGroup } from '@/hooks/motion';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useVisualConfig } from '@/hooks/useVisualConfig';
+import { optionalLocalStorage } from '@/services/storage/optionalLocalStorage';
 import { configDraftErrorMessage } from './configDraftError';
 import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
 import {
@@ -82,15 +83,19 @@ export function ConfigPage() {
     rebaseVisualValuesFromYaml,
     applyVisualChangesToYaml,
     setVisualValues,
+    literalDrafts,
+    setLiteralDraft,
   } = useVisualConfig();
 
   const [mode, setMode] = useState<ConfigEditorMode>(() =>
-    requestedFieldEntry ? 'visual' : readSavedMode(localStorage.getItem(CONFIG_MODE_STORAGE_KEY))
+    requestedFieldEntry
+      ? 'visual'
+      : readSavedMode(optionalLocalStorage.getItem(CONFIG_MODE_STORAGE_KEY))
   );
   const [activeSection, setActiveSection] = useState<ConfigTabId>(
     () =>
       requestedFieldEntry?.sectionId ??
-      readSavedSection(localStorage.getItem(CONFIG_SECTION_STORAGE_KEY))
+      readSavedSection(optionalLocalStorage.getItem(CONFIG_SECTION_STORAGE_KEY))
   );
   const handledRequestedFieldRef = useRef<string | null>(null);
   // 首载入场：挂载后一个预算周期内为 true；此后切 tab 新挂载的卡片不再播入场。
@@ -102,7 +107,7 @@ export function ConfigPage() {
 
   // 旧「简单/完整」双模式已退役，清掉遗留的持久化键。
   useEffect(() => {
-    localStorage.removeItem(LEGACY_EDITOR_MODE_STORAGE_KEY);
+    optionalLocalStorage.removeItem(LEGACY_EDITOR_MODE_STORAGE_KEY);
   }, []);
 
   const doc = useConfigDocument({
@@ -117,8 +122,10 @@ export function ConfigPage() {
 
   const disableControls = connectionStatus !== 'connected';
   const blockingParseError = blockingVisualParseError(mode, doc.sourceDirty, visualParseError);
+  // Field edits stay a visual save when they are only being viewed as source.
+  const savesVisualValues = !doc.sourceDirty && (mode === 'visual' || visualDirty);
   const hasVisualValidationErrors =
-    mode === 'visual' &&
+    savesVisualValues &&
     (Object.values(visualValidationErrors).some(Boolean) || visualHasPayloadValidationErrors);
 
   const unsavedChangesDialog = useMemo(
@@ -142,7 +149,7 @@ export function ConfigPage() {
     if (mode !== 'visual' || !visualParseError) return;
 
     setMode('source');
-    localStorage.setItem(CONFIG_MODE_STORAGE_KEY, 'source');
+    optionalLocalStorage.setItem(CONFIG_MODE_STORAGE_KEY, 'source');
     showNotification(
       t('config_management.visual_mode_unavailable_detail', { message: visualParseError }),
       'error'
@@ -153,11 +160,11 @@ export function ConfigPage() {
   // → 源码：物化可视化脏字段供查看，但不把同步动作记作用户源码编辑；
   // → 可视化：源码草稿必须先保存或放弃；纯查看源码往返保留字段级 dirty。
   const handleModeChange = useCallback(
-    (nextMode: ConfigEditorMode) => {
-      if (nextMode === mode) return;
+    (nextMode: ConfigEditorMode): boolean => {
+      if (nextMode === mode) return true;
       if (nextMode === 'visual' && doc.sourceDirty) {
         showNotification(t('config_management.source_changes_before_visual'), 'warning');
-        return;
+        return false;
       }
 
       if (nextMode === 'source') {
@@ -168,7 +175,7 @@ export function ConfigPage() {
           if (nextContent !== doc.content) doc.syncContentFromVisual(nextContent);
         } catch (error) {
           showNotification(configDraftErrorMessage(t, error), 'error');
-          return;
+          return false;
         }
       } else if (shouldReloadVisualDraft(doc.sourceDirty, visualParseError)) {
         const result = loadVisualValuesFromYaml(doc.content);
@@ -177,12 +184,13 @@ export function ConfigPage() {
             t('config_management.visual_mode_unavailable_detail', { message: result.error }),
             'error'
           );
-          return;
+          return false;
         }
       }
 
       setMode(nextMode);
-      localStorage.setItem(CONFIG_MODE_STORAGE_KEY, nextMode);
+      optionalLocalStorage.setItem(CONFIG_MODE_STORAGE_KEY, nextMode);
+      return true;
     },
     [
       applyVisualChangesToYaml,
@@ -198,7 +206,7 @@ export function ConfigPage() {
 
   const handleSectionChange = useCallback((sectionId: ConfigTabId) => {
     setActiveSection(sectionId);
-    localStorage.setItem(CONFIG_SECTION_STORAGE_KEY, sectionId);
+    optionalLocalStorage.setItem(CONFIG_SECTION_STORAGE_KEY, sectionId);
   }, []);
 
   const { jumpToField } = useFieldJump({
@@ -207,12 +215,18 @@ export function ConfigPage() {
   });
 
   useEffect(() => {
-    if (!requestedFieldEntry || handledRequestedFieldRef.current === requestedFieldEntry.fieldId) {
+    if (!requestedFieldEntry) {
+      handledRequestedFieldRef.current = null;
       return;
     }
+    if (handledRequestedFieldRef.current === requestedFieldEntry.fieldId) return;
+    // Leaving the source editor needs the loaded document.
+    if (mode !== 'visual' && doc.loading) return;
 
     handledRequestedFieldRef.current = requestedFieldEntry.fieldId;
-    localStorage.setItem(CONFIG_MODE_STORAGE_KEY, 'visual');
+    // Unsaved or broken source text keeps its editor; the link stays in the address bar.
+    if (!handleModeChange('visual')) return;
+    optionalLocalStorage.setItem(CONFIG_MODE_STORAGE_KEY, 'visual');
     jumpToField(requestedFieldEntry);
 
     const nextSearchParams = new URLSearchParams(location.search);
@@ -227,10 +241,13 @@ export function ConfigPage() {
       { replace: true }
     );
   }, [
+    doc.loading,
+    handleModeChange,
     jumpToField,
     location.hash,
     location.pathname,
     location.search,
+    mode,
     navigate,
     requestedFieldEntry,
   ]);
@@ -259,7 +276,7 @@ export function ConfigPage() {
     status,
     dirtyCount: visualDirtyFields.size,
     sourceDirty: doc.sourceDirty,
-    errorCount: mode === 'visual' ? totalErrors : 0,
+    errorCount: savesVisualValues ? totalErrors : 0,
   });
 
   const saveDisabled =
@@ -278,6 +295,8 @@ export function ConfigPage() {
       disableControls || doc.loading || doc.saving || doc.diffModalOpen || doc.recoveryRequired,
     animateIn: animateCards,
     onChange: setVisualValues,
+    literalDrafts,
+    onLiteralDraftChange: setLiteralDraft,
   };
 
   const renderActiveSection = () => {
@@ -303,8 +322,8 @@ export function ConfigPage() {
     <div className={styles.page} ref={revealRef}>
       <ConfigHeader
         meta={headerMeta}
-        reloadDisabled={doc.loading || doc.saving}
-        reloading={doc.loading}
+        reloadDisabled={disableControls || doc.loading || doc.saving}
+        reloading={!disableControls && doc.loading}
         onReload={doc.handleReload}
       />
 

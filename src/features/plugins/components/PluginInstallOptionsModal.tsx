@@ -11,6 +11,7 @@ import { isOfficialPlugin } from '../pluginResources';
 import {
   buildGitHubReleasesPageURL,
   fetchPluginReleaseVersions,
+  getCachedPluginReleaseVersions,
   isValidManualReleaseTag,
   supportsPluginVersionSelection,
   type PluginReleaseVersion,
@@ -24,9 +25,6 @@ import {
 import styles from './PluginInstallOptionsModal.module.scss';
 
 type InstallVersionMode = 'latest' | 'release' | 'manual';
-
-// Module-level so reopening the dialog for the same plugin does not refetch releases.
-const releaseVersionsCache = new Map<string, PluginReleaseVersion[]>();
 
 const formatReleaseDate = (value: string, locale: string) => {
   if (!value) return '';
@@ -78,7 +76,7 @@ export function PluginInstallOptionsModal({
     : '';
 
   if (releaseCacheKey !== loadedReleaseKey) {
-    const cached = releaseCacheKey ? releaseVersionsCache.get(releaseCacheKey) : undefined;
+    const cached = releaseCacheKey ? getCachedPluginReleaseVersions(entryRepository) : undefined;
     setLoadedReleaseKey(releaseCacheKey);
     setVersionMode('latest');
     setShowPrerelease(false);
@@ -94,14 +92,11 @@ export function PluginInstallOptionsModal({
   useEffect(() => {
     if (!entryKey || !supportsVersionSelection || !releasePageURL) return;
 
-    if (releaseVersionsCache.has(releaseCacheKey)) return;
-
     let active = true;
 
     fetchPluginReleaseVersions(entryRepository)
       .then((releases) => {
         if (!active) return;
-        releaseVersionsCache.set(releaseCacheKey, releases);
         setReleaseVersions(releases);
       })
       .catch((err: unknown) => {
@@ -327,6 +322,7 @@ export function PluginInstallOptionsModal({
                 id="plugin-store-install-version"
                 value={version}
                 onChange={(event) => onVersionChange(event.target.value)}
+                aria-label={t('plugin_store.install_version_manual_mode')}
                 placeholder={t('plugin_store.install_version_manual_placeholder')}
                 disabled={installing}
                 autoComplete="off"
@@ -352,7 +348,7 @@ export function PluginInstallOptionsModal({
               className={styles.releaseLink}
               href={releasePageURL}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               {t('plugin_store.install_version_releases_link')}
               <IconExternalLink size={14} />

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import type { ClaudeQuotaState } from '@/types';
 import { buildResetDisplay, formatQuotaResetTime, resolveResetMs } from '@/utils/quota';
 import { useNow } from '@/hooks/useNow';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { planValueClassForTier, resolveClaudeCardTier } from '../../cardTier';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
@@ -133,9 +134,11 @@ export function ClaudeQuotaBody({
         return (
           <div key={balance.key} className={classes.quotaRow}>
             <div className={classes.quotaRowHeader}>
-              <span className={classes.quotaModel} title={balance.key}>
-                {balance.key}
-              </span>
+              <Tooltip content={balance.key}>
+                <span className={classes.quotaModel} tabIndex={0}>
+                  {balance.key}
+                </span>
+              </Tooltip>
               <div className={classes.quotaMeta}>
                 <span className={classes.quotaPercent}>
                   {t('claude_quota.dollar_balance_remaining', {
@@ -186,11 +189,7 @@ export function ClaudeQuotaBody({
           const soon = window.id === soonestRowId;
 
           return (
-            <div
-              key={window.id}
-              className={classes.quotaRow}
-              title={soon ? t('quota_management.soonest_row_hint') : undefined}
-            >
+            <div key={window.id} className={classes.quotaRow}>
               <div className={classes.quotaRowHeader}>
                 <span className={classes.quotaModel}>{windowLabel}</span>
                 <div className={classes.quotaMeta}>

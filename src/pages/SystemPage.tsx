@@ -35,6 +35,7 @@ import { useRevealGroup } from '@/hooks/motion';
 import { formatDateTimeValue } from '@/utils/format';
 import { compareVersions } from '@/utils/compareVersions';
 import { classifyModels } from '@/utils/models';
+import { optionalLocalStorage } from '@/services/storage/optionalLocalStorage';
 import { STORAGE_KEY_AUTH } from '@/utils/constants';
 import { copyToClipboard } from '@/utils/clipboard';
 import iconGemini from '@/assets/icons/gemini.svg';
@@ -224,27 +225,29 @@ export function SystemPage() {
 
     if (!apiBase) {
       showNotification(t('notification.connection_required'), 'warning');
-      return;
+      return false;
     }
 
     setModelStatus(undefined);
     setModelsRequestLoading(true);
     try {
       const list = await fetchModelsFromStore(apiBase, resolveApiKey, forceRefresh);
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       if (notify) {
         showNotification(
           t('system_info.models_refresh_success', { count: list.length }),
           'success'
         );
       }
+      return true;
     } catch (err: unknown) {
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
       const suffix = message ? `: ${message}` : '';
       const text = `${t('system_info.models_error')}${suffix}`;
       setModelStatus({ type: 'error', message: text });
       if (notify) showNotification(text, 'error');
+      return false;
     } finally {
       if (isCurrent()) setModelsRequestLoading(false);
     }
@@ -260,9 +263,11 @@ export function SystemPage() {
     try {
       await modelsApi.refreshCatalog(isCurrent);
       if (!isCurrent()) return;
-      await fetchModels({ forceRefresh: true });
+      const reloaded = await fetchModels({ forceRefresh: true });
       if (!isCurrent()) return;
-      showNotification(t('system_info.models_catalog_refresh_success'), 'success');
+      if (reloaded) {
+        showNotification(t('system_info.models_catalog_refresh_success'), 'success');
+      }
     } catch (error: unknown) {
       if (!isCurrent()) return;
       const message = error instanceof Error ? error.message : '';
@@ -283,9 +288,8 @@ export function SystemPage() {
       confirmText: t('common.confirm'),
       onConfirm: () => {
         logout();
-        if (typeof localStorage === 'undefined') return;
         const keysToRemove = [STORAGE_KEY_AUTH, 'isLoggedIn', 'apiBase', 'apiUrl', 'managementKey'];
-        keysToRemove.forEach((key) => localStorage.removeItem(key));
+        keysToRemove.forEach((key) => optionalLocalStorage.removeItem(key));
         showNotification(t('notification.login_storage_cleared'), 'success');
       },
     });
@@ -346,14 +350,18 @@ export function SystemPage() {
         'error'
       );
     } finally {
-      setRequestLogSaving(false);
+      if (revision === apiClient.getConnectionRevision()) {
+        setRequestLogSaving(false);
+      }
     }
   };
 
   const handleVersionCheck = useCallback(async () => {
+    const revision = apiClient.getConnectionRevision();
     setCheckingVersion(true);
     try {
       const data = await versionApi.checkLatest();
+      if (revision !== apiClient.getConnectionRevision()) return;
       const latestRaw = data?.['latest-version'] ?? data?.latest_version ?? data?.latest ?? '';
       const latest = typeof latestRaw === 'string' ? latestRaw : String(latestRaw ?? '');
       const comparison = compareVersions(latest, serverVersion);
@@ -374,12 +382,15 @@ export function SystemPage() {
         showNotification(t('system_info.version_is_latest'), 'success');
       }
     } catch (error: unknown) {
+      if (revision !== apiClient.getConnectionRevision()) return;
       const message =
         error instanceof Error ? error.message : typeof error === 'string' ? error : '';
       const suffix = message ? `: ${message}` : '';
       showNotification(`${t('system_info.version_check_error')}${suffix}`, 'error');
     } finally {
-      setCheckingVersion(false);
+      if (revision === apiClient.getConnectionRevision()) {
+        setCheckingVersion(false);
+      }
     }
   }, [serverVersion, showNotification, t]);
 

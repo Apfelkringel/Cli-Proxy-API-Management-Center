@@ -1,7 +1,7 @@
 export const formatCompact = (value: number, language: string) =>
   new Intl.NumberFormat(language, {
     notation: 'compact',
-    maximumFractionDigits: value >= 1e6 ? 1 : 0,
+    maximumFractionDigits: Math.abs(value) >= 1e3 ? 1 : 0,
   }).format(value);
 
 export const formatDollars = (value: number, language: string) => {
@@ -38,4 +38,25 @@ export function niceCeil(value: number): number {
   const normalized = value / magnitude;
   const step = STEP_LADDER.find((candidate) => normalized <= candidate) ?? 10;
   return step * magnitude;
+}
+
+/** Format a Y-axis tick without rounding fractional values (e.g. 1.5 -> 2). */
+export function formatChartAxisValue(
+  value: number,
+  metric: 'tokens' | 'requests' | 'cost',
+  language: string
+): string {
+  if (metric === 'cost') {
+    if (value === 0) return `${formatCompact(0, language)} $`;
+    if (value < 1) return formatDollars(value, language);
+    if (value >= 1e3) return `${formatCompact(value, language)} $`;
+    return `${new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(value)} $`;
+  }
+  if (metric === 'tokens' && Math.abs(value) >= 1e3) {
+    return formatCompact(value, language);
+  }
+  if (Number.isInteger(value)) {
+    return formatNumber(value, language);
+  }
+  return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(value);
 }

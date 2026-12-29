@@ -10,6 +10,7 @@ test.skipIf(!origin || !playwright)(
     const browser = await chromium.launch({ channel: 'chrome' });
     try {
       const page = await browser.newPage({ locale: 'en-US', reducedMotion: 'reduce' });
+      await page.addInitScript(() => localStorage.setItem('cli-proxy-chosen-language', 'en'));
       const target = { name: 'fixture.json', auth_index: '7' };
       const signInRequired = {
         type: 'codex',
@@ -42,7 +43,10 @@ test.skipIf(!origin || !playwright)(
         }) => {
           const req = route.request();
           const path = new URL(req.url()).pathname.replace('/v8/management', '');
-          if (req.method() === 'POST') posts.push([path, req.postDataJSON()]);
+          // The cards load their limits on their own; only sign-in requests count here.
+          if (req.method() === 'POST' && path !== '/requests/api-call') {
+            posts.push([path, req.postDataJSON()]);
+          }
           if (path === '/oauth/auth-url' && holdStart) {
             await new Promise<void>((resolve) => {
               releaseStart = resolve;

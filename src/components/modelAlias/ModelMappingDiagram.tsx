@@ -22,18 +22,19 @@ import {
   SettingsSourceModal,
 } from './ModelMappingDiagramModals';
 import type {
-  AliasNode,
   AuthFileModelItem,
   ContextMenuState,
   DiagramLine,
   SourceNode,
 } from './ModelMappingDiagramTypes';
 import { hasModelAliasConflict } from './aliasValidation';
+import { buildModelMappingDiagramData } from './diagramData';
 import styles from './ModelMappingDiagram.module.scss';
 
 export interface ModelMappingDiagramProps {
   modelAlias: Record<string, OAuthModelAliasEntry[]>;
   allProviderModels?: Record<string, AuthFileModelItem[]>;
+  disabled?: boolean;
   onUpdate?: (provider: string, sourceModel: string, newAlias: string) => void;
   onDeleteLink?: (provider: string, sourceModel: string, alias: string) => void;
   onToggleFork?: (provider: string, sourceModel: string, alias: string, fork: boolean) => void;
@@ -70,6 +71,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     {
       modelAlias,
       allProviderModels = {},
+      disabled = false,
       onUpdate,
       onDeleteLink,
       onToggleFork,
@@ -92,6 +94,15 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
       );
     }, []);
 
+    const canUpdate = !disabled && Boolean(onUpdate);
+    const canDeleteLink = !disabled && Boolean(onDeleteLink);
+    const canToggleFork = !disabled && Boolean(onToggleFork);
+    const canRenameAlias = !disabled && Boolean(onRenameAlias);
+    const canDeleteAlias = !disabled && Boolean(onDeleteAlias);
+    const canEditProvider = !disabled && Boolean(onEditProvider);
+    const canDeleteProvider = !disabled && Boolean(onDeleteProvider);
+    const canEditLinkSettings = canDeleteLink || canToggleFork;
+
     const containerRef = useRef<HTMLDivElement>(null);
     const [lines, setLines] = useState<DiagramLine[]>([]);
     const [draggedSource, setDraggedSource] = useState<SourceNode | null>(null);
@@ -113,84 +124,14 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     const [settingsAlias, setSettingsAlias] = useState<string | null>(null);
     const [settingsSourceId, setSettingsSourceId] = useState<string | null>(null);
 
-    // Parse data: each source model (provider+name) and each alias is distinct by id; 1 source -> many aliases.
-    const { aliasNodes, providerNodes } = useMemo(() => {
-      const sourceMap = new Map<
-        string,
-        { provider: string; name: string; aliases: Map<string, boolean> }
-      >();
-      const aliasSet = new Set<string>();
+    const activeContextMenu = disabled ? null : contextMenu;
+    const activeRenameState = canRenameAlias ? renameState : null;
+    const activeAddAliasOpen = canUpdate && addAliasOpen;
 
-      // 1. Existing mappings: group by (provider, name), each source has a set of aliases
-      Object.entries(modelAlias).forEach(([provider, mappings]) => {
-        (mappings ?? []).forEach((m) => {
-          const name = (m?.name || '').trim();
-          const alias = (m?.alias || '').trim();
-          if (!name || !alias) return;
-
-          const pk = `${provider.toLowerCase()}::${name.toLowerCase()}`;
-          if (!sourceMap.has(pk)) {
-            sourceMap.set(pk, { provider, name, aliases: new Map() });
-          }
-          sourceMap.get(pk)!.aliases.set(alias, m?.fork === true);
-          aliasSet.add(alias);
-        });
-      });
-
-      // 2. Unmapped models from allProviderModels (no mapping yet)
-      Object.entries(allProviderModels).forEach(([provider, models]) => {
-        (models ?? []).forEach((m) => {
-          const name = (m.id || '').trim();
-          if (!name) return;
-          const pk = `${provider.toLowerCase()}::${name.toLowerCase()}`;
-          if (sourceMap.has(pk)) {
-            // Already in sourceMap from mappings; keep provider from mapping for correct grouping.
-            return;
-          }
-          sourceMap.set(pk, { provider, name, aliases: new Map() });
-        });
-      });
-
-      // 3. Source nodes: distinct by id = provider::name
-      const sources: SourceNode[] = Array.from(sourceMap.entries())
-        .map(([id, v]) => ({
-          id,
-          provider: v.provider,
-          name: v.name,
-          aliases: Array.from(v.aliases.entries()).map(([alias, fork]) => ({ alias, fork })),
-        }))
-        .sort((a, b) => {
-          if (a.provider !== b.provider) return a.provider.localeCompare(b.provider);
-          return a.name.localeCompare(b.name);
-        });
-
-      // 4. Extra aliases (no mapping yet)
-      extraAliases.forEach((alias) => aliasSet.add(alias));
-
-      // 5. Alias nodes: distinct by id = alias; sources = SourceNodes that have this alias in their aliases
-      const aliasNodesList: AliasNode[] = Array.from(aliasSet)
-        .map((alias) => ({
-          id: alias,
-          alias,
-          sources: sources.filter((s) => s.aliases.some((entry) => entry.alias === alias)),
-        }))
-        .sort((a, b) => {
-          if (b.sources.length !== a.sources.length) return b.sources.length - a.sources.length;
-          return a.alias.localeCompare(b.alias);
-        });
-
-      // 6. Group sources by provider
-      const providerMap = new Map<string, SourceNode[]>();
-      sources.forEach((s) => {
-        if (!providerMap.has(s.provider)) providerMap.set(s.provider, []);
-        providerMap.get(s.provider)!.push(s);
-      });
-      const providerNodesList = Array.from(providerMap.entries())
-        .map(([provider, providerSources]) => ({ provider, sources: providerSources }))
-        .sort((a, b) => a.provider.localeCompare(b.provider));
-
-      return { aliasNodes: aliasNodesList, providerNodes: providerNodesList };
-    }, [modelAlias, allProviderModels, extraAliases]);
+    const { aliasNodes, providerNodes } = useMemo(
+      () => buildModelMappingDiagramData(modelAlias, allProviderModels, extraAliases),
+      [modelAlias, allProviderModels, extraAliases]
+    );
 
     // Track element positions
     const providerRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -263,7 +204,8 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
 
           source.aliases.forEach((aliasEntry) => {
             const sourceEl = sourceRefs.current.get(source.id);
-            const aliasEl = aliasRefs.current.get(aliasEntry.alias);
+            const aliasKey = aliasEntry.alias.toLowerCase();
+            const aliasEl = aliasRefs.current.get(aliasKey);
             if (!sourceEl || !aliasEl) return;
 
             const sourceRect = sourceEl.getBoundingClientRect();
@@ -276,7 +218,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
             const y2 = aliasRect.top + aliasRect.height / 2 - containerRect.top;
 
             newLines.push({
-              id: `${source.id}-${aliasEntry.alias}`,
+              id: `${source.id}-${aliasKey}`,
               path: bezier(x1, y1, x2, y2),
               color,
             });
@@ -329,9 +271,15 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
       return () => observer.disconnect();
     }, [updateLines]);
 
+    const hasSourceAlias = (source: SourceNode, alias: string) => {
+      const targetKey = alias.toLowerCase();
+      return source.aliases.some((entry) => entry.alias.toLowerCase() === targetKey);
+    };
+
     // Drag and Drop handlers
     // 1. Source -> Alias
     const handleDragStart = (e: DragEvent, source: SourceNode) => {
+      if (!canUpdate) return;
       setTapSourceId(null);
       setTapAlias(null);
       setDraggedSource(source);
@@ -340,23 +288,20 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     };
 
     const handleDragOver = (e: DragEvent, alias: string) => {
-      if (!draggedSource || draggedSource.aliases.some((entry) => entry.alias === alias)) return;
+      if (!canUpdate || !draggedSource || hasSourceAlias(draggedSource, alias)) return;
       e.preventDefault(); // Allow drop
       e.dataTransfer.dropEffect = 'link';
       setDropTargetAlias(alias);
     };
 
-    const handleDragLeave = () => {
+    const handleDragLeave = (e: DragEvent) => {
+      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
       setDropTargetAlias(null);
     };
 
     const handleDrop = (e: DragEvent, alias: string) => {
       e.preventDefault();
-      if (
-        draggedSource &&
-        !draggedSource.aliases.some((entry) => entry.alias === alias) &&
-        onUpdate
-      ) {
+      if (canUpdate && draggedSource && !hasSourceAlias(draggedSource, alias) && onUpdate) {
         onUpdate(draggedSource.provider, draggedSource.name, alias);
       }
       setDraggedSource(null);
@@ -365,6 +310,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
 
     // 2. Alias -> Source
     const handleDragStartAlias = (e: DragEvent, alias: string) => {
+      if (!canUpdate) return;
       setTapSourceId(null);
       setTapAlias(null);
       setDraggedAlias(alias);
@@ -373,23 +319,20 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     };
 
     const handleDragOverSource = (e: DragEvent, source: SourceNode) => {
-      if (!draggedAlias || source.aliases.some((entry) => entry.alias === draggedAlias)) return;
+      if (!canUpdate || !draggedAlias || hasSourceAlias(source, draggedAlias)) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'link';
       setDropTargetSource(source.id);
     };
 
-    const handleDragLeaveSource = () => {
+    const handleDragLeaveSource = (e: DragEvent) => {
+      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
       setDropTargetSource(null);
     };
 
     const handleDropOnSource = (e: DragEvent, source: SourceNode) => {
       e.preventDefault();
-      if (
-        draggedAlias &&
-        !source.aliases.some((entry) => entry.alias === draggedAlias) &&
-        onUpdate
-      ) {
+      if (canUpdate && draggedAlias && !hasSourceAlias(source, draggedAlias) && onUpdate) {
         onUpdate(source.provider, source.name, draggedAlias);
       }
       setDraggedAlias(null);
@@ -403,6 +346,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     ) => {
       e.preventDefault();
       e.stopPropagation();
+      if (disabled) return;
       setContextMenu({
         x: e.clientX,
         y: e.clientY,
@@ -426,7 +370,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     );
 
     const handleTapSelectSource = (source: SourceNode) => {
-      if (!onUpdate) return;
+      if (!canUpdate || !onUpdate) return;
       if (tapSourceId === source.id) {
         setTapSourceId(null);
         return;
@@ -444,8 +388,8 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     };
 
     const handleTapSelectAlias = (alias: string) => {
-      if (!onUpdate) return;
-      if (tapAlias === alias) {
+      if (!canUpdate || !onUpdate) return;
+      if (tapAlias?.toLowerCase() === alias.toLowerCase()) {
         setTapAlias(null);
         return;
       }
@@ -465,7 +409,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     };
 
     const handleUnlinkSource = (provider: string, sourceModel: string, alias: string) => {
-      if (onDeleteLink) onDeleteLink(provider, sourceModel, alias);
+      if (canDeleteLink && onDeleteLink) onDeleteLink(provider, sourceModel, alias);
     };
 
     const handleToggleFork = (
@@ -474,10 +418,11 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
       alias: string,
       value: boolean
     ) => {
-      if (onToggleFork) onToggleFork(provider, sourceModel, alias, value);
+      if (canToggleFork && onToggleFork) onToggleFork(provider, sourceModel, alias, value);
     };
 
     const handleAddAlias = () => {
+      if (!canUpdate) return;
       closeContextMenu();
       setAddAliasOpen(true);
       setAddAliasValue('');
@@ -485,6 +430,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     };
 
     const handleAddAliasSubmit = () => {
+      if (!canUpdate) return;
       const trimmed = addAliasValue.trim();
       if (!trimmed) {
         setAddAliasError(t('oauth_model_alias.diagram_please_enter_alias'));
@@ -504,6 +450,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     };
 
     const handleRenameClick = (oldAlias: string) => {
+      if (!canRenameAlias) return;
       closeContextMenu();
       setRenameState({ oldAlias });
       setRenameValue(oldAlias);
@@ -511,12 +458,13 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
     };
 
     const handleRenameSubmit = () => {
+      if (!canRenameAlias || !activeRenameState) return;
       const trimmed = renameValue.trim();
       if (!trimmed) {
         setRenameError(t('oauth_model_alias.diagram_please_enter_alias'));
         return;
       }
-      if (trimmed === renameState?.oldAlias) {
+      if (trimmed === activeRenameState.oldAlias) {
         setRenameState(null);
         return;
       }
@@ -524,34 +472,39 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
         hasModelAliasConflict(
           aliasNodes.map((alias) => alias.alias),
           trimmed,
-          renameState?.oldAlias
+          activeRenameState.oldAlias
         )
       ) {
         setRenameError(t('oauth_model_alias.diagram_alias_exists'));
         return;
       }
-      if (onRenameAlias && renameState) onRenameAlias(renameState.oldAlias, trimmed);
-      if (extraAliases.includes(renameState?.oldAlias ?? '')) {
-        setExtraAliases((prev) => prev.map((a) => (a === renameState?.oldAlias ? trimmed : a)));
-      }
+      if (onRenameAlias) onRenameAlias(activeRenameState.oldAlias, trimmed);
+      const oldKey = activeRenameState.oldAlias.toLowerCase();
+      setExtraAliases((prev) =>
+        prev.some((a) => a.toLowerCase() === oldKey)
+          ? prev.map((a) => (a.toLowerCase() === oldKey ? trimmed : a))
+          : prev
+      );
       setRenameState(null);
     };
 
     const handleDeleteClick = (alias: string) => {
+      if (!canDeleteAlias) return;
       closeContextMenu();
-      const node = aliasNodes.find((n) => n.alias === alias);
+      const targetKey = alias.toLowerCase();
+      const node = aliasNodes.find((n) => n.alias.toLowerCase() === targetKey);
       if (!node) return;
 
-      if (node.sources.length === 0) {
-        setExtraAliases((prev) => prev.filter((a) => a !== alias));
-      } else {
-        if (onDeleteAlias) onDeleteAlias(alias);
+      // Always drop from extraAliases so deleting a linked extra alias does not leave a zombie node.
+      setExtraAliases((prev) => prev.filter((a) => a.toLowerCase() !== targetKey));
+      if (node.sources.length > 0 && onDeleteAlias) {
+        onDeleteAlias(node.alias);
       }
     };
 
     return (
       <div className={[styles.scrollContainer, className].filter(Boolean).join(' ')}>
-        {enableTapLinking && onUpdate && (
+        {enableTapLinking && canUpdate && (
           <div className={styles.tapHint}>{t('oauth_model_alias.diagram_tap_hint')}</div>
         )}
         <div
@@ -591,11 +544,11 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
             collapsedProviders={collapsedProviders}
             sourceRefs={sourceRefs}
             getProviderColor={getProviderColor}
-            selectedSourceId={enableTapLinking ? tapSourceId : null}
-            onSelectSource={enableTapLinking ? handleTapSelectSource : undefined}
+            selectedSourceId={enableTapLinking && canUpdate ? tapSourceId : null}
+            onSelectSource={enableTapLinking && canUpdate ? handleTapSelectSource : undefined}
             draggedSource={draggedSource}
             dropTargetSource={dropTargetSource}
-            draggable={!!onUpdate}
+            draggable={canUpdate}
             onDragStart={handleDragStart}
             onDragEnd={() => {
               setDraggedSource(null);
@@ -612,9 +565,9 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
             aliasRefs={aliasRefs}
             dropTargetAlias={dropTargetAlias}
             draggedAlias={draggedAlias}
-            selectedAlias={enableTapLinking ? tapAlias : null}
-            onSelectAlias={enableTapLinking ? handleTapSelectAlias : undefined}
-            draggable={!!onUpdate}
+            selectedAlias={enableTapLinking && canUpdate ? tapAlias : null}
+            onSelectAlias={enableTapLinking && canUpdate ? handleTapSelectAlias : undefined}
+            draggable={canUpdate}
             onDragStart={handleDragStartAlias}
             onDragEnd={() => {
               setDraggedAlias(null);
@@ -629,32 +582,48 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
         </div>
 
         <DiagramContextMenu
-          contextMenu={contextMenu}
+          contextMenu={activeContextMenu}
           t={t}
           onRequestClose={() => setContextMenu(null)}
-          onAddAlias={handleAddAlias}
-          onRenameAlias={handleRenameClick}
-          onOpenAliasSettings={(alias) => {
-            setContextMenu(null);
-            setSettingsAlias(alias);
-          }}
-          onDeleteAlias={handleDeleteClick}
-          onEditProvider={(provider) => {
-            setContextMenu(null);
-            onEditProvider?.(provider);
-          }}
-          onDeleteProvider={(provider) => {
-            setContextMenu(null);
-            onDeleteProvider?.(provider);
-          }}
-          onOpenSourceSettings={(sourceId) => {
-            setContextMenu(null);
-            setSettingsSourceId(sourceId);
-          }}
+          onAddAlias={canUpdate ? handleAddAlias : undefined}
+          onRenameAlias={canRenameAlias ? handleRenameClick : undefined}
+          onOpenAliasSettings={
+            canEditLinkSettings
+              ? (alias) => {
+                  setContextMenu(null);
+                  setSettingsAlias(alias);
+                }
+              : undefined
+          }
+          onDeleteAlias={canDeleteAlias ? handleDeleteClick : undefined}
+          onEditProvider={
+            canEditProvider
+              ? (provider) => {
+                  setContextMenu(null);
+                  onEditProvider?.(provider);
+                }
+              : undefined
+          }
+          onDeleteProvider={
+            canDeleteProvider
+              ? (provider) => {
+                  setContextMenu(null);
+                  onDeleteProvider?.(provider);
+                }
+              : undefined
+          }
+          onOpenSourceSettings={
+            canEditLinkSettings
+              ? (sourceId) => {
+                  setContextMenu(null);
+                  setSettingsSourceId(sourceId);
+                }
+              : undefined
+          }
         />
 
         <RenameAliasModal
-          open={!!renameState}
+          open={Boolean(activeRenameState)}
           t={t}
           value={renameValue}
           error={renameError}
@@ -666,7 +635,7 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
           onSubmit={handleRenameSubmit}
         />
         <AddAliasModal
-          open={addAliasOpen}
+          open={activeAddAliasOpen}
           t={t}
           value={addAliasValue}
           error={addAliasError}
@@ -683,16 +652,16 @@ export const ModelMappingDiagram = forwardRef<ModelMappingDiagramRef, ModelMappi
           alias={settingsAlias}
           aliasNodes={aliasNodes}
           onClose={() => setSettingsAlias(null)}
-          onToggleFork={handleToggleFork}
-          onUnlink={handleUnlinkSource}
+          onToggleFork={canToggleFork ? handleToggleFork : undefined}
+          onUnlink={canDeleteLink ? handleUnlinkSource : undefined}
         />
         <SettingsSourceModal
           open={Boolean(settingsSourceId)}
           t={t}
           source={resolveSourceById(settingsSourceId)}
           onClose={() => setSettingsSourceId(null)}
-          onToggleFork={handleToggleFork}
-          onUnlink={handleUnlinkSource}
+          onToggleFork={canToggleFork ? handleToggleFork : undefined}
+          onUnlink={canDeleteLink ? handleUnlinkSource : undefined}
         />
       </div>
     );

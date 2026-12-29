@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui/Modal';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
+import { isSafeHttpUrl } from '@/utils/safeUrl';
 import iconCodex from '@/assets/icons/codex.svg';
 import { authFilesApi } from '@/services/api/authFiles';
 import { captureSiwcBindingApi, oauthApi, type SiwcBindResponse } from '@/services/api/oauth';
@@ -113,12 +115,11 @@ export function SiwcBindDialog({ open, onClose, onViewAuthFiles }: SiwcBindDialo
       onResult: (result) => {
         if (!attempt.isCurrent()) return;
         const state = result.state;
-        const url = new URL(result.url);
         if (
           result.status !== 'ok' ||
           result.flow !== 'siwc_bind' ||
           !state ||
-          !['https:', 'http:'].includes(url.protocol) ||
+          !isSafeHttpUrl(result.url) ||
           !(result.expires_in > 0)
         ) {
           throw new Error('Invalid binding session');
@@ -126,18 +127,19 @@ export function SiwcBindDialog({ open, onClose, onViewAuthFiles }: SiwcBindDialo
         setSession(result);
         setPhase('wait');
         const expiresAt = Date.now() + result.expires_in * 1000;
-        attempt.poll<{ status: 'wait' | 'ok' | 'error' | 'expired' }>(
+        attempt.poll<{ status: 'wait' | 'ok' | 'error' | 'expired'; adoption_error?: string }>(
           () =>
             Date.now() >= expiresAt
               ? Promise.resolve({ status: 'expired' as const })
               : oauthApi.getAuthStatus(state, attempt.signal),
           (result) => {
-            setPhase(result.status);
-            if (result.status === 'ok') {
-              startup.complete();
-              notifyAuthFilesChanged();
-            }
-            return result.status === 'wait';
+            const nextPhase =
+              result.status === 'ok' && result.adoption_error?.trim() ? 'error' : result.status;
+            setPhase(nextPhase);
+            if (nextPhase === 'ok') startup.complete();
+            // The credential is saved even when the running proxy could not adopt it.
+            if (result.status === 'ok') notifyAuthFilesChanged();
+            return nextPhase === 'wait';
           },
           () => setPhase('error'),
           2000
@@ -378,14 +380,15 @@ function TargetPicker({
               />
               <span className={styles.radio} aria-hidden="true" />
               <span className={styles.optionText}>
-                <span
-                  className={`${styles.optionName} ${
-                    identity.kind === 'fileName' ? styles.optionNameMono : ''
-                  }`}
-                  title={identity.fullName}
-                >
-                  {identity.primary || stripJsonExtension(file.name)}
-                </span>
+                <Tooltip content={identity.fullName}>
+                  <span
+                    className={`${styles.optionName} ${
+                      identity.kind === 'fileName' ? styles.optionNameMono : ''
+                    }`}
+                  >
+                    {identity.primary || stripJsonExtension(file.name)}
+                  </span>
+                </Tooltip>
                 {meta && <span className={styles.optionMeta}>{meta}</span>}
               </span>
               <SiwcStatusBadge status={getSiwcBindingStatus(file)} withLabel={false} />
@@ -411,12 +414,13 @@ function TargetSummary({ file }: { file: AuthFileItem }) {
   return (
     <div className={styles.summary}>
       <span className={styles.summaryLabel}>{t('siwc.target')}</span>
-      <span
-        className={`${styles.summaryName} ${identity.kind === 'fileName' ? styles.optionNameMono : ''}`}
-        title={identity.fullName}
-      >
-        {identity.primary || stripJsonExtension(file.name)}
-      </span>
+      <Tooltip content={identity.fullName}>
+        <span
+          className={`${styles.summaryName} ${identity.kind === 'fileName' ? styles.optionNameMono : ''}`}
+        >
+          {identity.primary || stripJsonExtension(file.name)}
+        </span>
+      </Tooltip>
       <SiwcStatusBadge status={getSiwcBindingStatus(file)} withLabel={false} />
     </div>
   );
@@ -454,26 +458,29 @@ function Step({
 
 function OpenStep({ url }: { url?: string }) {
   const { t } = useTranslation();
-  const parts = url ? splitAuthUrl(url) : null;
+  const safeUrl = isSafeHttpUrl(url) ? url!.trim() : undefined;
+  const parts = safeUrl ? splitAuthUrl(safeUrl) : null;
   return (
     <Step title={t('siwc.step_open')}>
-      <div className={dialogStyles.urlField} aria-busy={!url}>
-        {parts ? (
-          <span className={dialogStyles.urlText} title={url}>
-            <span className={dialogStyles.urlHost}>{parts.host}</span>
-            <span className={dialogStyles.urlRest}>{parts.rest}</span>
-          </span>
+      <div className={dialogStyles.urlField} aria-busy={!safeUrl}>
+        {parts && safeUrl ? (
+          <Tooltip content={safeUrl}>
+            <span className={dialogStyles.urlText}>
+              <span className={dialogStyles.urlHost}>{parts.host}</span>
+              <span className={dialogStyles.urlRest}>{parts.rest}</span>
+            </span>
+          </Tooltip>
         ) : (
           <span className={dialogStyles.urlSkeleton} aria-label={t('siwc.starting')} />
         )}
-        {url && <CopyButton value={url} label={t('siwc.copy')} />}
+        {safeUrl && <CopyButton value={safeUrl} label={t('siwc.copy')} />}
       </div>
       <div>
         <button
           type="button"
           className={dialogStyles.primary}
-          disabled={!url}
-          onClick={() => url && window.open(url, '_blank', 'noopener,noreferrer')}
+          disabled={!safeUrl}
+          onClick={() => safeUrl && window.open(safeUrl, '_blank', 'noopener,noreferrer')}
         >
           {t('siwc.open')}
           <IconExternalLink size={14} aria-hidden="true" />
@@ -522,7 +529,7 @@ function CallbackStep({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={CALLBACK_PLACEHOLDER}
-          disabled={disabled}
+          disabled={disabled || submitting}
           autoComplete="off"
           spellCheck={false}
           aria-invalid={isError}

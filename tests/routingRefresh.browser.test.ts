@@ -46,6 +46,7 @@ test.skipIf(!origin || !playwright)(
           });
         }
       );
+      await page.addInitScript(() => localStorage.setItem('cli-proxy-chosen-language', 'en'));
       await page.goto(`${origin}/#/routing`);
       await page.locator('input[type=password]').fill('fixture-only');
       await page.getByRole('button', { name: /^Login$/i }).click();
@@ -54,7 +55,7 @@ test.skipIf(!origin || !playwright)(
       await page.getByText(/^Loading models /).waitFor({ state: 'hidden' });
       expect(modelRequests).toBe(1);
       refreshing = true;
-      await page.getByTitle('Refresh All', { exact: true }).click();
+      await page.getByRole('button', { name: 'Refresh All', exact: true }).click();
       await page.getByRole('button', { name: 'Refresh', exact: true }).click();
       await page.getByLabel('Loading routing…').waitFor();
       expect(await retry.count()).toBe(0);

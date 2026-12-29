@@ -1,27 +1,28 @@
 import { useTranslation } from 'react-i18next';
 import type { PluginQuotaMetric, PluginQuotaState } from '@/types';
-import { InfoTip } from '@/components/ui/Tooltip';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import type { QuotaBodyProps } from '../../types';
 
-const formatReset = (value: string | undefined): string => {
+const formatReset = (value: string | undefined, locale?: string): string => {
   if (!value) return '-';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale);
 };
 
-const formatMetric = (metric: PluginQuotaMetric): string => {
+const formatMetric = (metric: PluginQuotaMetric, locale?: string): string => {
   const value =
     metric.format === 'currency' && metric.currency
-      ? new Intl.NumberFormat(undefined, { style: 'currency', currency: metric.currency }).format(
+      ? new Intl.NumberFormat(locale, { style: 'currency', currency: metric.currency }).format(
           metric.value
         )
-      : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(metric.value);
+      : new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(metric.value);
   return metric.unit ? `${value} ${metric.unit}` : value;
 };
 
 export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaState>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || undefined;
   const plan =
     quota.subscription?.tierName || quota.subscription?.plan || quota.subscription?.tierId;
 
@@ -38,7 +39,7 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
           {quota.summary.map((metric) => (
             <span key={metric.key} className={classes.codexPlanItem}>
               <span className={classes.codexPlanLabel}>{metric.label}</span>
-              <span className={classes.codexPlanValue}>{formatMetric(metric)}</span>
+              <span className={classes.codexPlanValue}>{formatMetric(metric, locale)}</span>
             </span>
           ))}
         </div>
@@ -59,14 +60,21 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
               return (
                 <div key={bucket.id} className={classes.quotaRow}>
                   <div className={classes.quotaRowHeader}>
-                    <span className={classes.quotaModel} title={bucket.description}>
-                      {bucket.label}
-                    </span>
+                    <Tooltip content={bucket.description}>
+                      <span
+                        className={classes.quotaModel}
+                        tabIndex={bucket.description ? 0 : undefined}
+                      >
+                        {bucket.label}
+                      </span>
+                    </Tooltip>
                     <div className={classes.quotaMeta}>
                       <span className={classes.quotaPercent}>
                         {t('plugin_quota.remaining_percent', { percent })}
                       </span>
-                      <span className={classes.quotaReset}>{formatReset(bucket.resetTime)}</span>
+                      <span className={classes.quotaReset}>
+                        {formatReset(bucket.resetTime, locale)}
+                      </span>
                     </div>
                   </div>
                   <QuotaMeter percent={percent} classes={classes} index={index} />

@@ -1,5 +1,6 @@
 import type { ChangeEvent, ReactNode } from 'react';
 import { IconCheck } from './icons';
+import { Tooltip } from './Tooltip';
 import styles from './SelectionCheckbox.module.scss';
 
 interface SelectionCheckboxProps {
@@ -33,8 +34,8 @@ export function SelectionCheckbox({
     onChange(event.target.checked);
   };
 
-  return (
-    <label className={rootClassName} title={title}>
+  const control = (
+    <label className={rootClassName}>
       <input
         className={styles.input}
         type="checkbox"
@@ -43,8 +44,12 @@ export function SelectionCheckbox({
         aria-label={ariaLabel}
         disabled={disabled}
       />
-      <span className={boxClassName}>{checked ? <IconCheck size={14} /> : null}</span>
-      {label ? <div className={textClassName}>{label}</div> : null}
+      <span className={boxClassName} aria-hidden="true">
+        {checked ? <IconCheck size={14} /> : null}
+      </span>
+      {label ? <span className={textClassName}>{label}</span> : null}
     </label>
   );
+
+  return title ? <Tooltip content={title}>{control}</Tooltip> : control;
 }

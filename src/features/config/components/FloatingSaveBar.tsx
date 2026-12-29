@@ -139,7 +139,8 @@ export function FloatingSaveBar(props: FloatingSaveBarProps) {
   };
 
   return createPortal(
-    <div className={styles.container} ref={containerRef}>
+    // Kept mounted only for the exit animation: it must not take clicks or focus any more.
+    <div className={styles.container} ref={containerRef} data-leaving={visible ? undefined : ''}>
       <div className={styles.bar} role="group" aria-label={t('config_management.status_dirty')}>
         <span className={`${styles.status} ${toneClass[statusTone]}`} aria-live="polite">
           {statusText}
@@ -149,7 +150,7 @@ export function FloatingSaveBar(props: FloatingSaveBarProps) {
             type="button"
             className={styles.ghostAction}
             onClick={onDiscard}
-            disabled={discardDisabled}
+            disabled={!visible || discardDisabled}
           >
             {t('config_management.actions.discard')}
           </button>
@@ -157,7 +158,7 @@ export function FloatingSaveBar(props: FloatingSaveBarProps) {
             type="button"
             className={styles.savePill}
             onClick={onSave}
-            disabled={saveDisabled}
+            disabled={!visible || saveDisabled}
           >
             {saving ? <LoadingSpinner size={14} /> : <IconCheck size={16} />}
             {t('config_management.actions.save')}

@@ -40,8 +40,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       return fullConfigCache.data;
     }
 
-    // 同一时刻合并多个 /config 请求（如 StrictMode 或多个页面同时触发）
-    if (inFlightConfigRequest) {
+    // 同一时刻合并多个非强制 /config 请求（如 StrictMode 或多个页面同时触发）；
+    // 强制刷新总是发起新请求，避免复用到保存前启动的旧 in-flight 响应。
+    if (!forceRefresh && inFlightConfigRequest) {
       return inFlightConfigRequest.promise;
     }
 

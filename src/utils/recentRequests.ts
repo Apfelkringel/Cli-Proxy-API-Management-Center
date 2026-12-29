@@ -174,8 +174,11 @@ export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]):
     ...normalizedBuckets.slice(-RECENT_REQUEST_BLOCK_COUNT),
   ];
 
-  const now = Date.now();
-  const windowStart = now - RECENT_REQUEST_BLOCK_COUNT * RECENT_REQUEST_BLOCK_DURATION_MS;
+  // The backend counts into fixed 10-minute wall-clock buckets.
+  const latestBoundary =
+    Math.floor(Date.now() / RECENT_REQUEST_BLOCK_DURATION_MS) * RECENT_REQUEST_BLOCK_DURATION_MS;
+  const windowStart =
+    latestBoundary - (RECENT_REQUEST_BLOCK_COUNT - 1) * RECENT_REQUEST_BLOCK_DURATION_MS;
 
   const blocks: StatusBlockState[] = [];
   const blockDetails: StatusBarData['blockDetails'] = [];

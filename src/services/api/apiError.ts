@@ -1,3 +1,4 @@
+import type { ApiError } from '@/types';
 import { isRecord } from '@/utils/helpers';
 
 export interface ParsedApiErrorResponse {
@@ -37,4 +38,43 @@ export const parseApiErrorResponse = (
     'Request failed';
 
   return { message, apiCode };
+};
+
+/**
+ * Enrich an ApiError whose response body was requested as a Blob (or custom text reader)
+ * so human-readable JSON (or opted-in non-HTML plain-text) error messages from the backend are preserved.
+ */
+export const enrichApiErrorFromBlob = async (
+  error: unknown,
+  readStream?: (stream: ReadableStream<Uint8Array>) => Promise<string>,
+  options?: { allowPlainText?: boolean }
+): Promise<void> => {
+  if (!(error instanceof Error)) return;
+  const apiError = error as ApiError;
+  const body = apiError.data ?? apiError.details;
+  let text: string;
+  try {
+    if (body instanceof Blob) {
+      text = await body.text();
+    } else if (readStream && body instanceof ReadableStream) {
+      text = await readStream(body);
+    } else {
+      return;
+    }
+  } catch {
+    return;
+  }
+
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  try {
+    const parsedJson: unknown = JSON.parse(trimmed);
+    const parsed = parseApiErrorResponse(parsedJson, apiError.message);
+    apiError.message = parsed.message;
+    if (parsed.apiCode !== undefined) apiError.apiCode = parsed.apiCode;
+  } catch {
+    if (options?.allowPlainText && !/^<[!a-z]/i.test(trimmed)) {
+      apiError.message = trimmed;
+    }
+  }
 };

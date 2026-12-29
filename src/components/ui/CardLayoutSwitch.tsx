@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconGrid3x3, IconLayoutDashboard, IconRows3 } from './icons';
 import { CARD_LAYOUTS, type CardLayout } from './cardLayout';
+import { Tooltip } from './Tooltip';
 import styles from './CardLayoutSwitch.module.scss';
 
 const LAYOUT_ICONS = {
@@ -51,23 +52,23 @@ export function CardLayoutSwitch({ value, onChange, disabled, className }: CardL
         const checked = value === layout;
         const label = t(`card_layout.${layout}`);
         return (
-          <button
-            key={layout}
-            ref={(node) => {
-              optionRefs.current[index] = node;
-            }}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            aria-label={label}
-            title={label}
-            tabIndex={checked ? 0 : -1}
-            disabled={disabled}
-            className={checked ? `${styles.option} ${styles.optionActive}` : styles.option}
-            onClick={() => onChange(layout)}
-          >
-            <Icon size={16} />
-          </button>
+          <Tooltip key={layout} content={label}>
+            <button
+              ref={(node) => {
+                optionRefs.current[index] = node;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              aria-label={label}
+              tabIndex={checked ? 0 : -1}
+              disabled={disabled}
+              className={checked ? `${styles.option} ${styles.optionActive}` : styles.option}
+              onClick={() => onChange(layout)}
+            >
+              <Icon size={16} />
+            </button>
+          </Tooltip>
         );
       })}
     </div>

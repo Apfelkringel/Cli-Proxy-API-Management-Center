@@ -248,12 +248,17 @@
   border: 1px solid var(--border-color);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  z-index: 9999;
+  z-index: 1050;
   min-width: 120px;
   overflow: hidden;
   padding: 4px 0;
 
   .menuItem {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font: inherit;
     padding: 8px 12px;
     font-size: 13px;
     color: var(--text-primary);
@@ -263,14 +268,17 @@
     align-items: center;
     gap: 8px;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background-color: var(--bg-secondary);
+      outline: none;
     }
 
     &.danger {
       color: var(--error-color);
 
-      &:hover {
+      &:hover,
+      &:focus-visible {
         background-color: var(--bg-error-light);
       }
     }

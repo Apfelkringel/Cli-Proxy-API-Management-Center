@@ -5,8 +5,10 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useNow } from '@/hooks/useNow';
+import { optionalLocalStorage } from '@/services/storage/optionalLocalStorage';
 import { useAuthStore } from '@/stores';
 import { UsageChart } from './UsageChart';
 import { UsageTiles } from './UsageTiles';
@@ -18,8 +20,8 @@ import {
   cacheHitRate,
   changeDrivers,
   compareRange,
+  disambiguateModelNames,
   familyOf,
-  modelName,
   programName,
   rangeStart,
   rankBy,
@@ -44,20 +46,12 @@ const TABLE_ROWS = 15;
 const RANGE_KEY = 'usagePage.range';
 
 const readRange = (): UsageRange => {
-  try {
-    const stored = localStorage.getItem(RANGE_KEY);
-    return USAGE_RANGES.find((range) => range === stored) ?? 'week';
-  } catch {
-    return 'week';
-  }
+  const stored = optionalLocalStorage.getItem(RANGE_KEY);
+  return USAGE_RANGES.find((range) => range === stored) ?? 'week';
 };
 
 const writeRange = (range: UsageRange) => {
-  try {
-    localStorage.setItem(RANGE_KEY, range);
-  } catch {
-    // The choice then lasts until the page is closed.
-  }
+  optionalLocalStorage.setItem(RANGE_KEY, range);
 };
 
 interface ChoiceProps<T extends string> {
@@ -141,6 +135,7 @@ export function UsagePage() {
   const renderTable = (title: string, items: Ranked[], isModels: boolean) => {
     const most = items[0]?.totals[metric] ?? 0;
     const { top, rest } = splitTail(items, TABLE_ROWS);
+    const modelLabels = isModels ? disambiguateModelNames(top.map(({ name }) => name)) : null;
     return (
       <div className={styles.tableWrap}>
         <table className={styles.table}>
@@ -155,22 +150,30 @@ export function UsagePage() {
             </tr>
           </thead>
           <tbody>
-            {top.map(({ name, totals }) => (
-              <tr key={name}>
-                <th scope="row">
-                  <span className={styles.name} title={isModels ? name : undefined}>
-                    {isModels ? modelName(name) : name || t('program_unknown')}
-                  </span>
-                  <span className={styles.share}>
-                    <i
-                      className={isModels ? chartStyles[familyOf(name)] : styles.shareFill}
-                      style={{ width: `${most > 0 ? (totals[metric] / most) * 100 : 0}%` }}
-                    />
-                  </span>
-                </th>
-                {renderCells(totals)}
-              </tr>
-            ))}
+            {top.map(({ name, totals }) => {
+              const displayLabel = isModels
+                ? (modelLabels?.get(name) ?? name)
+                : name || t('program_unknown');
+              const showRawTooltip = isModels && displayLabel !== name;
+              return (
+                <tr key={name}>
+                  <th scope="row">
+                    <Tooltip content={showRawTooltip ? name : null}>
+                      <span className={styles.name} tabIndex={showRawTooltip ? 0 : undefined}>
+                        {displayLabel}
+                      </span>
+                    </Tooltip>
+                    <span className={styles.share}>
+                      <i
+                        className={isModels ? chartStyles[familyOf(name)] : styles.shareFill}
+                        style={{ width: `${most > 0 ? (totals[metric] / most) * 100 : 0}%` }}
+                      />
+                    </span>
+                  </th>
+                  {renderCells(totals)}
+                </tr>
+              );
+            })}
             {rest && (
               <tr>
                 <th scope="row">{t('more_rows', { count: rest.count })}</th>

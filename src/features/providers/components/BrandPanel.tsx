@@ -15,6 +15,7 @@ import { BrandLogo } from './BrandLogo';
 import { ConnectionCard } from './ConnectionCard';
 import { ResourceCard } from './ResourceCard';
 import { ResourceToolbar } from './ResourceToolbar';
+import { formatDisplayUrl } from '@/utils/safeUrl';
 import styles from './BrandPanel.module.scss';
 
 const CASCADE_STEP_MS = 40;
@@ -54,17 +55,6 @@ interface BrandPanelProps {
   selectedGroupIndex?: number | null;
   onEditGroup: (section: NativeSection) => void;
   onToggleGroup: (section: NativeSection, disabled: boolean) => void;
-}
-
-// Connection URLs may include userinfo or query-string credentials; don't put them in the DOM.
-function connectionEndpoint(value: string): string | null {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-    return `${url.origin}${url.pathname === '/' ? '' : url.pathname}`;
-  } catch {
-    return null;
-  }
 }
 
 export function BrandPanel({
@@ -193,7 +183,7 @@ export function BrandPanel({
                 title: section.name,
                 prefix: section.prefix,
                 defaultClaudeEndpoint: group.id === 'claude' && !section.baseUrl,
-                endpoint: section.baseUrl ? connectionEndpoint(section.baseUrl) : null,
+                endpoint: formatDisplayUrl(section.baseUrl) || null,
                 keyCount: section.keyCount,
                 ...connectionCardSummary(section, usageByProvider),
               }}

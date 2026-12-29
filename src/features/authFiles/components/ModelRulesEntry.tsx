@@ -2,6 +2,7 @@ import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconChevronLeft, IconEyeOff, IconNetwork, IconRefreshCw } from '@/components/ui/icons';
+import { Tooltip } from '@/components/ui/Tooltip';
 import type { OAuthModelAliasEntry } from '@/types';
 import {
   getAuthFileIcon,
@@ -86,11 +87,13 @@ function Door({
           {visibleProviders.map((provider) => {
             const src = getAuthFileIcon(provider, resolvedTheme);
             return (
-              <span key={provider} className={styles.provider} title={getTypeLabel(t, provider)}>
-                <ProviderArtwork provider={provider} src={src}>
-                  {provider.charAt(0).toUpperCase()}
-                </ProviderArtwork>
-              </span>
+              <Tooltip key={provider} content={getTypeLabel(t, provider)}>
+                <span className={styles.provider}>
+                  <ProviderArtwork provider={provider} src={src}>
+                    {provider.charAt(0).toUpperCase()}
+                  </ProviderArtwork>
+                </span>
+              </Tooltip>
             );
           })}
           {hiddenProviders > 0 ? (

@@ -379,7 +379,9 @@
     "quota_refresh_single": "할당량 새로 고침",
     "quota_refresh_hint": "이 자격 증명의 할당량만 새로 고침합니다",
     "quota_refresh_success": "\"{{name}}\"의 할당량을 새로 고쳤습니다",
-    "quota_refresh_failed": "\"{{name}}\"의 할당량 새로 고침 실패: {{message}}"
+    "quota_refresh_failed": "\"{{name}}\"의 할당량 새로 고침 실패: {{message}}",
+    "delete_title": "파일 삭제",
+    "priority_invalid": "우선순위는 유효한 정수여야 합니다"
   },
   "antigravity_subscription": {
     "plan_unknown": "알 수 없음",
@@ -1084,7 +1086,8 @@
     "search_empty_desc": "다른 키워드를 시도하거나 필터를 초기화하세요.",
     "double_click_copy_hint": "더블클릭하여 원본 로그 줄을 복사하세요",
     "copy_success": "로그를 클립보드에 복사했습니다",
-    "copy_failed": "복사에 실패했습니다"
+    "copy_failed": "복사에 실패했습니다",
+    "clear_confirm_title": "로그 지우기"
   },
   "config_management": {
     "title": "설정 패널",
@@ -1140,7 +1143,8 @@
     "diff": {
       "title": "변경 사항 검토",
       "confirm": "저장 확인",
-      "no_changes": "감지된 변경 사항 없음"
+      "no_changes": "감지된 변경 사항 없음",
+      "refreshed": "서버에서 설정이 변경되었습니다. 업데이트된 비교 내용을 검토하고 다시 확인하세요."
     },
     "visual": {
       "serverExtras": {
@@ -1553,6 +1557,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "고급",
@@ -1609,7 +1614,11 @@
         "payload_replace_invalid_paths": "비어 있지 않은 JSON 경로를 하나 이상 입력하세요. 경로를 역할, all 또는 positions와 함께 지정할 수 없습니다.",
         "payload_replace_invalid_models": "비어 있지 않은 이름과 유효한 조건을 가진 모델을 하나 이상 추가하세요.",
         "payload_replace_invalid_replacements": "유효한 치환을 하나 이상 추가하세요. 리터럴 원본은 비워 둘 수 없으며 정규식은 Go RE2를 사용합니다. 치환 텍스트를 비우면 일치한 텍스트가 삭제됩니다.",
-        "invalid_catalog_source": "http(s) URL 또는 절대 파일 경로를 입력하세요."
+        "invalid_catalog_source": "http(s) URL 또는 절대 파일 경로를 입력하세요.",
+        "secret_key_too_long": "비밀 키는 UTF-8 기준 최대 72바이트여야 합니다",
+        "duplicate_key": "중복 키는 허용되지 않습니다",
+        "required_field": "필수 입력 항목입니다",
+        "invalid_channel": "채널 이름에는 /, \\ 또는 ..을 포함할 수 없습니다"
       },
       "common": {
         "edit": "편집",
@@ -1783,7 +1792,7 @@
     "value_off": "꺼짐",
     "save_success": "변경 {{count}}개를 저장했습니다",
     "save_partial": "저장이 중단되었습니다: {{name}} 기록 실패({{message}}). 적용됨 {{applied}}개, 실행 안 됨 {{skipped}}개.",
-    "save_conflict": "불러온 뒤 설정이 변경되어 설정 부분은 기록하지 않았습니다. 새로고침했으니 다시 배치한 뒤 저장하세요.",
+    "save_conflict": "불러온 뒤 설정이 변경되어 설정 부분은 기록하지 않았습니다. 새로고침했으며 변경 사항은 유지되었습니다. 검토한 뒤 다시 저장하세요.",
     "config_target": "설정",
     "unsaved_title": "저장하지 않은 라우팅 변경을 버릴까요?",
     "unsaved_message": "페이지를 떠나면 저장하지 않은 배치가 사라집니다.",
@@ -2006,7 +2015,8 @@
     "login_failed": "로그인 실패",
     "commercial_mode_restart_required": "상업 모드 설정이 변경되었습니다. 적용하려면 서비스를 재시작하세요",
     "copy_failed": "복사 실패",
-    "link_copied": "링크가 클립보드에 복사되었습니다"
+    "link_copied": "링크가 클립보드에 복사되었습니다",
+    "load_failed": "불러오기 실패"
   },
   "language": {
     "switch": "언어",
@@ -2508,5 +2518,8 @@
     "remove_pattern": "{{row}}행 정규식 규칙 삭제",
     "move_up": "{{row}}행 정규식 규칙 위로 이동",
     "move_down": "{{row}}행 정규식 규칙 아래로 이동"
+  },
+  "quota_timeline": {
+    "remaining_percent": "{{percent}}% 남음"
   }
 }

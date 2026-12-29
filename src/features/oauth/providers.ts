@@ -104,7 +104,7 @@ export const OAUTH_PROVIDERS: BuiltInOAuthProviderCard[] = [
     label: 'xAI',
     titleKey: 'auth_login.xai_oauth_title',
     icon: { light: iconGrok, dark: iconGrokDark },
-    flow: 'browser',
+    flow: 'device',
   },
   {
     kind: 'builtin',
@@ -145,7 +145,6 @@ export const CALLBACK_SUPPORTED = new Set<string>([
   'anthropic',
   'antigravity',
   'google-ultra',
-  'xai',
   'devin',
 ]);
 

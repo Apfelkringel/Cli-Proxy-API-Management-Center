@@ -1,7 +1,6 @@
 // 配置页 UI 状态的纯函数层：状态机、徽章分桶、脏字段归属、localStorage 读取。
 // 全部无副作用，由 tests/configUiState.test.ts 覆盖。
 
-import type { VisualConfigValidationErrors } from '@/types/visualConfig';
 import {
   COMMON_FIELD_IDS,
   CONFIG_SECTION_IDS,
@@ -12,6 +11,7 @@ import {
   type ConfigTabId,
 } from './constants';
 import { CONFIG_FIELD_SEARCH_INDEX, type VisualSectionId } from './searchIndex';
+import type { ConfigValidationErrors } from './validationTypes';
 
 /** 可视化编辑器暴露的配置项总数（头部 meta 行的「N 项配置」）。 */
 export const CONFIG_FIELD_COUNT = CONFIG_FIELD_SEARCH_INDEX.length;
@@ -51,7 +51,7 @@ export function resolveDirtyTabs(dirtyFields: ReadonlySet<string>): ReadonlySet<
 
 /** 每个 tab 的校验错误数（错误徽章）。payload 的校验以旗标计 1。 */
 export function countSectionErrors(
-  validationErrors: VisualConfigValidationErrors | undefined,
+  validationErrors: ConfigValidationErrors | undefined,
   hasPayloadValidationErrors: boolean
 ): Record<ConfigTabId, number> {
   const counts = Object.fromEntries(CONFIG_TAB_IDS.map((tabId) => [tabId, 0])) as Record<
@@ -74,7 +74,7 @@ export function countSectionErrors(
 
 /** 全页校验错误总数（头部 meta 行）。 */
 export function countTotalErrors(
-  validationErrors: VisualConfigValidationErrors | undefined,
+  validationErrors: ConfigValidationErrors | undefined,
   hasPayloadValidationErrors: boolean
 ): number {
   const fieldErrors = Object.values(validationErrors ?? {}).filter(Boolean).length;

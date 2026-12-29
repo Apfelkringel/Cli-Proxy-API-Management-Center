@@ -71,7 +71,7 @@ describe('global model catalog sync', () => {
     const post = spyOn(apiClient, 'post').mockResolvedValue({ ok: true, changed_providers: null });
     try {
       expect(await modelsApi.refreshCatalog()).toEqual({ changedProviders: [] });
-      expect(post).toHaveBeenCalledWith('/models/refresh');
+      expect(post).toHaveBeenCalledWith('/models/refresh', undefined, { timeout: 90_000 });
       post.mockResolvedValue({ ok: true, changed_providers: ['claude'] });
       expect(await modelsApi.refreshCatalog()).toEqual({ changedProviders: ['claude'] });
     } finally {
@@ -87,7 +87,7 @@ describe('global model catalog sync', () => {
     try {
       expect(await modelsApi.refreshCatalog(isCurrent)).toEqual({ changedProviders: [] });
       expect(capture).toHaveBeenCalledWith(isCurrent);
-      expect(post).toHaveBeenCalledWith('/models/refresh');
+      expect(post).toHaveBeenCalledWith('/models/refresh', undefined, { timeout: 90_000 });
     } finally {
       capture.mockRestore();
       post.mockRestore();

@@ -91,11 +91,7 @@ export function LoginForm({
             onChange={(event) => onApiBaseChange(event.target.value)}
           />
         ) : (
-          <div
-            id={baseId}
-            className={`${styles.readout} ${styles.mono}`}
-            title={apiBase || detectedBase}
-          >
+          <div id={baseId} className={`${styles.readout} ${styles.mono}`}>
             <span className={styles.readoutText}>{apiBase || detectedBase}</span>
           </div>
         )}
@@ -128,7 +124,6 @@ export function LoginForm({
             onClick={() => onShowKeyChange(!showKey)}
             aria-label={toggleKeyLabel}
             aria-pressed={showKey}
-            title={toggleKeyLabel}
           >
             {showKey ? <IconEyeOff size={16} /> : <IconEye size={16} />}
           </button>
@@ -165,7 +160,7 @@ export function LoginForm({
           )}
         </button>
         {error && (
-          <p id={errorId} className={styles.error} role="alert" title={error}>
+          <p id={errorId} className={styles.error} role="alert">
             <IconAlertTriangle size={14} aria-hidden="true" />
             <span>{error}</span>
           </p>

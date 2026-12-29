@@ -12,6 +12,7 @@ test.skipIf(!origin || !playwright)(
     const size = 2 * 1024 * 1024 + 1;
     try {
       const page = await browser.newPage({ locale: 'en-US', reducedMotion: 'reduce' });
+      await page.addInitScript(() => localStorage.setItem('cli-proxy-chosen-language', 'en'));
       page.setDefaultTimeout(5000);
       await page.addInitScript(() => {
         const fetch = window.fetch.bind(window);
@@ -21,6 +22,8 @@ test.skipIf(!origin || !playwright)(
             return fetch(input, init);
           }
           if (input.headers.get('Authorization') !== 'Bearer fixture') throw Error('Missing auth');
+          // The page previews each log once on its own to group the causes.
+          if (!document.body.dataset.preview) return Promise.resolve(new Response('fixture'));
           if (++attempts === 1) {
             document.body.dataset.preview = 'pending';
             return new Promise((_, reject) =>
@@ -60,7 +63,9 @@ test.skipIf(!origin || !playwright)(
       await page.locator('input[type=password]').fill('fixture');
       await page.getByRole('button', { name: 'Login', exact: true }).click();
       await page.getByRole('button', { name: 'Error Request Logs', exact: true }).first().click();
+      await page.locator('details > summary').first().click();
       const open = page.getByRole('button', { name: 'Open', exact: true });
+      await page.evaluate(() => (document.body.dataset.preview = 'armed'));
       await open.click();
       await page.locator('body[data-preview=pending]').waitFor();
       await page.keyboard.press('Escape');

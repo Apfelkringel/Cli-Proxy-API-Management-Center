@@ -92,9 +92,7 @@ const readHost = (value: unknown): string => {
 };
 
 export function normalizeRoutingStrategy(value: unknown): RoutingStrategy {
-  const text = readText(value)
-    .toLowerCase()
-    .replace(/[\s_]+/g, '-');
+  const text = readText(value).toLowerCase();
   if (['weighted-round-robin', 'weightedroundrobin', 'wrr'].includes(text)) {
     return 'weighted-round-robin';
   }
@@ -121,6 +119,15 @@ const readGroups = (raw: unknown, family: string): unknown[] => {
   return Array.isArray(groups) ? groups : [];
 };
 
+/** Group fields are shared; a non-null key field overrides them (as CPA expands v8 groups). */
+const effectiveKey = (
+  group: Record<string, unknown>,
+  key: Record<string, unknown>
+): Record<string, unknown> => ({
+  ...group,
+  ...Object.fromEntries(Object.entries(key).filter(([, value]) => value !== null)),
+});
+
 /** A position only identifies a native key when its group and key identity are unique. */
 function uniqueKeyIdentities(groups: readonly unknown[]): Map<unknown, string> {
   const owners = new Map<string, Record<string, unknown>>();
@@ -129,10 +136,12 @@ function uniqueKeyIdentities(groups: readonly unknown[]): Map<unknown, string> {
     if (!isRecord(group) || !Array.isArray(group.keys)) continue;
     for (const key of group.keys) {
       if (!isRecord(key)) continue;
+      const effective = effectiveKey(group, key);
       const id = JSON.stringify([
         readText(group.name),
-        readText(group['base-url']),
-        readText(key['api-key']),
+        ...['base-url', 'api-key', 'prefix', 'proxy-url', 'account-id'].map((field) =>
+          readText(effective[field])
+        ),
       ]);
       const first = owners.get(id);
       if (first) unique.delete(first);
@@ -153,11 +162,8 @@ function keyMembers(raw: unknown, family: RoutingKeyFamily): RoutingMember[] {
     if (!isRecord(group) || !Array.isArray(group.keys)) return;
     group.keys.forEach((key, keyIndex) => {
       if (!isRecord(key)) return;
-      // Group fields are shared; a non-null key field overrides them (as CPA expands v8 groups).
-      const effective: Record<string, unknown> = { ...group };
-      for (const [field, value] of Object.entries(key)) {
-        if (value !== null) effective[field] = value;
-      }
+      const effective = effectiveKey(group, key);
+      const identity = identities.get(key) ?? null;
       const apiKey = readText(key['api-key']);
       const excludedModels = readStringList(effective['excluded-models']);
       const models = readModelIds(effective.models);
@@ -174,7 +180,8 @@ function keyMembers(raw: unknown, family: RoutingKeyFamily): RoutingMember[] {
         weights: [{ index: 0, weight: readInteger(key.weight), label: masked }],
         keyCount: 1,
         disabled: excludedModels.includes(DISABLE_ALL_MODELS_RULE),
-        locked: false,
+        // Without an identity a write cannot tell the key from its twin.
+        locked: identity === null,
         prefix: readText(effective.prefix),
         excludedModels,
         modelSource:
@@ -188,7 +195,7 @@ function keyMembers(raw: unknown, family: RoutingKeyFamily): RoutingMember[] {
           family,
           groupIndex,
           keyIndex,
-          identity: identities.get(key) ?? null,
+          identity,
         },
       });
     });
@@ -244,15 +251,33 @@ const isTruthyFlag = (value: unknown): boolean =>
 const stripJsonExtension = (name: string): string =>
   name.length > 5 && name.toLowerCase().endsWith('.json') ? name.slice(0, -5) : name;
 
-function credentialMember(file: AuthFileItem): RoutingMember | null {
+/** Names of several stored credentials: CPA writes by name and would only reach the first. */
+function ambiguousCredentialNames(files: readonly AuthFileItem[]): Set<string> {
+  const seen = new Set<string>();
+  const ambiguous = new Set<string>();
+  for (const file of files) {
+    if (isTruthyFlag(file.runtimeOnly)) continue;
+    const name = readText(file.name);
+    if (seen.has(name)) ambiguous.add(name);
+    seen.add(name);
+  }
+  return ambiguous;
+}
+
+function credentialMember(
+  file: AuthFileItem,
+  ambiguousNames: ReadonlySet<string>
+): RoutingMember | null {
   const name = readText(file.name);
   if (!name) return null;
+  const authIndex = String(file.authIndex ?? '').trim();
   // Identity fallback matches the credential page: email, then project, then the file name.
   // Never show account fields: API-key credentials may expose the key through them.
   const base = stripJsonExtension(name);
   const primary = readText(file.email) || readText(file.projectId) || base;
   return {
-    key: `cred:${name}`,
+    // One file can hold several accounts, told apart only by their auth index.
+    key: authIndex ? `cred:${name}#${authIndex}` : `cred:${name}`,
     kind: 'credential',
     family: readText(file.type) || readText(file.provider) || 'unknown',
     name: primary,
@@ -261,7 +286,7 @@ function credentialMember(file: AuthFileItem): RoutingMember | null {
     weights: [{ index: 0, weight: readInteger(file.weight), label: primary }],
     keyCount: 1,
     disabled: file.disabled === true,
-    locked: isTruthyFlag(file.runtimeOnly),
+    locked: isTruthyFlag(file.runtimeOnly) || ambiguousNames.has(name),
     prefix: readText(file.prefix),
     excludedModels: [],
     modelSource: { type: 'credential', name },
@@ -273,11 +298,12 @@ function credentialMember(file: AuthFileItem): RoutingMember | null {
 
 /** Every schedulable member of the stored configuration and the credential list. */
 export function buildRoutingBoard(raw: unknown, files: readonly AuthFileItem[]): RoutingBoard {
+  const ambiguousNames = ambiguousCredentialNames(files);
   return {
     members: [
       ...ROUTING_KEY_FAMILIES.flatMap((family) => keyMembers(raw, family)),
       ...compatMembers(raw),
-      ...files.flatMap((file) => credentialMember(file) ?? []),
+      ...files.flatMap((file) => credentialMember(file, ambiguousNames) ?? []),
     ],
     settings: readRoutingSettings(raw),
     forceModelPrefix: readPath(raw, ['routing', 'force-model-prefix']) === true,
@@ -431,6 +457,10 @@ export interface RoutingApplyResult {
   notAttempted: string[];
 }
 
+/** Someone else changed the document between reading and writing it. */
+const isWriteConflict = (error: unknown): boolean =>
+  isRecord(error) && (error.status === 412 || error.status === 409);
+
 const modelIds = (models: { id?: unknown }[]): string[] =>
   models.flatMap((model) =>
     typeof model.id === 'string' && model.id.trim() ? [model.id.trim()] : []
@@ -509,8 +539,8 @@ export const routingApi = {
 
     for (let index = 0; index < writes.length; index += 1) {
       const write = writes[index];
-      assertConnection();
       try {
+        assertConnection();
         await authFilesApi.patchFields(write.name, write.fields);
         result.applied.push(write.key);
       } catch (error) {
@@ -537,7 +567,10 @@ export const routingApi = {
       }
       result.applied.push(...configTargets);
     } catch (error) {
-      result.failed = { key: 'config', error };
+      result.failed = {
+        key: 'config',
+        error: isWriteConflict(error) ? new RoutingConflictError() : error,
+      };
       result.notAttempted = configTargets;
     }
     return result;

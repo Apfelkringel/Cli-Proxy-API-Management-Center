@@ -31,6 +31,8 @@ export function SectionAdvanced({
   disabled,
   animateIn,
   onChange,
+  literalDrafts,
+  onLiteralDraftChange,
 }: ConfigSectionProps) {
   const { t } = useTranslation();
 
@@ -207,10 +209,16 @@ export function SectionAdvanced({
               fieldId="antigravitySensitiveWordsReplace"
               label={t('sensitive_replacements.literal_title')}
               description={t('sensitive_replacements.literal_hint')}
+              error={getValidationMessage(t, validationErrors?.antigravitySensitiveWordsReplace)}
             >
               {({ describedBy }) => (
                 <LiteralReplacementEditor
                   value={values.antigravitySensitiveWordsReplace}
+                  invalidDraft={literalDrafts?.antigravitySensitiveWordsReplace}
+                  onInvalidDraft={
+                    onLiteralDraftChange &&
+                    ((rows) => onLiteralDraftChange('antigravitySensitiveWordsReplace', rows))
+                  }
                   onChange={(antigravitySensitiveWordsReplace) =>
                     onChange({ antigravitySensitiveWordsReplace })
                   }
@@ -303,10 +311,16 @@ export function SectionAdvanced({
               fieldId="devinSensitiveWordsReplace"
               label={t('sensitive_replacements.literal_title')}
               description={t('sensitive_replacements.literal_hint')}
+              error={getValidationMessage(t, validationErrors?.devinSensitiveWordsReplace)}
             >
               {({ describedBy }) => (
                 <LiteralReplacementEditor
                   value={values.devinSensitiveWordsReplace}
+                  invalidDraft={literalDrafts?.devinSensitiveWordsReplace}
+                  onInvalidDraft={
+                    onLiteralDraftChange &&
+                    ((rows) => onLiteralDraftChange('devinSensitiveWordsReplace', rows))
+                  }
                   onChange={(devinSensitiveWordsReplace) =>
                     onChange({ devinSensitiveWordsReplace })
                   }

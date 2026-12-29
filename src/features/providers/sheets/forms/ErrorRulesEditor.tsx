@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconChevronDown, IconChevronUp, IconPlus, IconTrash2 } from '@/components/ui/icons';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { Select } from '@/components/ui/Select';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import {
@@ -81,37 +82,45 @@ export function ErrorRulesEditor({
               <span id={`${id}-${rule.id}-title`}>{t(`${key}.rule`, { number: index + 1 })}</span>
               <div className={form.entryCardHeaderRight}>
                 {([-1, 1] as const).map((direction) => (
-                  <button
+                  <Tooltip
                     key={direction}
+                    content={t(`${key}.${direction === -1 ? 'moveUp' : 'moveDown'}`)}
+                  >
+                    <button
+                      type="button"
+                      className={form.entryCardIconBtn}
+                      disabled={
+                        disabled || (direction === -1 ? index === 0 : index === rules.length - 1)
+                      }
+                      aria-label={t(`${key}.${direction === -1 ? 'moveUp' : 'moveDown'}`)}
+                      onClick={() => {
+                        pendingFocus.current = statusId(rule.id);
+                        onChange(moveErrorRule(rules, rule.id, direction));
+                      }}
+                    >
+                      {direction === -1 ? (
+                        <IconChevronUp size={16} />
+                      ) : (
+                        <IconChevronDown size={16} />
+                      )}
+                    </button>
+                  </Tooltip>
+                ))}
+                <Tooltip content={t(`${key}.removeRule`)}>
+                  <button
                     type="button"
-                    className={form.entryCardIconBtn}
-                    disabled={
-                      disabled || (direction === -1 ? index === 0 : index === rules.length - 1)
-                    }
-                    aria-label={t(`${key}.${direction === -1 ? 'moveUp' : 'moveDown'}`)}
-                    title={t(`${key}.${direction === -1 ? 'moveUp' : 'moveDown'}`)}
+                    className={form.removeBtn}
+                    disabled={disabled}
+                    aria-label={t(`${key}.removeRule`)}
                     onClick={() => {
-                      pendingFocus.current = statusId(rule.id);
-                      onChange(moveErrorRule(rules, rule.id, direction));
+                      const neighbor = rules[index + 1] ?? rules[index - 1];
+                      pendingFocus.current = neighbor ? statusId(neighbor.id) : `${id}-add-rule`;
+                      onChange(rules.filter((item) => item.id !== rule.id));
                     }}
                   >
-                    {direction === -1 ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
+                    <IconTrash2 size={16} />
                   </button>
-                ))}
-                <button
-                  type="button"
-                  className={form.removeBtn}
-                  disabled={disabled}
-                  aria-label={t(`${key}.removeRule`)}
-                  title={t(`${key}.removeRule`)}
-                  onClick={() => {
-                    const neighbor = rules[index + 1] ?? rules[index - 1];
-                    pendingFocus.current = neighbor ? statusId(neighbor.id) : `${id}-add-rule`;
-                    onChange(rules.filter((item) => item.id !== rule.id));
-                  }}
-                >
-                  <IconTrash2 size={16} />
-                </button>
+                </Tooltip>
               </div>
             </div>
             <div className={styles.ruleFields}>
@@ -216,25 +225,26 @@ export function ErrorRulesEditor({
                     }
                   />
                 </div>
-                <button
-                  type="button"
-                  className={`${form.removeBtn} ${styles.removeMatch}`}
-                  disabled={disabled}
-                  aria-label={t(`${key}.removeMatch`)}
-                  title={t(`${key}.removeMatch`)}
-                  onClick={() => {
-                    const neighbor = rule.matches[matchIndex + 1] ?? rule.matches[matchIndex - 1];
-                    pendingFocus.current = neighbor
-                      ? matchId(neighbor.id)
-                      : `${id}-${rule.id}-add-match`;
-                    update({
-                      ...rule,
-                      matches: rule.matches.filter((item) => item.id !== match.id),
-                    });
-                  }}
-                >
-                  <IconTrash2 size={16} />
-                </button>
+                <Tooltip content={t(`${key}.removeMatch`)}>
+                  <button
+                    type="button"
+                    className={`${form.removeBtn} ${styles.removeMatch}`}
+                    disabled={disabled}
+                    aria-label={t(`${key}.removeMatch`)}
+                    onClick={() => {
+                      const neighbor = rule.matches[matchIndex + 1] ?? rule.matches[matchIndex - 1];
+                      pendingFocus.current = neighbor
+                        ? matchId(neighbor.id)
+                        : `${id}-${rule.id}-add-match`;
+                      update({
+                        ...rule,
+                        matches: rule.matches.filter((item) => item.id !== match.id),
+                      });
+                    }}
+                  >
+                    <IconTrash2 size={16} />
+                  </button>
+                </Tooltip>
               </div>
             ))}
             <button

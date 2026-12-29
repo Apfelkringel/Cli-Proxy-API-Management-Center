@@ -17,13 +17,27 @@ import {
 import { deriveAuthFileIdentity } from './identity';
 import type { AuthFilesSortMode } from './uiState';
 
-const escapeWildcardSearchSegment = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export interface WildcardSearchMatcher {
+  test: (input: string) => boolean;
+}
 
-/** 不含 '*' 时返回 null（走 includes 路径）。刻意不加 ^/$ 锚点——保持子串语义。 */
-export const buildWildcardSearch = (value: string): RegExp | null => {
+/** 不含 '*' 时返回 null（走 includes 路径）。刻意不加 ^/$ 锚点——保持子串语义，线性时间无正则回溯。 */
+export const buildWildcardSearch = (value: string): WildcardSearchMatcher | null => {
   if (!value.includes('*')) return null;
-  const pattern = value.split('*').map(escapeWildcardSearchSegment).join('.*');
-  return new RegExp(pattern, 'i');
+  const segments = value.toLowerCase().split('*').filter(Boolean);
+  return {
+    test: (input: string) => {
+      if (segments.length === 0) return true;
+      const haystack = input.toLowerCase();
+      let pos = 0;
+      for (const segment of segments) {
+        const found = haystack.indexOf(segment, pos);
+        if (found === -1) return false;
+        pos = found + segment.length;
+      }
+      return true;
+    },
+  };
 };
 
 /** “全部”展示每张受支持卡片自己的额度；指定提供商时只展示匹配的额度。 */
@@ -46,7 +60,11 @@ export const resolveAuthFileQuotaType = (
   return null;
 };
 
-const matchesField = (value: unknown, needle: string, wildcard: RegExp | null): boolean => {
+const matchesField = (
+  value: unknown,
+  needle: string,
+  wildcard: WildcardSearchMatcher | null
+): boolean => {
   if (value === null || value === undefined || value === '') return false;
   const content = String(value);
   return wildcard ? wildcard.test(content) : content.toLowerCase().includes(needle);
@@ -55,7 +73,7 @@ const matchesField = (value: unknown, needle: string, wildcard: RegExp | null): 
 const matchesAuthFileSearchPrepared = (
   file: AuthFileItem,
   needle: string,
-  wildcard: RegExp | null
+  wildcard: WildcardSearchMatcher | null
 ): boolean => {
   if (!needle) return true;
   return (
@@ -75,7 +93,7 @@ const matchesAuthFileSearchPrepared = (
 export const matchesAuthFileSearch = (
   file: AuthFileItem,
   term: string,
-  wildcard: RegExp | null
+  wildcard: WildcardSearchMatcher | null
 ): boolean => matchesAuthFileSearchPrepared(file, term.toLowerCase(), wildcard);
 
 /** 返回新数组，不改动入参。未知 mode 原序返回拷贝。 */

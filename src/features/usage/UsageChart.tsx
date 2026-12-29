@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatCompact, formatDollars, formatNumber, niceCeil } from './format';
+import { formatChartAxisValue, formatCompact, formatDollars, formatNumber, niceCeil } from './format';
 import {
   FAMILIES,
   drawnParts,
@@ -49,10 +49,7 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
       : metric === 'tokens'
         ? formatCompact(value, language)
         : formatNumber(value, language);
-  const axisText = (value: number) =>
-    metric === 'cost' && (value === 0 || value >= 1)
-      ? `${formatCompact(value, language)} $`
-      : valueText(value);
+  const axisText = (value: number) => formatChartAxisValue(value, metric, language);
 
   const max = niceCeil(Math.max(0, ...buckets.map(({ totals }) => totals[metric])));
   const shown = FAMILIES.filter((family) =>

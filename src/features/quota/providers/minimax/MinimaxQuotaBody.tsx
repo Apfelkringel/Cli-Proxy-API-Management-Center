@@ -24,11 +24,7 @@ export function MinimaxQuotaBody({ quota, classes }: QuotaBodyProps<MinimaxQuota
         const resetDisplay = buildResetDisplay(null, window.resetAtMs, now, i18n.resolvedLanguage);
         const soon = window.id === soonestRowId;
         return (
-          <div
-            key={window.id}
-            className={classes.quotaRow}
-            title={soon ? t('quota_management.soonest_row_hint') : undefined}
-          >
+          <div key={window.id} className={classes.quotaRow}>
             <div className={classes.quotaRowHeader}>
               <span className={classes.quotaModel}>{t(MINIMAX_WINDOW_LABELS[window.id])}</span>
               <div className={classes.quotaMeta}>

@@ -377,7 +377,9 @@
     "quota_refresh_single": "刷新额度",
     "quota_refresh_hint": "仅刷新该认证文件的额度",
     "quota_refresh_success": "已刷新 \"{{name}}\" 的额度",
-    "quota_refresh_failed": "刷新 \"{{name}}\" 的额度失败：{{message}}"
+    "quota_refresh_failed": "刷新 \"{{name}}\" 的额度失败：{{message}}",
+    "delete_title": "删除文件",
+    "priority_invalid": "优先级必须是有效整数"
   },
   "antigravity_subscription": {
     "plan_unknown": "未知",
@@ -1077,7 +1079,8 @@
     "search_empty_desc": "尝试更换关键字或清空筛选条件。",
     "double_click_copy_hint": "双击复制日志原文",
     "copy_success": "已复制日志原文",
-    "copy_failed": "复制失败"
+    "copy_failed": "复制失败",
+    "clear_confirm_title": "清空日志"
   },
   "config_management": {
     "title": "配置面板",
@@ -1133,7 +1136,8 @@
     "diff": {
       "title": "确认变更",
       "confirm": "确认保存",
-      "no_changes": "未检测到变更"
+      "no_changes": "未检测到变更",
+      "refreshed": "服务器上的配置已更改。请检查更新后的对比并再次确认。"
     },
     "visual": {
       "serverExtras": {
@@ -1546,6 +1550,7 @@
         "provider_responses": "Responses",
         "provider_gemini": "Gemini",
         "provider_claude": "Claude",
+        "provider_interactions": "Interactions",
         "provider_codex": "Codex",
         "provider_antigravity": "Antigravity",
         "advanced": "高级",
@@ -1602,7 +1607,11 @@
         "payload_replace_invalid_paths": "请至少输入一个非空 JSON 路径。路径不能与角色、all 或 positions 同时指定。",
         "payload_replace_invalid_models": "请至少添加一个模型，模型名称不能为空，且条件必须有效。",
         "payload_replace_invalid_replacements": "请至少添加一项有效替换。字面量源文本不能为空；正则使用 Go RE2。替换文本为空时会删除匹配文本。",
-        "invalid_catalog_source": "请输入 http(s) URL 或绝对文件路径。"
+        "invalid_catalog_source": "请输入 http(s) URL 或绝对文件路径。",
+        "secret_key_too_long": "密钥长度不能超过 72 字节（UTF-8）",
+        "duplicate_key": "不允许重复的键名",
+        "required_field": "此字段为必填项",
+        "invalid_channel": "渠道名称不能包含 /、\\ 或 .."
       },
       "common": {
         "edit": "编辑",
@@ -1776,7 +1785,7 @@
     "value_off": "关闭",
     "save_success": "已保存 {{count}} 项改动",
     "save_partial": "保存中断：{{name}} 写入失败（{{message}}）。已应用 {{applied}} 项，{{skipped}} 项未执行。",
-    "save_conflict": "配置在读取后被修改，配置部分未写入。已刷新，请重新调整后保存。",
+    "save_conflict": "配置在读取后被修改，配置部分未写入。已刷新并保留您的更改，请检查后再次保存。",
     "config_target": "配置",
     "unsaved_title": "放弃未保存的路由改动？",
     "unsaved_message": "离开后，未保存的路由调整会丢失。",
@@ -1999,7 +2008,8 @@
     "login_failed": "登录失败",
     "commercial_mode_restart_required": "商业模式开关已变更，请重启服务后生效",
     "copy_failed": "复制失败",
-    "link_copied": "已复制"
+    "link_copied": "已复制",
+    "load_failed": "加载失败"
   },
   "language": {
     "switch": "语言",
@@ -2499,5 +2509,8 @@
     "remove_pattern": "删除第 {{row}} 行正则规则",
     "move_up": "上移第 {{row}} 行正则规则",
     "move_down": "下移第 {{row}} 行正则规则"
+  },
+  "quota_timeline": {
+    "remaining_percent": "剩余 {{percent}}%"
   }
 }

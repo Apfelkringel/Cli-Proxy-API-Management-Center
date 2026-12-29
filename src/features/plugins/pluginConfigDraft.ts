@@ -35,6 +35,16 @@ const getFieldDraftValue = (field: PluginConfigField, value: unknown): PluginDra
   return String(value);
 };
 
+// `enabled` and `priority` are the base settings every plugin instance has. A plugin
+// declaring them again must not render a second control or overwrite the base value.
+const RESERVED_FIELD_NAMES = new Set(['enabled', 'priority']);
+
+export const getPluginCustomFields = (fields: PluginConfigField[]): PluginConfigField[] =>
+  fields.filter((field) => !RESERVED_FIELD_NAMES.has(field.name));
+
+const isSafeIntegerText = (text: string): boolean =>
+  /^-?\d+$/.test(text) && Number.isSafeInteger(Number(text));
+
 export function buildPluginConfigDraft(
   plugin: Pick<PluginListEntry, 'enabled' | 'configFields'>,
   currentConfig: PluginConfigObject
@@ -47,7 +57,7 @@ export function buildPluginConfigDraft(
       : '0';
   const values: PluginConfigDraft['values'] = {};
 
-  plugin.configFields.forEach((field) => {
+  getPluginCustomFields(plugin.configFields).forEach((field) => {
     values[field.name] = getFieldDraftValue(field, currentConfig[field.name]);
   });
 
@@ -100,14 +110,14 @@ export function buildPluginConfigPatch(
     const priorityText = draft.priority.trim();
     if (!priorityText) {
       patch.priority = 0;
-    } else if (!/^-?\d+$/.test(priorityText)) {
+    } else if (!isSafeIntegerText(priorityText)) {
       errors.priority = t('plugin_management.invalid_priority');
     } else {
-      patch.priority = Number.parseInt(priorityText, 10);
+      patch.priority = Number(priorityText);
     }
   }
 
-  fields.forEach((field) => {
+  getPluginCustomFields(fields).forEach((field) => {
     if (!draft.touchedFields[field.name]) return;
 
     const fieldType = normalizePluginConfigFieldType(field);
@@ -144,11 +154,11 @@ export function buildPluginConfigPatch(
     }
 
     if (fieldType === 'integer') {
-      if (!/^-?\d+$/.test(text)) {
+      if (!isSafeIntegerText(text)) {
         errors[field.name] = t('plugin_management.invalid_integer');
         return;
       }
-      patch[field.name] = Number.parseInt(text, 10);
+      patch[field.name] = Number(text);
       return;
     }
 

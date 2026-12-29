@@ -2,9 +2,11 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconEye, IconPencil, IconTrash2 } from '@/components/ui/icons';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
 import type { ResourceUsage } from '../resourceView';
 import type { ProviderResource } from '../types';
+import { formatDisplayUrl } from '@/utils/safeUrl';
 import styles from './ResourceCard.module.scss';
 import statusBarStyles from './providerStatusBar.module.scss';
 
@@ -53,9 +55,11 @@ export function ResourceCard({
     if (resource.authIndex) subParts.push(`auth ${resource.authIndex}`);
   }
 
+  // Userinfo and query strings can carry credentials; they stay out of the DOM.
+  const baseUrl = formatDisplayUrl(resource.baseUrl);
   let endpoint: ReactNode;
-  if (resource.baseUrl) {
-    endpoint = resource.baseUrl;
+  if (baseUrl) {
+    endpoint = baseUrl;
   } else if (resource.brand === 'claude') {
     endpoint = (
       <>
@@ -66,8 +70,7 @@ export function ResourceCard({
   } else {
     endpoint = <span className={styles.endpointNote}>{t('providersPage.status.notSet')}</span>;
   }
-  const endpointTitle =
-    resource.baseUrl ?? (resource.brand === 'claude' ? CLAUDE_DEFAULT_BASE_URL : undefined);
+  const endpointTitle = baseUrl || (resource.brand === 'claude' ? CLAUDE_DEFAULT_BASE_URL : '');
 
   const chips: ReactNode[] = [];
   if (resource.prefix) {
@@ -139,9 +142,9 @@ export function ResourceCard({
         </div>
         {subParts.length > 0 ? <div className={styles.sub}>{subParts.join(' · ')}</div> : null}
 
-        <div className={styles.endpoint} title={endpointTitle}>
-          {endpoint}
-        </div>
+        <Tooltip content={endpointTitle}>
+          <div className={styles.endpoint}>{endpoint}</div>
+        </Tooltip>
 
         {chips.length > 0 ? <div className={styles.chips}>{chips}</div> : null}
 
@@ -163,35 +166,38 @@ export function ResourceCard({
 
       <footer className={styles.actions}>
         <div className={styles.utility}>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label={t('providersPage.actions.view')}
-            title={t('providersPage.actions.view')}
-            onClick={() => onView(resource)}
-          >
-            <IconEye size={16} />
-          </button>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label={t('providersPage.actions.edit')}
-            title={t('providersPage.actions.edit')}
-            disabled={disableMutations}
-            onClick={() => onEdit(resource)}
-          >
-            <IconPencil size={16} />
-          </button>
-          <button
-            type="button"
-            className={`${styles.iconButton} ${styles.iconButtonDanger}`}
-            aria-label={t('providersPage.actions.delete')}
-            title={t('providersPage.actions.delete')}
-            disabled={disableMutations}
-            onClick={() => onDelete(resource)}
-          >
-            <IconTrash2 size={16} />
-          </button>
+          <Tooltip content={t('providersPage.actions.view')}>
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={t('providersPage.actions.view')}
+              onClick={() => onView(resource)}
+            >
+              <IconEye size={16} />
+            </button>
+          </Tooltip>
+          <Tooltip content={t('providersPage.actions.edit')}>
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={t('providersPage.actions.edit')}
+              disabled={disableMutations}
+              onClick={() => onEdit(resource)}
+            >
+              <IconPencil size={16} />
+            </button>
+          </Tooltip>
+          <Tooltip content={t('providersPage.actions.delete')}>
+            <button
+              type="button"
+              className={`${styles.iconButton} ${styles.iconButtonDanger}`}
+              aria-label={t('providersPage.actions.delete')}
+              disabled={disableMutations}
+              onClick={() => onDelete(resource)}
+            >
+              <IconTrash2 size={16} />
+            </button>
+          </Tooltip>
         </div>
         <div className={styles.toggle}>
           <span className={styles.toggleLabel} aria-hidden="true">

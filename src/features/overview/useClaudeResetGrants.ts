@@ -3,15 +3,15 @@ import {
   readResetGrantsForCard,
   scheduleResetGrantRead,
 } from '@/features/quota/providers/claude/resetGrantReads';
-import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
+import type { AnthropicResetGrantStatus } from '@/services/api/claudeResetGrants';
 import { useQuotaStore } from '@/stores';
 
-type Grants = ReadonlyMap<string, AnthropicResetGrant[]>;
+type GrantStatuses = ReadonlyMap<string, AnthropicResetGrantStatus>;
 
-const NO_GRANTS: Grants = new Map();
+const NO_GRANTS: GrantStatuses = new Map();
 
 /** Unused manual resets by Claude account. Read-only: they are redeemed on the limits page. */
-export function useClaudeResetGrants(authIndexes: string[]): Grants {
+export function useClaudeResetGrants(authIndexes: string[]): GrantStatuses {
   const session = useQuotaStore((state) => state.cacheGeneration);
   const [grants, setGrants] = useState(NO_GRANTS);
   const key = authIndexes.join('\n');
@@ -25,7 +25,7 @@ export function useClaudeResetGrants(authIndexes: string[]): Grants {
         for (const authIndex of key.split('\n')) {
           void readResetGrantsForCard(authIndex).then(
             (status) => {
-              if (current) setGrants((known) => new Map(known).set(authIndex, status.grants));
+              if (current) setGrants((known) => new Map(known).set(authIndex, status));
             },
             // The hint is optional; the limits page reports read errors.
             () => undefined

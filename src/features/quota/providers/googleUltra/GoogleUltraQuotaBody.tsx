@@ -4,7 +4,8 @@ import { QuotaMeter } from '../../components/QuotaMeter';
 import type { QuotaBodyProps } from '../../types';
 
 export function GoogleUltraQuotaBody({ quota, classes }: QuotaBodyProps<GoogleUltraQuotaState>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || undefined;
   return (
     <>
       {quota.groups.map((group) => (
@@ -22,7 +23,7 @@ export function GoogleUltraQuotaBody({ quota, classes }: QuotaBodyProps<GoogleUl
                     </span>
                     {bucket.resetTime && (
                       <time className={classes.quotaReset} dateTime={bucket.resetTime}>
-                        {new Date(bucket.resetTime).toLocaleString()}
+                        {new Date(bucket.resetTime).toLocaleString(locale)}
                       </time>
                     )}
                   </div>

@@ -9,7 +9,7 @@ import type { Notification, NotificationType } from '@/types';
 import { generateId } from '@/utils/helpers';
 import { NOTIFICATION_DURATION_MS } from '@/utils/constants';
 
-interface ConfirmationOptions {
+export interface ConfirmationOptions {
   title?: string;
   message: ReactNode;
   confirmText?: string;
@@ -24,6 +24,7 @@ interface NotificationState {
   clearSession: () => void;
   notifications: Notification[];
   confirmation: {
+    id: number;
     isOpen: boolean;
     isLoading: boolean;
     options: ConfirmationOptions | null;
@@ -31,20 +32,28 @@ interface NotificationState {
   showNotification: (message: string, type?: NotificationType, duration?: number) => void;
   removeNotification: (id: string) => void;
   showConfirmation: (options: ConfirmationOptions) => void;
-  hideConfirmation: () => void;
-  setConfirmationLoading: (loading: boolean) => void;
+  hideConfirmation: (expectedId?: number) => void;
+  setConfirmationLoading: (loading: boolean, expectedId?: number) => void;
 }
 
-export const useNotificationStore = create<NotificationState>((set) => ({
+let nextConfirmationId = 1;
+
+export const useNotificationStore = create<NotificationState>((set, get) => ({
   sessionRevision: 0,
   clearSession: () =>
     set((state) => ({
       sessionRevision: state.sessionRevision + 1,
       notifications: [],
-      confirmation: { isOpen: false, isLoading: false, options: null },
+      confirmation: {
+        id: nextConfirmationId++,
+        isOpen: false,
+        isLoading: false,
+        options: null,
+      },
     })),
   notifications: [],
   confirmation: {
+    id: 0,
     isOpen: false,
     isLoading: false,
     options: null,
@@ -74,31 +83,52 @@ export const useNotificationStore = create<NotificationState>((set) => ({
   },
 
   showConfirmation: (options) => {
+    const previous = get().confirmation;
+    const previousOnCancel = previous.isOpen ? previous.options?.onCancel : undefined;
     set({
       confirmation: {
+        id: nextConfirmationId++,
         isOpen: true,
         isLoading: false,
         options,
       },
     });
+    if (previousOnCancel) {
+      try {
+        previousOnCancel();
+      } catch (error) {
+        console.error('Replaced confirmation cancel callback failed:', error);
+      }
+    }
   },
 
-  hideConfirmation: () => {
-    set((state) => ({
-      confirmation: {
-        ...state.confirmation,
-        isOpen: false,
-        options: null, // Cleanup
-      },
-    }));
+  hideConfirmation: (expectedId) => {
+    set((state) => {
+      if (expectedId !== undefined && state.confirmation.id !== expectedId) {
+        return state;
+      }
+      return {
+        confirmation: {
+          ...state.confirmation,
+          isOpen: false,
+          isLoading: false,
+          options: null,
+        },
+      };
+    });
   },
 
-  setConfirmationLoading: (loading) => {
-    set((state) => ({
-      confirmation: {
-        ...state.confirmation,
-        isLoading: loading,
-      },
-    }));
+  setConfirmationLoading: (loading, expectedId) => {
+    set((state) => {
+      if (expectedId !== undefined && state.confirmation.id !== expectedId) {
+        return state;
+      }
+      return {
+        confirmation: {
+          ...state.confirmation,
+          isLoading: loading,
+        },
+      };
+    });
   },
 }));

@@ -284,11 +284,57 @@ const PROGRAMS: [RegExp, string][] = [
 export const programName = (client: string): string | null =>
   client ? (PROGRAMS.find(([pattern]) => pattern.test(client))?.[1] ?? client) : null;
 
-/** "Opus 5.6" for claude-opus-5-6; other ids are readable as they are. */
+/** "Opus 5.6" for claude-opus-5-6; preserves non-date variants so rows stay distinct. */
 export function modelName(model: string): string {
-  const [, family, major, minor] = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(model) ?? [];
-  if (!family) return model;
-  return `${family[0].toUpperCase()}${family.slice(1)} ${minor ? `${major}.${minor}` : major}`;
+  const match = /^claude-([a-z]+)-(\d+)(?:[-.](\d{1,2})(?!\d))?(?:-\d{8})?(.*)$/.exec(model);
+  if (!match) return model;
+  const [, family, major, minor, rest] = match;
+  const base = `${family[0].toUpperCase()}${family.slice(1)} ${minor ? `${major}.${minor}` : major}`;
+  const variant = rest.replace(/^[-:_\s]+/, '').trim();
+  return variant ? `${base} (${variant})` : base;
+}
+
+/**
+ * Build unambiguous display labels for a set of model IDs.
+ * When two distinct IDs collapse to the same short name (e.g. a base alias and a dated snapshot),
+ * disambiguate colliding entries with their date tag or full model ID.
+ */
+export function disambiguateModelNames(modelIds: readonly string[]): Map<string, string> {
+  const uniqueIds = [...new Set(modelIds)];
+  const baseNames = new Map<string, string>();
+  const counts = new Map<string, number>();
+
+  for (const id of uniqueIds) {
+    const label = modelName(id);
+    baseNames.set(id, label);
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+
+  const resolved = new Map<string, string>();
+  const usedLabels = new Set<string>();
+
+  for (const id of uniqueIds) {
+    const base = baseNames.get(id)!;
+    if ((counts.get(base) ?? 0) <= 1) {
+      resolved.set(id, base);
+      usedLabels.add(base);
+      continue;
+    }
+    const dateTag = /-(\d{8})(?:$|[-:])/.exec(id)?.[1];
+    const candidate = dateTag ? `${base} (${dateTag})` : base;
+    if (!usedLabels.has(candidate) && candidate !== base) {
+      resolved.set(id, candidate);
+      usedLabels.add(candidate);
+    } else if (!usedLabels.has(base) && !dateTag) {
+      resolved.set(id, base);
+      usedLabels.add(base);
+    } else {
+      resolved.set(id, id);
+      usedLabels.add(id);
+    }
+  }
+
+  return resolved;
 }
 
 export interface ChangeDrivers {

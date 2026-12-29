@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconCheck, IconCopy } from '@/components/ui/icons';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { useNotificationStore } from '@/stores';
 import { copyToClipboard } from '@/utils/clipboard';
 import styles from './CopyButton.module.scss';
@@ -44,22 +45,23 @@ export function CopyButton({
   };
 
   return (
-    <button
-      type="button"
-      className={showLabel ? styles.labeled : styles.icon}
-      onClick={handleCopy}
-      aria-label={showLabel ? undefined : label}
-      title={showLabel ? undefined : label}
-      data-copied={copied}
-    >
-      <span className={styles.glyphs} aria-hidden="true">
-        <IconCopy size={14} className={styles.copyGlyph} />
-        <IconCheck size={14} className={styles.checkGlyph} />
-      </span>
-      {showLabel && <span>{label}</span>}
-      <span className={styles.srOnly} role="status">
-        {copied ? t('auth_login.copied') : ''}
-      </span>
-    </button>
+    <Tooltip content={showLabel ? null : label}>
+      <button
+        type="button"
+        className={showLabel ? styles.labeled : styles.icon}
+        onClick={handleCopy}
+        aria-label={showLabel ? undefined : label}
+        data-copied={copied}
+      >
+        <span className={styles.glyphs} aria-hidden="true">
+          <IconCopy size={14} className={styles.copyGlyph} />
+          <IconCheck size={14} className={styles.checkGlyph} />
+        </span>
+        {showLabel && <span>{label}</span>}
+        <span className={styles.srOnly} role="status">
+          {copied ? t('auth_login.copied') : ''}
+        </span>
+      </button>
+    </Tooltip>
   );
 }

@@ -186,7 +186,7 @@ function useTooltipController(content: ReactNode, delay: number) {
     closeTimerRef.current = null;
   }, []);
 
-  const reposition = useCallback(() => {
+  const place = useCallback(() => {
     const trigger = triggerRef.current;
     const tooltip = tooltipRef.current;
     if (!trigger || !tooltip) return;
@@ -199,10 +199,26 @@ function useTooltipController(content: ReactNode, delay: number) {
     );
   }, []);
 
-  // Measure and place before paint, so the first visible frame is already positioned.
+  const reposition = useCallback(() => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (
+      rect &&
+      (rect.bottom <= 0 ||
+        rect.top >= window.innerHeight ||
+        rect.right <= 0 ||
+        rect.left >= window.innerWidth)
+    ) {
+      close();
+      return;
+    }
+    place();
+  }, [close, place]);
+
+  // Measure and place before paint, so the first visible frame is already positioned. An
+  // off-screen trigger stays open here: the browser scrolls it into view right after focus.
   useLayoutEffect(() => {
-    if (open) reposition();
-  }, [open, reposition, content]);
+    if (open) place();
+  }, [open, place, content]);
 
   const activeContent = hasContent(content);
 

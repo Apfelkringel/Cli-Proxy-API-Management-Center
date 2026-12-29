@@ -6,10 +6,41 @@ import { MINUTE_MS } from '@/utils/time/durations';
 
 const LONG_ROWS = 4000;
 
-interface HistoryState {
+export interface HistoryState {
   fromMs: number;
   history: UsageHistory | null;
   error: string | null;
+}
+
+/**
+ * A cached history fetched from an earlier or equal start instant already covers
+ * `[fromMs, now]`, e.g. when midnight moves `fromMs` forward by one day.
+ */
+export function selectCurrentHistory(
+  state: HistoryState | null,
+  fromMs: number
+): HistoryState | null {
+  if (!state) return null;
+  if (state.fromMs === fromMs) return state;
+  if (state.history !== null && state.fromMs < fromMs) return state;
+  return null;
+}
+
+/** Merge a fetch result while preserving cached coverage across midnight rollovers. */
+export function reduceUsageHistory(
+  previous: HistoryState | null,
+  fromMs: number,
+  result: { history: UsageHistory | null; error: string | null }
+): HistoryState {
+  if (result.history !== null) {
+    return { fromMs, history: result.history, error: null };
+  }
+  const reusable = previous && previous.history !== null && previous.fromMs <= fromMs;
+  return {
+    fromMs: reusable ? previous.fromMs : fromMs,
+    history: reusable ? previous.history : null,
+    error: result.error,
+  };
 }
 
 /** Hourly usage since fromMs, kept current while the page is visible. */
@@ -33,19 +64,14 @@ export function useUsageHistory(fromMs: number) {
       })
     );
     if (requestId !== requestRef.current || revision !== apiClient.getConnectionRevision()) return;
-    setState((previous) => ({
-      fromMs,
-      // A failed refresh keeps the numbers that are already on the screen.
-      history: result.history ?? (previous?.fromMs === fromMs ? previous.history : null),
-      error: result.error,
-    }));
+    setState((previous) => reduceUsageHistory(previous, fromMs, result));
   }, [connected, fromMs]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const current = state?.fromMs === fromMs ? state : null;
+  const current = selectCurrentHistory(state, fromMs);
   // Long ranges are big to load and barely move within minutes.
   const isLong = (current?.history?.rows.length ?? 0) > LONG_ROWS;
   useInterval(

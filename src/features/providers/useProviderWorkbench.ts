@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { guardConfigConnection } from '@/services/api/configValue';
-import { providersApi } from '@/services/api';
+import { apiClient, providersApi } from '@/services/api';
 import { getErrorMessage } from '@/utils/helpers';
 import { useAuthStore, useConfigStore } from '@/stores';
 import { withDisableAllModelsRule } from '@/components/providers/utils';
@@ -83,7 +83,8 @@ const headersFromEntries = (
   const out: Record<string, string> = {};
   entries.forEach((entry) => {
     const key = entry.key.trim();
-    if (!key) return;
+    // Loading drops empty values, so saving one would leave an invisible header behind.
+    if (!key || !entry.value.trim()) return;
     out[key] = entry.value;
   });
   return out;
@@ -383,7 +384,9 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
   const [mutating, setMutating] = useState<boolean>(false);
   const [fetchedAt, setFetchedAt] = useState<string>(() => new Date().toISOString());
 
-  const hasFetchedRef = useRef(false);
+  const apiBase = useAuthStore((s) => s.apiBase);
+  const managementKey = useAuthStore((s) => s.managementKey);
+  const fetchedRevisionRef = useRef<number | null>(null);
 
   const connected = connectionStatus === 'connected';
 
@@ -406,12 +409,17 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
     setFetchedAt(new Date().toISOString());
   }, []);
 
+  // One fetch per connection: again after reconnecting or switching servers.
   useEffect(() => {
-    if (hasFetchedRef.current) return;
-    if (!connected) return;
-    hasFetchedRef.current = true;
+    if (!connected) {
+      fetchedRevisionRef.current = null;
+      return;
+    }
+    const revision = apiClient.getConnectionRevision();
+    if (fetchedRevisionRef.current === revision) return;
+    fetchedRevisionRef.current = revision;
     refetch().catch(() => {});
-  }, [connected, refetch]);
+  }, [apiBase, connected, managementKey, refetch]);
 
   /* ------------------- snapshot 计算 ------------------- */
 
@@ -481,6 +489,7 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           const next = (config?.openaiCompatibility ?? []).filter(
             (item, index) => (item.sourceIndex ?? index) !== sel.index
           );
+          assertConnection();
           updateConfigValue('openai-compatibility', next);
         }
         assertConnection();

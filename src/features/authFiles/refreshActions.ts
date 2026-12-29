@@ -5,8 +5,9 @@ import type { AuthFileItem, NotificationType } from '@/types';
 import { isRuntimeOnlyAuthFile, supportsAuthFileManualRefresh } from './constants';
 import { getAuthFileRefreshKey } from './manualRefresh';
 
-/** Single and all-credential refreshes exclude each other. */
+/** Single and all-credential refreshes exclude each other, scoped to a connection revision. */
 export type AuthFileRefreshPending = {
+  revision: number;
   all: boolean;
   keys: Set<string>;
 };
@@ -35,9 +36,31 @@ export type AuthFileRefreshDeps = {
 };
 
 export const createAuthFileRefreshPending = (): AuthFileRefreshPending => ({
+  revision: -1,
   all: false,
   keys: new Set(),
 });
+
+export function resetAuthFileRefreshPending(
+  pending: AuthFileRefreshPending,
+  revision: number
+): void {
+  pending.revision = revision;
+  pending.all = false;
+  pending.keys = new Set();
+}
+
+/** A new connection drops pending markers left by requests of the previous one. */
+function adoptRevision(pending: AuthFileRefreshPending, deps: AuthFileRefreshDeps): number {
+  const revision = deps.getConnectionRevision();
+  if (pending.revision !== revision) {
+    resetAuthFileRefreshPending(pending, revision);
+    deps.setRefreshingAllCredentials(false);
+    deps.setManualRefreshing({});
+    deps.setRefreshResults(null);
+  }
+  return revision;
+}
 
 const errorMessageOf = (err: unknown, t: TFunction) =>
   err instanceof Error ? err.message : t('notification.update_failed');
@@ -48,9 +71,9 @@ export async function refreshAuthFile(
   pending: AuthFileRefreshPending,
   item: AuthFileItem
 ): Promise<void> {
+  const revision = adoptRevision(pending, deps);
   const name = item.name.trim();
   const key = getAuthFileRefreshKey(item);
-  const revision = deps.getConnectionRevision();
   const isCurrent = () => revision === deps.getConnectionRevision();
   if (
     !name ||
@@ -81,13 +104,15 @@ export async function refreshAuthFile(
       'error'
     );
   } finally {
-    pending.keys.delete(key);
-    deps.setManualRefreshing((prev) => {
-      if (!isCurrent() || !prev[key]) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
+    if (isCurrent()) {
+      pending.keys.delete(key);
+      deps.setManualRefreshing((prev) => {
+        if (!isCurrent() || !prev[key]) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
   }
 }
 
@@ -99,8 +124,8 @@ export function refreshAllAuthFiles(
   deps: AuthFileRefreshDeps,
   pending: AuthFileRefreshPending
 ): void {
+  const revision = adoptRevision(pending, deps);
   if (pending.all || pending.keys.size > 0) return;
-  const revision = deps.getConnectionRevision();
   const isCurrent = () => revision === deps.getConnectionRevision();
   deps.showConfirmation({
     title: deps.t('auth_files.refresh_all_button'),
@@ -122,8 +147,8 @@ export function refreshAllAuthFiles(
           'error'
         );
       } finally {
-        pending.all = false;
         if (isCurrent()) {
+          pending.all = false;
           deps.setRefreshingAllCredentials(false);
           deps.invalidateInFlightLoads();
           deps.onFilesMutated();

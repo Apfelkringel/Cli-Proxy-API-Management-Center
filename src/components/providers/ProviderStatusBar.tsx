@@ -85,11 +85,41 @@ export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderSt
   }, []);
 
   const handlePointerDown = useCallback((e: React.PointerEvent, idx: number) => {
-    if (e.pointerType === 'touch') {
+    if (e.pointerType !== 'mouse') {
       e.preventDefault();
       setActiveTooltip((prev) => (prev === idx ? null : idx));
     }
   }, []);
+
+  // One tab stop for the whole bar; arrow keys step through the time blocks.
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    const last = statusData.blockDetails.length - 1;
+    if (event.key === 'Escape') {
+      if (activeTooltip === null) return;
+      event.stopPropagation();
+      setActiveTooltip(null);
+      return;
+    }
+    const current = activeTooltip ?? last;
+    const next =
+      event.key === 'ArrowLeft'
+        ? Math.max(0, current - 1)
+        : event.key === 'ArrowRight'
+          ? Math.min(last, current + 1)
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    setActiveTooltip(next);
+  };
+
+  const rateText = hasData ? formatSuccessRate(statusData.successRate) : '--';
+  const summary = hasData
+    ? `${t('stats.success')} ${statusData.totalSuccess}, ${t('stats.failure')} ${statusData.totalFailure} (${rateText})`
+    : t('status_bar.no_requests');
 
   const getTooltipPositionClass = (idx: number, total: number): string => {
     if (idx <= 2) return s.statusTooltipLeft;
@@ -124,7 +154,22 @@ export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderSt
 
   return (
     <div className={s.statusBar}>
-      <div className={s.statusBlocks} ref={blocksRef}>
+      <div
+        className={s.statusBlocks}
+        ref={blocksRef}
+        role="group"
+        tabIndex={0}
+        aria-label={summary}
+        aria-live="polite"
+        onKeyDown={handleKeyDown}
+        onFocus={(event) => {
+          // Pointer focus is served by hover and tap.
+          if (event.currentTarget.matches(':focus-visible')) {
+            setActiveTooltip(statusData.blockDetails.length - 1);
+          }
+        }}
+        onBlur={() => setActiveTooltip(null)}
+      >
         {statusData.blockDetails.map((detail, idx) => {
           const isIdle = detail.rate === -1;
           const blockStyle = isIdle ? undefined : { backgroundColor: rateToColor(detail.rate) };
@@ -147,9 +192,7 @@ export function ProviderStatusBar({ statusData, styles: stylesProp }: ProviderSt
           );
         })}
       </div>
-      <span className={`${s.statusRate} ${rateClass}`}>
-        {hasData ? formatSuccessRate(statusData.successRate) : '--'}
-      </span>
+      <span className={`${s.statusRate} ${rateClass}`}>{rateText}</span>
     </div>
   );
 }

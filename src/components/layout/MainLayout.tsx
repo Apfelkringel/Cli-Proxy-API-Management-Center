@@ -15,6 +15,8 @@ import { NavLink, useLocation, type Location } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { isTopOverlay, pushOverlay, removeOverlay } from '@/components/ui/dialogStack';
+import { lockScroll, unlockScroll } from '@/components/ui/scrollLock';
 import { PageTransition } from '@/components/common/PageTransition';
 import {
   collectPluginProviderLogos,
@@ -109,7 +111,7 @@ interface SidebarNavGroup {
 const flattenNavItems = (items: SidebarNavItem[]): SidebarNavLinkItem[] =>
   items.flatMap((item) => (item.kind === 'drawer' ? item.children : [item]));
 
-/** 点击菜单外或按下 Escape 时关闭弹出菜单 */
+/** 点击菜单外或按下 Escape 时关闭弹出菜单，并支持菜单项方向键导航与焦点返回 */
 function useMenuDismiss(
   open: boolean,
   menuRef: RefObject<HTMLDivElement | null>,
@@ -120,34 +122,70 @@ function useMenuDismiss(
       return;
     }
 
+    const menuEl = menuRef.current;
+    const triggerEl = menuEl?.querySelector<HTMLElement>('[aria-haspopup="menu"]') ?? null;
+    const getItems = () =>
+      Array.from(
+        menuEl?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? []
+      ).filter((item) => !item.hasAttribute('disabled'));
+
+    const focusTimer = window.setTimeout(() => {
+      const items = getItems();
+      const active = items.find((item) => item.getAttribute('aria-checked') === 'true');
+      (active ?? items[0])?.focus({ preventScroll: true });
+    }, 0);
+
     const handlePointerDown = (event: MouseEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) {
         onClose();
       }
     };
 
-    const handleEscape = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
         onClose();
+        triggerEl?.focus({ preventScroll: true });
+        return;
+      }
+
+      const items = getItems();
+      if (items.length === 0) return;
+      const currentIdx = items.findIndex((item) => item === document.activeElement);
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        items[(currentIdx + 1 + items.length) % items.length]?.focus({ preventScroll: true });
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        items[(currentIdx - 1 + items.length) % items.length]?.focus({ preventScroll: true });
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        items[0]?.focus({ preventScroll: true });
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        items[items.length - 1]?.focus({ preventScroll: true });
       }
     };
 
     document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleEscape);
+    document.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [open, menuRef, onClose]);
 }
 
 function PluginSidebarIcon({ src }: { src: string }) {
-  const [failed, setFailed] = useState(false);
-  const showImage = Boolean(src) && !failed;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(src) && failedSrc !== src;
 
   return showImage ? (
-    <img src={src} alt="" onError={() => setFailed(true)} />
+    <img src={src} alt="" onError={() => setFailedSrc(src)} />
   ) : (
     <IconSidebarPlugins size={16} />
   );
@@ -362,46 +400,60 @@ export function MainLayout() {
     () => new Set()
   );
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const sidebarRef = useRef<HTMLElement | null>(null);
+  const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
   const authFilesCountRequestRef = useRef(0);
   const railTooltipRef = useRef<HTMLDivElement | null>(null);
   const focusedRailItemRef = useRef<HTMLElement | null>(null);
   const languageMenuRef = useRef<HTMLDivElement | null>(null);
   const themeMenuRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 768px)').matches
+      : false
+  );
 
   const arrivingFromLogin = useLoginTransitionStore((state) => state.phase === 'revealing');
   const isLogsPage = location.pathname.startsWith('/logs');
   const isPluginResourcePage = location.pathname.startsWith('/plugin-pages');
   const showSidebarLabels = !sidebarCollapsed || sidebarOpen;
 
-  // Keep floating header height available to sticky mobile elements and overlays.
-  useLayoutEffect(() => {
-    const updateHeaderHeight = () => {
-      const height = headerRef.current?.offsetHeight;
-      if (height) {
-        document.documentElement.style.setProperty('--header-height', `${height}px`);
-      }
-    };
-
-    updateHeaderHeight();
-
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined' && headerRef.current
-        ? new ResizeObserver(updateHeaderHeight)
-        : null;
-    if (resizeObserver && headerRef.current) {
-      resizeObserver.observe(headerRef.current);
-    }
-
-    window.addEventListener('resize', updateHeaderHeight);
-
-    return () => {
-      if (resizeObserver) {
-        resizeObserver.disconnect();
-      }
-      window.removeEventListener('resize', updateHeaderHeight);
-    };
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mediaQuery = window.matchMedia('(max-width: 768px)');
+    const syncViewport = () => setIsMobileViewport(mediaQuery.matches);
+    syncViewport();
+    mediaQuery.addEventListener('change', syncViewport);
+    return () => mediaQuery.removeEventListener('change', syncViewport);
   }, []);
+
+  useEffect(() => {
+    if (!isMobileViewport || !sidebarOpen) return;
+    const overlayId = 'mobile-sidebar-drawer';
+    pushOverlay(overlayId);
+    lockScroll();
+
+    const focusTimer = window.setTimeout(() => {
+      sidebarRef.current?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
+    }, 0);
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isTopOverlay(overlayId)) {
+        event.preventDefault();
+        setSidebarOpen(false);
+        mobileMenuBtnRef.current?.focus({ preventScroll: true });
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', handleKeyDown);
+      removeOverlay(overlayId);
+      unlockScroll();
+    };
+  }, [isMobileViewport, sidebarOpen]);
 
   useLayoutEffect(() => {
     if (!railTooltip) return;
@@ -426,9 +478,25 @@ export function MainLayout() {
       });
     };
 
+    const dismissRailTooltip = () => setRailTooltip(null);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setRailTooltip(null);
+      }
+    };
+
     updateRailTooltipPosition();
+    const sidebarEl = sidebarRef.current;
     window.addEventListener('resize', updateRailTooltipPosition);
-    return () => window.removeEventListener('resize', updateRailTooltipPosition);
+    window.addEventListener('keydown', handleKeyDown, true);
+    sidebarEl?.addEventListener('scroll', dismissRailTooltip, { passive: true });
+    return () => {
+      window.removeEventListener('resize', updateRailTooltipPosition);
+      window.removeEventListener('keydown', handleKeyDown, true);
+      sidebarEl?.removeEventListener('scroll', dismissRailTooltip);
+    };
   }, [railTooltip]);
 
   // Keep the content center available to bottom overlays that align with the main area.
@@ -1025,11 +1093,14 @@ export function MainLayout() {
         <div className="mobile-sidebar-actions">
           <Tooltip content={sidebarOpen ? '' : mobileSidebarToggleLabel}>
             <Button
+              ref={mobileMenuBtnRef}
               className="mobile-menu-btn"
               variant="ghost"
               size="sm"
               onClick={() => setSidebarOpen((prev) => !prev)}
               aria-label={mobileSidebarToggleLabel}
+              aria-expanded={sidebarOpen}
+              aria-controls="app-sidebar"
             >
               {sidebarOpen ? headerIcons.close : headerIcons.menu}
             </Button>
@@ -1175,7 +1246,11 @@ export function MainLayout() {
         />
 
         <aside
+          id="app-sidebar"
+          ref={sidebarRef}
           className={`sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
+          aria-hidden={isMobileViewport && !sidebarOpen ? true : undefined}
+          inert={isMobileViewport && !sidebarOpen ? true : undefined}
         >
           <div className="sidebar-header">
             <div
@@ -1198,6 +1273,18 @@ export function MainLayout() {
                 </span>
               )}
             </div>
+            <Button
+              className="sidebar-close"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSidebarOpen(false);
+                mobileMenuBtnRef.current?.focus({ preventScroll: true });
+              }}
+              aria-label={mobileSidebarToggleLabel}
+            >
+              {headerIcons.close}
+            </Button>
           </div>
 
           <div className="nav-section">

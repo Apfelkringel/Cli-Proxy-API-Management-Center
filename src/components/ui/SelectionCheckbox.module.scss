@@ -85,3 +85,13 @@
   font-size: 14px;
   font-weight: 500;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .box {
+    transition: none;
+  }
+
+  .root:active .box {
+    transform: none;
+  }
+}
