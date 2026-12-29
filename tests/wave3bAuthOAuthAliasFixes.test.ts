@@ -157,7 +157,8 @@ describe('Wave 3B: OAuth & SIWC backend contracts', () => {
       await Promise.resolve();
       await Promise.resolve();
       expect(statusSpy).toHaveBeenCalledWith('good-state', expect.anything());
-      expect(changed).not.toHaveBeenCalled();
+      // The credential file exists, so the account list must reload even though adoption failed.
+      expect(changed).toHaveBeenCalledTimes(1);
       const lastNotice = useNotificationStore.getState().notifications.at(-1);
       expect(lastNotice?.type).toBe('error');
       expect(lastNotice?.message).toContain('runtime reload failed');

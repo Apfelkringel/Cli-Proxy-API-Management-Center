@@ -196,6 +196,8 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
           notify(provider, providerText(provider, 'oauth_status_success'), 'success');
         } else if (res.status === 'error' || (res.status === 'ok' && adoptionError)) {
           const failureMessage = res.error?.trim() || adoptionError;
+          // The credential file is saved even when the running proxy could not adopt it.
+          if (res.status === 'ok') notifyAuthFilesChanged();
           if (provider === 'devin') {
             // Expired, denied and cancelled states cannot accept another callback.
             attempt.invalidate();

@@ -136,10 +136,9 @@ export function SiwcBindDialog({ open, onClose, onViewAuthFiles }: SiwcBindDialo
             const nextPhase =
               result.status === 'ok' && result.adoption_error?.trim() ? 'error' : result.status;
             setPhase(nextPhase);
-            if (nextPhase === 'ok') {
-              startup.complete();
-              notifyAuthFilesChanged();
-            }
+            if (nextPhase === 'ok') startup.complete();
+            // The credential is saved even when the running proxy could not adopt it.
+            if (result.status === 'ok') notifyAuthFilesChanged();
             return nextPhase === 'wait';
           },
           () => setPhase('error'),

@@ -38,6 +38,10 @@ export const normalizeApiBase = (input: string): string => {
   }
 };
 
+/** An unusable address yields null: the key must never go to a server the user did not enter. */
+export const resolveLoginBase = (input: string, detectedBase: string): string | null =>
+  input.trim() ? normalizeApiBase(input) || null : detectedBase;
+
 export const computeApiUrl = (base: string): string => {
   const normalized = normalizeApiBase(base);
   if (!normalized) return '';

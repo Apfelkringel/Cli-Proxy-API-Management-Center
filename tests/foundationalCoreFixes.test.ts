@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { computeApiUrl, normalizeApiBase } from '../src/utils/connection';
+import { computeApiUrl, normalizeApiBase, resolveLoginBase } from '../src/utils/connection';
 import { formatDisplayUrl, isSafeHttpUrl, sanitizeHttpUrl } from '../src/utils/safeUrl';
 import { formatFileSize, maskApiKey } from '../src/utils/format';
 import { compareVersions } from '../src/utils/compareVersions';
@@ -76,12 +76,24 @@ describe('Wave 1 core foundational fixes', () => {
     expect(unnamed?.authIndex).toBe('idx-3');
   });
 
-  test('statusBarDataFromRecentRequests uses backend bucket.time on fixed 10-minute windows', () => {
-    const startIso = '2026-12-29T12:00:00.000Z';
-    const data = statusBarDataFromRecentRequests([{ time: startIso, success: 3, failed: 1 }]);
-    const last = data.blockDetails[data.blockDetails.length - 1];
-    expect(last.startTime).toBe(Date.parse(startIso));
-    expect(last.endTime).toBe(Date.parse(startIso) + 10 * 60 * 1000);
+  test.each(['https:/server.example:8317', 'htp://server:8317', 'javascript:alert(1)'])(
+    'a mistyped login address %s never falls back to another server',
+    (input) => {
+      expect(resolveLoginBase(input, 'http://panel.example')).toBeNull();
+    }
+  );
+
+  test('an empty login address uses the detected server', () => {
+    expect(resolveLoginBase('  ', 'http://panel.example')).toBe('http://panel.example');
+    expect(resolveLoginBase('server:8317', 'http://panel.example')).toBe('http://server:8317');
+  });
+
+  test('statusBarDataFromRecentRequests aligns blocks to 10-minute wall-clock windows', () => {
+    const data = statusBarDataFromRecentRequests([{ time: '15:00-15:10', success: 3, failed: 1 }]);
+    const last = data.blockDetails.at(-1)!;
+    expect(last.success).toBe(3);
+    expect(last.startTime % 600_000).toBe(0);
+    expect(Date.now() - last.startTime).toBeLessThan(600_000 + 1_000);
   });
 
   test('showConfirmation cancels displaced confirmation and hideConfirmation checks id', () => {

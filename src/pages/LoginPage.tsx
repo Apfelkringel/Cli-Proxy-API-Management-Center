@@ -8,7 +8,7 @@ import {
   useLoginTransitionStore,
 } from '@/stores/useLoginTransitionStore';
 import { prefersReducedMotion } from '@/hooks/motion';
-import { detectApiBaseFromLocation, normalizeApiBase } from '@/utils/connection';
+import { detectApiBaseFromLocation, resolveLoginBase } from '@/utils/connection';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
 import { BRAND_LOGO, BRAND_NAME } from '@/brand';
@@ -209,7 +209,11 @@ export function LoginPage() {
       return;
     }
 
-    const baseToUse = normalizeApiBase(apiBase) || detectedBase;
+    const baseToUse = resolveLoginBase(apiBase, detectedBase);
+    if (!baseToUse) {
+      setError(t('login.error_invalid'));
+      return;
+    }
     // 先进入 connecting：登录成功瞬间 isAuthenticated 变真时不会被立即重定向打断
     setPhase('connecting');
     setError('');

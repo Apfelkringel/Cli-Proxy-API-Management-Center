@@ -102,8 +102,6 @@ export function AuthFilesOAuthModelAliasEditPage() {
       ),
     });
     if (keepProviders.length) setKeepProviders([]);
-  } else if (data.status !== 'ready' && keepProviders.length) {
-    setKeepProviders([]);
   }
 
   const setDraft = useCallback((update: (current: AliasDraft) => AliasDraft) => {
@@ -392,9 +390,7 @@ export function AuthFilesOAuthModelAliasEditPage() {
                       setDraft((current) => renameAlias(current, oldAlias, newAlias))
               }
               onDeleteAlias={
-                disabled
-                  ? undefined
-                  : (alias) => setDraft((current) => deleteAlias(current, alias))
+                disabled ? undefined : (alias) => setDraft((current) => deleteAlias(current, alias))
               }
               onEditProvider={disabled ? undefined : selectProvider}
               onDeleteProvider={

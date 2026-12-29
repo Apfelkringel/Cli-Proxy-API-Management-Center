@@ -75,8 +75,6 @@ export function AuthFilesOAuthExcludedEditPage() {
       draft: rebaseDraft(buildExcludedDraft(baseline), draft, keepProviders),
     });
     if (keepProviders.length) setKeepProviders([]);
-  } else if (data.status !== 'ready' && keepProviders.length) {
-    setKeepProviders([]);
   }
 
   const setDraft = useCallback((update: (current: ExcludedDraft) => ExcludedDraft) => {

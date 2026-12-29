@@ -169,26 +169,15 @@ export function sumRecentRequests(buckets: RecentRequestBucket[]): {
 export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]): StatusBarData {
   const normalizedBuckets = normalizeRecentRequestBuckets(buckets);
   const emptyBucketCount = Math.max(0, RECENT_REQUEST_BLOCK_COUNT - normalizedBuckets.length);
-  const blockStats: RecentRequestBucket[] = [
+  const blockStats = [
     ...Array.from({ length: emptyBucketCount }, () => ({ success: 0, failed: 0 })),
     ...normalizedBuckets.slice(-RECENT_REQUEST_BLOCK_COUNT),
   ];
 
-  // Backend counts into fixed 10-minute wall-clock buckets and sends bucket.time.
-  let anchoredWindowStart: number | null = null;
-  for (let i = blockStats.length - 1; i >= 0; i -= 1) {
-    const rawTime = blockStats[i]?.time;
-    if (!rawTime) continue;
-    const parsed = Date.parse(rawTime);
-    if (Number.isFinite(parsed)) {
-      anchoredWindowStart = parsed - i * RECENT_REQUEST_BLOCK_DURATION_MS;
-      break;
-    }
-  }
+  // The backend counts into fixed 10-minute wall-clock buckets.
   const latestBoundary =
     Math.floor(Date.now() / RECENT_REQUEST_BLOCK_DURATION_MS) * RECENT_REQUEST_BLOCK_DURATION_MS;
   const windowStart =
-    anchoredWindowStart ??
     latestBoundary - (RECENT_REQUEST_BLOCK_COUNT - 1) * RECENT_REQUEST_BLOCK_DURATION_MS;
 
   const blocks: StatusBlockState[] = [];
@@ -214,10 +203,7 @@ export function statusBarDataFromRecentRequests(buckets: RecentRequestBucket[]):
       blocks.push('mixed');
     }
 
-    const parsedBucketTime = bucket.time ? Date.parse(bucket.time) : Number.NaN;
-    const blockStartTime = Number.isFinite(parsedBucketTime)
-      ? parsedBucketTime
-      : windowStart + index * RECENT_REQUEST_BLOCK_DURATION_MS;
+    const blockStartTime = windowStart + index * RECENT_REQUEST_BLOCK_DURATION_MS;
     blockDetails.push({
       success,
       failure,

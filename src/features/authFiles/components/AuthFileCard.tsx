@@ -277,9 +277,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
           <SiwcStatusBadge status={siwcStatus} />
           {siwcExpires && (
             <Tooltip content={file.siwcExpiresAt}>
-              <span className={styles.siwcExpires}>
-                {t('siwc.expires', { date: siwcExpires })}
-              </span>
+              <span className={styles.siwcExpires}>{t('siwc.expires', { date: siwcExpires })}</span>
             </Tooltip>
           )}
         </div>
@@ -344,11 +342,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
             <div className={styles.actionsMain}>
               {isConfigKey && (
                 <Tooltip content={t('nav_meta.ai_providers')}>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => navigate('/ai-providers')}
-                  >
+                  <Button variant="secondary" size="sm" onClick={() => navigate('/ai-providers')}>
                     <IconSettings size={14} />
                     {t('nav.ai_providers')}
                   </Button>
@@ -421,7 +415,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
                       onClick={() => onDelete(file.name)}
                       className={styles.iconButton}
                       aria-label={`${t('auth_files.delete_button')}: ${accountLabel}`}
-                      disabled={disableControls || deleting === file.name || isManualRefreshing}
+                      disabled={disableControls || deleting !== null || isManualRefreshing}
                     >
                       {deleting === file.name ? (
                         <LoadingSpinner size={14} />
