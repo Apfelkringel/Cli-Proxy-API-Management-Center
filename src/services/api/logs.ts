@@ -2,9 +2,8 @@
  * 日志相关 API
  */
 
-import type { ApiError } from '@/types';
 import { apiClient } from './client';
-import { parseApiErrorResponse } from './apiError';
+import { enrichApiErrorFromBlob } from './apiError';
 import { LOGS_TIMEOUT_MS } from '@/utils/constants';
 import { isRecord } from '@/utils/helpers';
 
@@ -139,23 +138,7 @@ const downloadLog = async (path: string, options: LogsRequestOptions, preview = 
       timeout: LOGS_TIMEOUT_MS,
     });
   } catch (error: unknown) {
-    // The client already emitted unauthorized on 401 and normalized the Axios error.
-    // It retains the body in data/details, NOT response.data. Preserve its identity,
-    // status, transport code and body while enriching the human-readable error.
-    if (error instanceof Error) {
-      const apiError = error as ApiError;
-      const body = apiError.data ?? apiError.details;
-      if (body instanceof Blob || (preview && body instanceof ReadableStream)) {
-        try {
-          const text = body instanceof Blob ? await body.text() : await readPreview(body);
-          const parsed = parseApiErrorResponse(JSON.parse(text), apiError.message);
-          apiError.message = parsed.message;
-          if (parsed.apiCode !== undefined) apiError.apiCode = parsed.apiCode;
-        } catch {
-          // Unreadable/non-JSON bodies must not mask the original transport failure.
-        }
-      }
-    }
+    await enrichApiErrorFromBlob(error, preview ? readPreview : undefined);
     throw error;
   }
 };

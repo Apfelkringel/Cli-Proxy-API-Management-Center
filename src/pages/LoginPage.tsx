@@ -188,6 +188,10 @@ export function LoginPage() {
           setRememberPassword(
             (previous) => stored.rememberPassword || Boolean(stored.managementKey) || previous
           );
+          if (stored.autoLoginError) {
+            setError(getLocalizedErrorMessage(stored.autoLoginError, t));
+            stored.clearAutoLoginError();
+          }
         }
       } finally {
         setAutoLoading(false);
@@ -205,7 +209,7 @@ export function LoginPage() {
       return;
     }
 
-    const baseToUse = apiBase ? normalizeApiBase(apiBase) : detectedBase;
+    const baseToUse = normalizeApiBase(apiBase) || detectedBase;
     // 先进入 connecting：登录成功瞬间 isAuthenticated 变真时不会被立即重定向打断
     setPhase('connecting');
     setError('');

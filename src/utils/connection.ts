@@ -1,14 +1,41 @@
 import { DEFAULT_API_PORT, MANAGEMENT_API_PREFIX } from './constants';
 
+const stripKnownSuffixes = (pathname: string): string => {
+  let clean = pathname.replace(/\/+$/g, '');
+  clean = clean.replace(/\/management\.html$/i, '');
+  clean = clean.replace(/\/+$/g, '');
+  clean = clean.replace(/\/v8\/management$/i, '');
+  clean = clean.replace(/\/+$/g, '');
+  return clean;
+};
+
 export const normalizeApiBase = (input: string): string => {
-  let base = (input || '').trim();
-  if (!base) return '';
-  base = base.replace(/\/+$/i, '');
-  base = base.replace(/\/v8\/management$/i, '');
-  if (!/^https?:\/\//i.test(base)) {
-    base = `http://${base}`;
+  const trimmed = (input || '').trim();
+  if (!trimmed) return '';
+
+  // Distinguish non-HTTP schemes (javascript:, file:, data:, ftp://) from host:port (localhost:8317).
+  const hasExplicitScheme = /^[a-z][a-z0-9+.-]*:(?!\d+(?:[/?#]|$))/i.test(trimmed);
+  if (hasExplicitScheme && !/^https?:\/\//i.test(trimmed)) {
+    return '';
   }
-  return base;
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return '';
+    }
+    if (!parsed.hostname) {
+      return '';
+    }
+    const cleanPath = stripKnownSuffixes(parsed.pathname);
+    return `${parsed.origin}${cleanPath}`;
+  } catch {
+    // Fallback for malformed inputs: still discard fragment/query and normalize suffixes.
+    const withoutFragmentOrQuery = candidate.split(/[?#]/, 1)[0];
+    const clean = stripKnownSuffixes(withoutFragmentOrQuery);
+    return clean;
+  }
 };
 
 export const computeApiUrl = (base: string): string => {
@@ -18,12 +45,16 @@ export const computeApiUrl = (base: string): string => {
 };
 
 export const detectApiBaseFromLocation = (): string => {
+  const fallback = `http://localhost:${DEFAULT_API_PORT}`;
   try {
     const { protocol, hostname, port } = window.location;
+    if ((protocol !== 'http:' && protocol !== 'https:') || !hostname) {
+      return fallback;
+    }
     const normalizedPort = port ? `:${port}` : '';
-    return normalizeApiBase(`${protocol}//${hostname}${normalizedPort}`);
+    return normalizeApiBase(`${protocol}//${hostname}${normalizedPort}`) || fallback;
   } catch (error) {
     console.warn('Failed to detect api base from location, fallback to default', error);
-    return normalizeApiBase(`http://localhost:${DEFAULT_API_PORT}`);
+    return fallback;
   }
 };

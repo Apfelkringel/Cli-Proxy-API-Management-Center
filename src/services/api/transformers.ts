@@ -183,7 +183,7 @@ const normalizeProviderKeyConfig = (
   if (models.length) config.models = models;
   const excludedModels = normalizeExcludedModels(record?.['excluded-models']);
   if (excludedModels.length) config.excludedModels = excludedModels;
-  const authIndex = normalizeAuthIndex(record?.['auth-index']);
+  const authIndex = normalizeAuthIndex(record?.auth_index ?? record?.['auth-index']);
   if (authIndex) config.authIndex = authIndex;
 
   const cloakRaw = record?.cloak;
@@ -270,7 +270,7 @@ const normalizeGeminiKeyConfig = (item: unknown): GeminiKeyConfig | null => {
   if (headers) config.headers = headers;
   const excludedModels = normalizeExcludedModels(record?.['excluded-models']);
   if (excludedModels.length) config.excludedModels = excludedModels;
-  const authIndex = normalizeAuthIndex(record?.['auth-index']);
+  const authIndex = normalizeAuthIndex(record?.auth_index ?? record?.['auth-index']);
   if (authIndex) config.authIndex = authIndex;
   return config;
 };
@@ -280,9 +280,10 @@ const normalizeOpenAIProvider = (
   sourceIndex?: number
 ): OpenAIProviderConfig | null => {
   if (!isRecord(provider)) return null;
-  const name = provider.name;
-  const baseUrl = provider['base-url'];
-  if (!name || !baseUrl) return null;
+  const rawName = typeof provider.name === 'string' ? provider.name.trim() : String(provider.name ?? '').trim();
+  const baseUrl = typeof provider['base-url'] === 'string' ? provider['base-url'].trim() : String(provider['base-url'] ?? '').trim();
+  if (!baseUrl) return null;
+  const name = rawName || 'openai-compatibility';
 
   const apiKeyEntries = Array.isArray(provider.keys)
     ? (provider.keys
@@ -315,7 +316,7 @@ const normalizeOpenAIProvider = (
   if (headers) result.headers = headers;
   if (models.length) result.models = models;
   if (priority !== undefined) result.priority = Number(priority);
-  const authIndex = normalizeAuthIndex(provider['auth-index']);
+  const authIndex = normalizeAuthIndex(provider.auth_index ?? provider['auth-index']);
   if (authIndex) result.authIndex = authIndex;
   if (sourceIndex !== undefined) result.sourceIndex = sourceIndex;
   return result;

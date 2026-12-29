@@ -6,6 +6,7 @@ import { ConfirmationModal } from '@/components/common/ConfirmationModal';
 import { LoginRevealVeil } from '@/components/common/LoginRevealVeil';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { ProtectedRoute } from '@/router/ProtectedRoute';
+import i18n from '@/i18n';
 import { useLanguageStore, useNotificationStore, useThemeStore } from '@/stores';
 
 function RootShell() {
@@ -57,7 +58,6 @@ const router = createHashRouter([
 function App() {
   const initializeTheme = useThemeStore((state) => state.initializeTheme);
   const language = useLanguageStore((state) => state.language);
-  const setLanguage = useLanguageStore((state) => state.setLanguage);
 
   useEffect(() => {
     const cleanupTheme = initializeTheme();
@@ -65,11 +65,9 @@ function App() {
   }, [initializeTheme]);
 
   useEffect(() => {
-    setLanguage(language);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // 仅用于首屏同步 i18n 语言
-
-  useEffect(() => {
+    if (i18n.language !== language) {
+      void i18n.changeLanguage(language);
+    }
     document.documentElement.lang = language;
   }, [language]);
 

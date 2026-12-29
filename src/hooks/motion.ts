@@ -172,12 +172,14 @@ export function useRevealGroup<T extends HTMLElement>(baseDelaySeconds = 0) {
 export function useCountUp(target: number, enabled = true): number {
   const [displayValue, setDisplayValue] = useState(target);
   const fromRef = useRef(target);
+  const currentRef = useRef(target);
 
   useEffect(() => {
     const from = fromRef.current;
 
     if (!enabled || prefersReducedMotion() || from === target) {
       fromRef.current = target;
+      currentRef.current = target;
       setDisplayValue(target);
       return;
     }
@@ -191,7 +193,9 @@ export function useCountUp(target: number, enabled = true): number {
       }
       const progress = Math.min(1, (timestamp - startTimestamp) / COUNT_UP_DURATION);
       const eased = easeOutQuart(progress);
-      setDisplayValue(Math.round(from + (target - from) * eased));
+      const next = Math.round(from + (target - from) * eased);
+      currentRef.current = next;
+      setDisplayValue(next);
 
       if (progress < 1) {
         frameId = requestAnimationFrame(step);
@@ -204,7 +208,7 @@ export function useCountUp(target: number, enabled = true): number {
 
     return () => {
       cancelAnimationFrame(frameId);
-      fromRef.current = target;
+      fromRef.current = currentRef.current;
     };
   }, [target, enabled]);
 

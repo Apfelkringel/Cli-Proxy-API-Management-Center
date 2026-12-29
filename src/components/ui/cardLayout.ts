@@ -6,6 +6,8 @@
  * - compact: stacked columns of narrower glance cards that expand on demand.
  */
 
+import { optionalLocalStorage } from '@/services/storage/optionalLocalStorage';
+
 export const CARD_LAYOUTS = ['even', 'stacked', 'compact'] as const;
 export type CardLayout = (typeof CARD_LAYOUTS)[number];
 
@@ -19,22 +21,12 @@ export const readCardLayout = (
   storageKey: string,
   fallback: CardLayout = DEFAULT_CARD_LAYOUT
 ): CardLayout => {
-  if (typeof window === 'undefined') return fallback;
-  try {
-    const stored = window.localStorage.getItem(storageKey);
-    return isCardLayout(stored) ? stored : fallback;
-  } catch {
-    return fallback;
-  }
+  const stored = optionalLocalStorage.getItem(storageKey);
+  return isCardLayout(stored) ? stored : fallback;
 };
 
 export const writeCardLayout = (storageKey: string, layout: CardLayout) => {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(storageKey, layout);
-  } catch {
-    // ignore
-  }
+  optionalLocalStorage.setItem(storageKey, layout);
 };
 
 /** Loading cards may grow to avoid overlap, but only settled cards may shrink. */

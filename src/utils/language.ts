@@ -1,4 +1,5 @@
 import type { Language } from '@/types';
+import { optionalLocalStorage } from '@/services/storage/optionalLocalStorage';
 import { STORAGE_KEY_LANGUAGE, SUPPORTED_LANGUAGES } from '@/utils/constants';
 
 export const isSupportedLanguage = (value: string): value is Language =>
@@ -23,15 +24,11 @@ const getStoredLanguage = (): Language | null => {
   if (typeof window === 'undefined') {
     return null;
   }
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY_LANGUAGE);
-    if (!stored) {
-      return null;
-    }
-    return parseStoredLanguage(stored);
-  } catch {
+  const stored = optionalLocalStorage.getItem(STORAGE_KEY_LANGUAGE);
+  if (!stored) {
     return null;
   }
+  return parseStoredLanguage(stored);
 };
 
 export const getInitialLanguage = (): Language => getStoredLanguage() ?? 'de';

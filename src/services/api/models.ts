@@ -13,6 +13,7 @@ import { isRecord } from '@/utils/helpers';
 const DEFAULT_CLAUDE_BASE_URL = 'https://api.anthropic.com';
 const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com';
 const DEFAULT_ANTHROPIC_VERSION = '2023-06-01';
+const CATALOG_REFRESH_TIMEOUT_MS = 90_000;
 const CLAUDE_MODELS_IN_FLIGHT = new Map<string, Promise<ReturnType<typeof normalizeModelList>>>();
 const GEMINI_MODELS_IN_FLIGHT = new Map<string, Promise<ReturnType<typeof normalizeModelList>>>();
 
@@ -56,8 +57,8 @@ const buildClaudeModelsEndpoint = (baseUrl: string): string => {
   const normalized = normalizeApiBase(baseUrl);
   const fallback = normalized || DEFAULT_CLAUDE_BASE_URL;
   let trimmed = fallback.replace(/\/+$/g, '');
-  trimmed = trimmed.replace(/\/v1\/models$/i, '');
-  trimmed = trimmed.replace(/\/v1(?:\/.*)?$/i, '');
+  trimmed = trimmed.replace(/\/v1\/(?:models|messages)$/i, '');
+  trimmed = trimmed.replace(/\/v1$/i, '');
   return `${trimmed}/v1/models`;
 };
 
@@ -66,7 +67,7 @@ const buildGeminiModelsEndpoint = (baseUrl: string): string => {
   const fallback = normalized || DEFAULT_GEMINI_BASE_URL;
   let trimmed = fallback.replace(/\/+$/g, '');
   trimmed = trimmed.replace(/\/v1beta\/models$/i, '');
-  trimmed = trimmed.replace(/\/v1beta(?:\/.*)?$/i, '');
+  trimmed = trimmed.replace(/\/v1beta$/i, '');
   return `${trimmed}/v1beta/models`;
 };
 
@@ -94,7 +95,11 @@ export const modelsApi = {
   /** Refresh the global backend catalogs, not auth-file credentials. */
   async refreshCatalog(isCurrent?: () => boolean): Promise<{ changedProviders: string[] }> {
     const client = isCurrent ? apiClient.captureConnection(isCurrent) : apiClient;
-    const response = await client.post<{ changed_providers: string[] | null }>('/models/refresh');
+    const response = await client.post<{ changed_providers: string[] | null }>(
+      '/models/refresh',
+      undefined,
+      { timeout: CATALOG_REFRESH_TIMEOUT_MS }
+    );
     return { changedProviders: response.changed_providers ?? [] };
   },
 
