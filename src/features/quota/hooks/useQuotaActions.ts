@@ -4,7 +4,7 @@
  * generation + per-key sequence 守卫提交、成功/失败通知），仅把 config 换成 adapter。
  */
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   captureQuotaCacheGeneration,
@@ -18,7 +18,13 @@ import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { selectableResetCredits } from '@/utils/quota/resetCredits';
 import { enrichQuotaInBackground } from '../quotaEnrichment';
 import { getQuotaMap, getQuotaSetter, type QuotaAdapter, type QuotaCardState } from '../providers';
-import { claimQuotaRequestSequence, isQuotaRequestSequenceCurrent } from './useQuotaBatchLoader';
+import {
+  beginQuotaReset,
+  claimQuotaRequestSequence,
+  endQuotaReset,
+  isQuotaRequestSequenceCurrent,
+  isQuotaResetRunning,
+} from './useQuotaBatchLoader';
 
 const getQuotaState = (adapter: QuotaAdapter, file: AuthFileItem): QuotaCardState | undefined =>
   getQuotaMap(adapter)[getQuotaCacheKey(file)];
@@ -43,10 +49,8 @@ export function useQuotaActions(disableControls: boolean) {
   const [resettingQuotaKeys, setResettingQuotaKeys] = useState<ReadonlySet<string>>(
     () => new Set()
   );
-  const resettingKeysRef = useRef<Set<string>>(new Set());
 
   const startResetting = useCallback((cacheKey: string) => {
-    resettingKeysRef.current.add(cacheKey);
     setResettingQuotaKeys((prev) => {
       if (prev.has(cacheKey)) return prev;
       const next = new Set(prev);
@@ -56,7 +60,6 @@ export function useQuotaActions(disableControls: boolean) {
   }, []);
 
   const stopResetting = useCallback((cacheKey: string) => {
-    resettingKeysRef.current.delete(cacheKey);
     setResettingQuotaKeys((prev) => {
       if (!prev.has(cacheKey)) return prev;
       const next = new Set(prev);
@@ -69,7 +72,7 @@ export function useQuotaActions(disableControls: boolean) {
     async (file: AuthFileItem, adapter: QuotaAdapter) => {
       if (disableControls || file.disabled) return;
       const cacheKey = getQuotaCacheKey(file);
-      if (resettingKeysRef.current.has(cacheKey)) return;
+      if (isQuotaResetRunning(adapter.type, cacheKey)) return;
       if (getQuotaState(adapter, file)?.status === 'loading') return;
       const cacheGeneration = captureQuotaCacheGeneration(file.name);
       const seq = claimQuotaRequestSequence(adapter.type, cacheKey);
@@ -81,7 +84,7 @@ export function useQuotaActions(disableControls: boolean) {
       }));
 
       try {
-        const data = await adapter.fetchQuota(file, t, { silent: false, allowChatProbe: true });
+        const data = await adapter.fetchQuota(file, t);
         if (!isQuotaRequestSequenceCurrent(adapter.type, cacheKey, seq)) return;
         commitIfQuotaCacheCurrent(cacheGeneration, () => {
           const successState = adapter.buildSuccessState(data);
@@ -118,10 +121,10 @@ export function useQuotaActions(disableControls: boolean) {
       if (disableControls || file.disabled) return;
       const cacheKey = getQuotaCacheKey(file);
       const quota = getQuotaState(adapter, file);
-      if (quota?.status === 'loading' || resettingKeysRef.current.has(cacheKey)) return;
+      if (quota?.status === 'loading' || isQuotaResetRunning(adapter.type, cacheKey)) return;
 
       confirmResetCredit(file, quota, t, async (creditId) => {
-        if (resettingKeysRef.current.has(cacheKey)) return;
+        if (isQuotaResetRunning(adapter.type, cacheKey)) return;
         // Recheck that the chosen credit is still available and unexpired in live state.
         if (!isResetCreditStillSelectable(getQuotaState(adapter, file), creditId)) {
           showNotification(t('codex_quota.reset_credit_unavailable'), 'warning');
@@ -130,6 +133,7 @@ export function useQuotaActions(disableControls: boolean) {
         const cacheGeneration = captureQuotaCacheGeneration(file.name);
         const seq = claimQuotaRequestSequence(adapter.type, cacheKey);
         const setQuota = getQuotaSetter(adapter);
+        beginQuotaReset(adapter.type, cacheKey);
         startResetting(cacheKey);
         try {
           const state = await resetQuotaFn(file, t, creditId);
@@ -151,6 +155,7 @@ export function useQuotaActions(disableControls: boolean) {
             showNotification(t('codex_quota.reset_failed', { name: file.name, message }), 'error');
           });
         } finally {
+          endQuotaReset(adapter.type, cacheKey);
           stopResetting(cacheKey);
         }
       });

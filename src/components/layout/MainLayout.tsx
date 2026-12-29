@@ -1273,6 +1273,18 @@ export function MainLayout() {
                 </span>
               )}
             </div>
+            <Button
+              className="sidebar-close"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSidebarOpen(false);
+                mobileMenuBtnRef.current?.focus({ preventScroll: true });
+              }}
+              aria-label={mobileSidebarToggleLabel}
+            >
+              {headerIcons.close}
+            </Button>
           </div>
 
           <div className="nav-section">

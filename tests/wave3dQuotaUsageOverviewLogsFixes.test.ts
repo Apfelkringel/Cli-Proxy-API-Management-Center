@@ -5,6 +5,9 @@ import {
   claimQuotaRequestSequence,
   isQuotaRequestSequenceCurrent,
   resetQuotaRequestSequences,
+  beginQuotaReset,
+  endQuotaReset,
+  isBatchTarget,
 } from '@/features/quota/hooks/useQuotaBatchLoader';
 import { isResetCreditStillSelectable } from '@/features/quota/hooks/useQuotaActions';
 import { ANTIGRAVITY_CONFIG } from '@/features/quota/providers/antigravity/data';
@@ -39,7 +42,8 @@ import {
 } from '@/features/logs/hooks/useLogScroller';
 import { antigravitySubscriptionApi, apiCallApi, type ApiCallResult } from '@/services/api';
 import { XAI_API_CHAT_URL, XAI_API_ME_URL } from '@/utils/quota';
-import type { CodexQuotaState, GoogleUltraQuotaState, KimiQuotaState } from '@/types';
+import { getQuotaCacheKey } from '@/utils/quota/identity';
+import type { AuthFileItem, CodexQuotaState, GoogleUltraQuotaState, KimiQuotaState } from '@/types';
 import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
 
 const t = ((key: string) => key) as unknown as TFunction;
@@ -159,34 +163,42 @@ describe('Wave 3D: Quota fixes', () => {
     ).rejects.toThrow('antigravity_quota.empty_models');
   });
 
-  test('paid xAI skips billable chat ping during silent auto-refresh and probes only on manual refresh', async () => {
+  test('a background refresh never claims xAI chat access it did not check', async () => {
     const requestedUrls: string[] = [];
     apiCallApi.request = async (req): Promise<ApiCallResult> => {
       requestedUrls.push(req.url);
-      return {
-        statusCode: 200,
-        header: {},
-        body: { id: 'user-1', name: 'Pro User' },
-        bodyText: '{"id":"user-1"}',
-      };
+      const ok = req.url === XAI_API_ME_URL || req.url === XAI_API_CHAT_URL;
+      return { statusCode: ok ? 200 : 500, header: {}, body: {}, bodyText: '{}' };
     };
+    const paid = { name: 'paid.json', auth_index: 'x1', using_api: true, prefix: 'paid' };
+    const free = { name: 'free.json', auth_index: 'x2' };
+    const target = (file: AuthFileItem, status: 'success' | 'error' | undefined, silent: boolean) =>
+      isBatchTarget(XAI_CONFIG, file, status && { status }, silent);
 
-    const paidFile = {
-      name: 'xai-paid.json',
-      auth_index: 'xai-1',
-      provider: 'xai',
-      using_api: true,
-      prefix: 'paid',
-    };
+    // Known paid cards, failed ones included, keep their state; only a new card is probed once.
+    expect(target(paid, 'error', true)).toBe(false);
+    expect(target(paid, 'success', true)).toBe(false);
+    expect(target(paid, undefined, true)).toBe(true);
+    expect(target(paid, 'error', false)).toBe(true);
+    expect(target(free, 'success', true)).toBe(true);
 
-    await XAI_CONFIG.fetchQuota(paidFile, t, { silent: true });
-    expect(requestedUrls).toEqual([XAI_API_ME_URL]);
+    // A free account whose billing fails is not shown as paid without a probe.
+    await expect(XAI_CONFIG.fetchQuota(free, t, { allowChatProbe: false })).rejects.toThrow();
     expect(requestedUrls).not.toContain(XAI_API_CHAT_URL);
 
-    requestedUrls.length = 0;
-    await XAI_CONFIG.fetchQuota(paidFile, t, { silent: false, allowChatProbe: true });
-    expect(requestedUrls).toContain(XAI_API_ME_URL);
+    await XAI_CONFIG.fetchQuota(paid, t);
     expect(requestedUrls).toContain(XAI_API_CHAT_URL);
+  });
+
+  test('a batch leaves cards alone while their reset is running', () => {
+    const file = { name: 'codex.json', auth_index: 'c1' };
+    const adapter = { type: 'codex' as const };
+    const key = getQuotaCacheKey(file);
+    beginQuotaReset('codex', key);
+    expect(isBatchTarget(adapter, file, { status: 'success' }, true)).toBe(false);
+    expect(isBatchTarget(adapter, file, { status: 'success' }, false)).toBe(false);
+    endQuotaReset('codex', key);
+    expect(isBatchTarget(adapter, file, { status: 'success' }, true)).toBe(true);
   });
 
   test('Kimi timeline preserves labelKey and Kimi builder drops rows with missing used/limit', () => {
@@ -450,6 +462,8 @@ describe('Wave 3D: Usage fixes', () => {
   });
 
   test('modelName and disambiguateModelNames distinguish variants and dated snapshots', () => {
+    expect(modelName('claude-sonnet-4.5')).toBe('Sonnet 4.5');
+    expect(modelName('claude-opus-4.6-fast')).toBe('Opus 4.6 (fast)');
     expect(modelName('claude-haiku-4-5-thinking')).toBe('Haiku 4.5 (thinking)');
     const labels = disambiguateModelNames([
       'claude-haiku-4-5',
@@ -481,9 +495,15 @@ describe('Wave 3D: Logs & O(log N) scroller fixes', () => {
   });
 
   test('parseLogLine does not fabricate HTTP status codes from ranges or hyphenated words', () => {
-    expect(parseLogLine('2026-12-20 10:00:00 [info] range 128-512 bytes').statusCode).toBeUndefined();
-    expect(parseLogLine('2026-12-20 10:00:00 [info] 200-character limit reached').statusCode).toBeUndefined();
-    expect(parseLogLine('2026-12-20 10:00:00 [info] HTTP status=429 retry later').statusCode).toBe(429);
+    expect(
+      parseLogLine('2026-12-20 10:00:00 [info] range 128-512 bytes').statusCode
+    ).toBeUndefined();
+    expect(
+      parseLogLine('2026-12-20 10:00:00 [info] 200-character limit reached').statusCode
+    ).toBeUndefined();
+    expect(parseLogLine('2026-12-20 10:00:00 [info] HTTP status=429 retry later').statusCode).toBe(
+      429
+    );
     expect(parseLogLine('2026-12-20 10:00:00 [info] 502 - Bad Gateway').statusCode).toBe(502);
   });
 

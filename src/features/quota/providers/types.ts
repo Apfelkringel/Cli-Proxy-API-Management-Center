@@ -24,7 +24,17 @@ import type {
 export type QuotaUpdater<T> = T | ((prev: T) => T);
 
 export type QuotaProviderType =
-  'antigravity' | 'claude' | 'codex' | 'devin' | 'kimi' | 'copilot' | 'meta' | 'google-ultra' | 'minimax' | 'plugin' | 'xai';
+  | 'antigravity'
+  | 'claude'
+  | 'codex'
+  | 'devin'
+  | 'kimi'
+  | 'copilot'
+  | 'meta'
+  | 'google-ultra'
+  | 'minimax'
+  | 'plugin'
+  | 'xai';
 
 /** useQuotaStore 的结构契约（storeSelector/storeSetter 依赖）。 */
 export interface QuotaStore {
@@ -54,9 +64,7 @@ export interface QuotaStore {
 }
 
 export interface QuotaFetchOptions {
-  /** Silent background/auto refresh keeps shown numbers and skips active probes. */
-  silent?: boolean;
-  /** Whether providers that fall back to a live chat health probe may send one. */
+  /** False when a billable chat probe must not be sent; allowed by default. */
   allowChatProbe?: boolean;
 }
 
@@ -65,6 +73,8 @@ export interface QuotaProviderData<TState, TData> {
   i18nPrefix: string;
   filterFn: (file: AuthFileItem) => boolean;
   fetchQuota: (file: AuthFileItem, t: TFunction, options?: QuotaFetchOptions) => Promise<TData>;
+  /** False when only a billable probe could refresh the card, so background refreshes keep it. */
+  refreshesSilently?: (file: AuthFileItem) => boolean;
   /** Optional details loaded only after the primary quota has been committed. */
   enrichQuota?: (file: AuthFileItem, data: TData, t: TFunction) => Promise<TData>;
   resetQuota?: (file: AuthFileItem, t: TFunction, creditId: string) => Promise<TState>;

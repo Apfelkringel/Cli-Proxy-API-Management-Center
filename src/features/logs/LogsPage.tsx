@@ -113,9 +113,7 @@ const LogRow = memo(function LogRow({
 
         {line.source && (
           <Tooltip content={line.source}>
-            <span className={styles.source} tabIndex={0}>
-              {line.source}
-            </span>
+            <span className={styles.source}>{line.source}</span>
           </Tooltip>
         )}
 
@@ -159,9 +157,7 @@ const LogRow = memo(function LogRow({
 
         {line.path && (
           <Tooltip content={line.path}>
-            <span className={styles.path} tabIndex={0}>
-              {line.path}
-            </span>
+            <span className={styles.path}>{line.path}</span>
           </Tooltip>
         )}
 
@@ -604,11 +600,7 @@ export function LogsPage() {
               </div>
             )}
             <footer className={styles.statusBar}>
-              <div
-                className={styles.readStatus}
-                role="status"
-                data-live={isLiveReading}
-              >
+              <div className={styles.readStatus} role="status" data-live={isLiveReading}>
                 <span className={styles.statusDot} aria-hidden="true" />
                 {t(
                   catchingUp && isLiveReading
@@ -711,7 +703,9 @@ export function LogsPage() {
                   >
                     <span className={styles.filterPanelButtonContent}>
                       <IconSlidersHorizontal size={16} />
-                      <span className={styles.filterPanelLabel}>{t('logs.filter_panel_title')}</span>
+                      <span className={styles.filterPanelLabel}>
+                        {t('logs.filter_panel_title')}
+                      </span>
                       {structuredFilterCount > 0 && (
                         <span className={styles.filterPanelCount}>
                           {t('logs.filter_panel_active_count', { count: structuredFilterCount })}
@@ -1073,7 +1067,9 @@ export function LogsPage() {
                               <div className="item-title">{item.name}</div>
                               <div className="item-subtitle">
                                 {item.size ? `${(item.size / 1024).toFixed(1)} KB` : ''}{' '}
-                                {item.modified ? formatUnixTimestamp(item.modified, i18n.language) : ''}
+                                {item.modified
+                                  ? formatUnixTimestamp(item.modified, i18n.language)
+                                  : ''}
                               </div>
                             </div>
                             <div className="item-actions">

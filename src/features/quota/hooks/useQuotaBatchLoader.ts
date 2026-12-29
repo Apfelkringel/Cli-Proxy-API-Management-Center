@@ -15,7 +15,14 @@ import { captureQuotaCacheGeneration, commitIfQuotaCacheCurrent } from '@/stores
 import { getStatusFromError } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import type { QuotaFileEntry } from '../logic';
-import { QUOTA_ADAPTERS, getQuotaMap, getQuotaSetter, type QuotaCardState } from '../providers';
+import {
+  QUOTA_ADAPTERS,
+  getQuotaMap,
+  getQuotaSetter,
+  type QuotaAdapter,
+  type QuotaCardState,
+} from '../providers';
+import type { AuthFileItem } from '@/types';
 import { enrichQuotaInBackground } from '../quotaEnrichment';
 import type { QuotaProviderType } from '../providers/types';
 
@@ -39,6 +46,34 @@ export const isQuotaRequestSequenceCurrent = (
 
 export const resetQuotaRequestSequences = () => {
   quotaKeySequences.clear();
+};
+
+/** Resets in flight. A refresh started meanwhile would supersede the reset and lose its result. */
+const runningQuotaResets = new Set<string>();
+
+export const beginQuotaReset = (type: QuotaProviderType, cacheKey: string) =>
+  runningQuotaResets.add(sequenceKey(type, cacheKey));
+
+export const endQuotaReset = (type: QuotaProviderType, cacheKey: string) =>
+  runningQuotaResets.delete(sequenceKey(type, cacheKey));
+
+export const isQuotaResetRunning = (type: QuotaProviderType, cacheKey: string) =>
+  runningQuotaResets.has(sequenceKey(type, cacheKey));
+
+const isSettled = (state: QuotaCardState | undefined) =>
+  state?.status === 'success' || state?.status === 'error';
+
+/** Whether a batch may refresh this card now. */
+export const isBatchTarget = (
+  adapter: Pick<QuotaAdapter, 'type' | 'refreshesSilently'>,
+  file: AuthFileItem,
+  state: QuotaCardState | undefined,
+  silent: boolean
+): boolean => {
+  if (isQuotaResetRunning(adapter.type, getQuotaCacheKey(file))) return false;
+  if (!silent) return true;
+  if (state?.status === 'loading') return false;
+  return !isSettled(state) || (adapter.refreshesSilently?.(file) ?? true);
 };
 
 export type BatchFetchResult = {
@@ -74,8 +109,7 @@ export function applyBatchQuotaResults(
     if (silent && result.status === 'error' && prev[result.cacheKey]?.status === 'success') {
       return;
     }
-    const next =
-      result.status === 'success' ? buildSuccessState(result.data) : result.errorState;
+    const next = result.status === 'success' ? buildSuccessState(result.data) : result.errorState;
     nextState[result.cacheKey] = next;
     committedStates.set(result.cacheKey, next);
   });
@@ -112,9 +146,9 @@ export function useQuotaBatchLoader() {
             const adapter = QUOTA_ADAPTERS[type];
             const setQuota = getQuotaSetter(adapter);
             const currentMap = getQuotaMap(adapter);
-            const activeEntries = silent
-              ? entries.filter(({ file }) => currentMap[getQuotaCacheKey(file)]?.status !== 'loading')
-              : entries;
+            const activeEntries = entries.filter(({ file }) =>
+              isBatchTarget(adapter, file, currentMap[getQuotaCacheKey(file)], silent)
+            );
             if (activeEntries.length === 0) return;
 
             const sequences = new Map<string, number>();
@@ -143,8 +177,7 @@ export function useQuotaBatchLoader() {
                 const seq = sequences.get(cacheKey) ?? 0;
                 try {
                   const data = await adapter.fetchQuota(file, t, {
-                    silent,
-                    allowChatProbe: !silent,
+                    allowChatProbe: !silent || !isSettled(currentMap[cacheKey]),
                   });
                   return { name: file.name, cacheKey, seq, status: 'success', data };
                 } catch (err: unknown) {

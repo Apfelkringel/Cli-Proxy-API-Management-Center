@@ -286,7 +286,7 @@ export const programName = (client: string): string | null =>
 
 /** "Opus 5.6" for claude-opus-5-6; preserves non-date variants so rows stay distinct. */
 export function modelName(model: string): string {
-  const match = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2})(?!\d))?(?:-\d{8})?(.*)$/.exec(model);
+  const match = /^claude-([a-z]+)-(\d+)(?:[-.](\d{1,2})(?!\d))?(?:-\d{8})?(.*)$/.exec(model);
   if (!match) return model;
   const [, family, major, minor, rest] = match;
   const base = `${family[0].toUpperCase()}${family.slice(1)} ${minor ? `${major}.${minor}` : major}`;

@@ -101,29 +101,8 @@ const requestXaiBilling = async (
   return buildXaiBillingSummary(payload?.config);
 };
 
-const requestXaiPaidHealth = async (
-  authIndex: string,
-  allowChatProbe = true
-): Promise<XaiBillingSummary> => {
-  if (!allowChatProbe) {
-    const profileResponse = await apiCallApi.request(
-      {
-        authIndex,
-        method: 'GET',
-        url: XAI_API_ME_URL,
-        header: XAI_API_REQUEST_HEADERS,
-      },
-      { timeout: XAI_PAID_HEALTH_REQUEST_TIMEOUT_MS }
-    );
-    if (profileResponse.statusCode < 200 || profileResponse.statusCode >= 300) {
-      throw createStatusError(
-        getApiCallErrorMessage(profileResponse),
-        profileResponse.statusCode
-      );
-    }
-    return buildXaiPaidHealthSummary(profileResponse.body);
-  }
-
+/** Sends a one-token chat: the only way to tell whether paid API access works. */
+const requestXaiPaidHealth = async (authIndex: string): Promise<XaiBillingSummary> => {
   const [profileRequest, chatRequest] = await Promise.allSettled([
     apiCallApi.request(
       {
@@ -234,10 +213,8 @@ const fetchXaiQuota = async (
     throw new Error(t('xai_quota.missing_auth_index'));
   }
 
-  const allowChatProbe = options?.allowChatProbe ?? !options?.silent;
-
   if (isPaidXaiAuthFile(file)) {
-    return requestXaiPaidHealth(authIndex, allowChatProbe);
+    return requestXaiPaidHealth(authIndex);
   }
 
   const requestHeader = buildXaiRequestHeaders(file);
@@ -255,8 +232,10 @@ const fetchXaiQuota = async (
       ? weeklyResult.reason
       : new Error(t('xai_quota.empty_data'));
 
+  // A profile alone does not prove paid access, so without a probe the billing error stands.
+  if (options?.allowChatProbe === false) throw billingError;
   try {
-    return await requestXaiPaidHealth(authIndex, allowChatProbe);
+    return await requestXaiPaidHealth(authIndex);
   } catch {
     // Preserve the original free billing error when neither account mode can be queried.
     throw billingError;
@@ -268,6 +247,7 @@ export const XAI_CONFIG: QuotaProviderData<XaiQuotaState, XaiBillingSummary> = {
   i18nPrefix: 'xai_quota',
   filterFn: (file) => isXaiFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchXaiQuota,
+  refreshesSilently: (file) => !isPaidXaiAuthFile(file),
   enrichQuota: async (file, summary) => {
     const authIndex = normalizeAuthIndex(file['auth_index'] ?? file.authIndex);
     if (!authIndex) return summary;
