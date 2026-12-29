@@ -10,6 +10,11 @@ import { PROVIDER_DESCRIPTORS } from './descriptors';
 import type { ModelEntryInput } from './types';
 
 type Group = Readonly<Record<string, unknown>>;
+export const splitModelRules = (value: string): string[] =>
+  value
+    .split(/[\n,]+/)
+    .map((rule) => rule.trim())
+    .filter(Boolean);
 const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const fail = (key: string): never => {
@@ -109,14 +114,8 @@ export function buildNativeGroupSettings(
     set(out, 'headers', value);
   }
   if (draft.excludedModels !== initial.excludedModels) {
-    set(
-      out,
-      'excluded-models',
-      draft.excludedModels
-        .split('\n')
-        .map((v) => v.trim())
-        .filter(Boolean)
-    );
+    const rules = splitModelRules(draft.excludedModels);
+    set(out, 'excluded-models', rules.length ? rules : undefined);
   }
   if (!same(draft.models, initial.models)) {
     const error = validateModelOptions(draft.models);

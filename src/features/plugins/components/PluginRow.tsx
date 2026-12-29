@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
 import {
   IconGithub,
   IconPlug,
@@ -10,7 +11,7 @@ import {
   type IconSize,
 } from '@/components/ui/icons';
 import type { PluginListEntry } from '@/types';
-import { getPluginTitle } from '../pluginResources';
+import { buildRepositoryURL, getPluginTitle } from '../pluginResources';
 import { formatPluginVersion } from '../pluginStoreEntries';
 import { PLUGIN_STATUS_LABEL_KEY, PLUGIN_STATUS_TONE, type PluginRowStatus } from '../pluginStatus';
 import styles from './PluginRow.module.scss';
@@ -61,7 +62,9 @@ interface PillButtonProps {
   prominent?: boolean;
   loading?: boolean;
   disabled?: boolean;
-  title?: string;
+  /** Why the action cannot start. A disabled button gets no hover or focus, so this is
+   * explained by an InfoTip beside it. */
+  blockedReason?: string;
   onClick: () => void;
 }
 
@@ -71,17 +74,16 @@ export function PillButton({
   prominent,
   loading,
   disabled,
-  title,
+  blockedReason,
   onClick,
 }: PillButtonProps) {
-  return (
+  const button = (
     <button
       type="button"
       className={`${styles.pill} ${prominent ? styles.pillProminent : ''}`}
       onClick={onClick}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      title={title}
     >
       {loading ? (
         <span className={`loading-spinner ${styles.pillSpinner}`} aria-hidden="true" />
@@ -89,12 +91,20 @@ export function PillButton({
       <span>{label}</span>
     </button>
   );
+  return blockedReason ? (
+    <>
+      {button}
+      <InfoTip content={blockedReason} label={label} />
+    </>
+  ) : (
+    button
+  );
 }
 
 export interface PluginRowUpdate {
   from: string;
   to: string;
-  /** Why the update cannot start (missing store auth), shown as the button's tooltip. */
+  /** Why the update cannot start (missing store auth). */
   blockedReason: string;
   installing: boolean;
   disabled: boolean;
@@ -128,7 +138,7 @@ export function PluginRow({
   const title = getPluginTitle(plugin);
   const version = plugin.metadata?.version.trim();
   const author = plugin.metadata?.author.trim();
-  const github = plugin.metadata?.githubRepository.trim();
+  const github = buildRepositoryURL(plugin.metadata?.githubRepository ?? '');
   const configureLabel = t('plugin_management.edit_config');
   const repositoryLabel = t('plugin_management.open_repository');
   const deleteLabel = t('plugin_management.delete_plugin');
@@ -154,14 +164,14 @@ export function PluginRow({
         <div className={styles.metaLine}>
           <PluginStatusLabel status={status} />
           {title !== plugin.id ? (
-            <span className={styles.id} title={plugin.id}>
-              {plugin.id}
-            </span>
+            <Tooltip content={plugin.id}>
+              <span className={styles.id}>{plugin.id}</span>
+            </Tooltip>
           ) : null}
           {author ? (
-            <span className={styles.author} title={author}>
-              {author}
-            </span>
+            <Tooltip content={author}>
+              <span className={styles.author}>{author}</span>
+            </Tooltip>
           ) : null}
         </div>
       </div>
@@ -174,44 +184,47 @@ export function PluginRow({
               prominent
               loading={update.installing}
               disabled={update.disabled}
-              title={update.blockedReason || undefined}
+              blockedReason={update.blockedReason}
               onClick={update.onUpdate}
             />
           </span>
         ) : null}
         <span className={styles.iconGroup}>
-          <button
-            type="button"
-            className={styles.iconButton}
-            onClick={onConfigure}
-            disabled={disabled}
-            title={configureLabel}
-            aria-label={configureLabel}
-          >
-            <IconSettings size={16} />
-          </button>
-          {github ? (
-            <a
+          <Tooltip content={configureLabel}>
+            <button
+              type="button"
               className={styles.iconButton}
-              href={github}
-              target="_blank"
-              rel="noreferrer"
-              title={repositoryLabel}
-              aria-label={repositoryLabel}
+              onClick={onConfigure}
+              disabled={disabled}
+              aria-label={configureLabel}
             >
-              <IconGithub size={16} />
-            </a>
+              <IconSettings size={16} />
+            </button>
+          </Tooltip>
+          {github ? (
+            <Tooltip content={repositoryLabel}>
+              <a
+                className={styles.iconButton}
+                href={github}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={repositoryLabel}
+              >
+                <IconGithub size={16} />
+              </a>
+            </Tooltip>
           ) : null}
-          <button
-            type="button"
-            className={`${styles.iconButton} ${styles.danger}`}
-            onClick={onDelete}
-            disabled={disabled}
-            title={deleteLabel}
-            aria-label={deleteLabel}
-          >
-            <IconTrash2 size={16} />
-          </button>
+          <Tooltip content={deleteLabel}>
+            <button
+              type="button"
+              className={`${styles.iconButton} ${styles.danger}`}
+              onClick={onDelete}
+              disabled={disabled}
+              aria-label={deleteLabel}
+            >
+              <IconTrash2 size={16} />
+            </button>
+          </Tooltip>
         </span>
         <span className={styles.toggle}>
           <ToggleSwitch

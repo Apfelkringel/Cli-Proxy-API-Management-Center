@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { scrollProviderTabs } from '@/features/authFiles/components/providerTabsWheel';
 import { connectionCounts } from '../resourceView';
 import type { ProviderBrand, ProviderGroup } from '../types';
@@ -44,6 +45,15 @@ export function BrandTabs({ groups, activeBrand, onSelect, tabId, panelId }: Bra
     };
   }, [groups.length]);
 
+  // Arrow keys move focus only once the switch happened: it may first ask to discard edits,
+  // and focus has to stay in that dialog.
+  const pendingFocus = useRef<ProviderBrand | null>(null);
+  useEffect(() => {
+    if (pendingFocus.current !== activeBrand) return;
+    pendingFocus.current = null;
+    document.getElementById(tabId(activeBrand))?.focus();
+  }, [activeBrand, tabId]);
+
   // Keep the active tab visible when it changes (narrow screens scroll the strip).
   useEffect(() => {
     const active = stripRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
@@ -51,9 +61,8 @@ export function BrandTabs({ groups, activeBrand, onSelect, tabId, panelId }: Bra
   }, [activeBrand]);
 
   const focusBrand = (brand: ProviderBrand) => {
+    pendingFocus.current = brand;
     onSelect(brand);
-    // Focus after React commits the new roving tabindex.
-    requestAnimationFrame(() => document.getElementById(tabId(brand))?.focus());
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -99,15 +108,14 @@ export function BrandTabs({ groups, activeBrand, onSelect, tabId, panelId }: Bra
               <BrandLogo brand={group.id} size={18} />
               <span className={styles.label}>{t(`providersPage.providerNames.${group.id}`)}</span>
               {total > 0 ? (
-                <span
-                  className={styles.count}
-                  title={t('providersPage.categories.activeCount', {
+                <Tooltip
+                  content={t('providersPage.categories.activeCount', {
                     active: counts.active,
                     total,
                   })}
                 >
-                  {total}
-                </span>
+                  <span className={styles.count}>{total}</span>
+                </Tooltip>
               ) : null}
             </button>
           );

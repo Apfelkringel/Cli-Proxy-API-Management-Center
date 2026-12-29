@@ -1,3 +1,5 @@
+import { optionalLocalStorage } from '@/services/storage/optionalLocalStorage';
+
 export type PluginsView = 'installed' | 'store';
 
 export const PLUGIN_VIEWS: readonly PluginsView[] = ['installed', 'store'];
@@ -20,20 +22,8 @@ export const STORE_LAYOUT_STORAGE_KEY = 'pluginsPage.storeLayout';
 export const parseStoreLayout = (value: unknown): StoreLayout =>
   value === 'cards' ? 'cards' : 'list';
 
-export const readStoreLayout = (): StoreLayout => {
-  if (typeof window === 'undefined') return 'list';
-  try {
-    return parseStoreLayout(window.localStorage.getItem(STORE_LAYOUT_STORAGE_KEY));
-  } catch {
-    return 'list';
-  }
-};
+export const readStoreLayout = (): StoreLayout =>
+  parseStoreLayout(optionalLocalStorage.getItem(STORE_LAYOUT_STORAGE_KEY));
 
-export const writeStoreLayout = (layout: StoreLayout) => {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORE_LAYOUT_STORAGE_KEY, layout);
-  } catch {
-    // ignore
-  }
-};
+export const writeStoreLayout = (layout: StoreLayout) =>
+  optionalLocalStorage.setItem(STORE_LAYOUT_STORAGE_KEY, layout);

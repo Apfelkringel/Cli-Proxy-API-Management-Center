@@ -9,11 +9,12 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import type { PluginConfigField, PluginListEntry } from '@/types';
 import {
+  getPluginCustomFields,
   normalizePluginConfigFieldType,
   type PluginConfigDraft,
   type PluginDraftValue,
 } from '../pluginConfigDraft';
-import { getPluginTitle } from '../pluginResources';
+import { buildRepositoryURL, getPluginTitle } from '../pluginResources';
 import styles from './PluginConfigSheet.module.scss';
 
 type DraftUpdater = (current: PluginConfigDraft) => PluginConfigDraft;
@@ -61,8 +62,16 @@ const fieldLabel = (id: string, label: string, description: string | undefined) 
   />
 );
 
-const describedBy = (id: string, description: string | undefined) =>
-  description ? `${id}-desc` : undefined;
+const describedBy = (id: string, description: string | undefined, error?: string) =>
+  [description ? `${id}-desc` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') ||
+  undefined;
+
+const fieldError = (id: string, error: string | undefined) =>
+  error ? (
+    <div id={`${id}-error`} className={styles.fieldError} role="alert">
+      {error}
+    </div>
+  ) : null;
 
 function SheetSkeleton() {
   return (
@@ -147,9 +156,10 @@ export function PluginConfigSheet({
             options={field.enumValues.map((item) => ({ value: item, label: item }))}
             onChange={(next) => onDraftChange(setFieldValue(field.name, next))}
             placeholder={t('plugin_management.select_placeholder')}
-            ariaDescribedBy={describedBy(fieldId, field.description)}
+            ariaDescribedBy={describedBy(fieldId, field.description, errorText)}
+            ariaInvalid={errorText ? true : undefined}
           />
-          {errorText ? <div className={styles.fieldError}>{errorText}</div> : null}
+          {fieldError(fieldId, errorText)}
         </div>
       );
     }
@@ -165,9 +175,10 @@ export function PluginConfigSheet({
             onChange={handleTextChange(field.name)}
             placeholder={fieldType === 'array' ? '[]' : '{}'}
             spellCheck={false}
-            aria-describedby={describedBy(fieldId, field.description)}
+            aria-describedby={describedBy(fieldId, field.description, errorText)}
+            aria-invalid={errorText ? true : undefined}
           />
-          {errorText ? <div className={styles.fieldError}>{errorText}</div> : null}
+          {fieldError(fieldId, errorText)}
         </div>
       );
     }
@@ -189,6 +200,7 @@ export function PluginConfigSheet({
 
   const renderDetails = (current: PluginListEntry) => {
     const github = current.metadata?.githubRepository.trim();
+    const githubURL = buildRepositoryURL(github ?? '');
     return (
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>{t('plugin_management.details_title')}</h3>
@@ -215,9 +227,18 @@ export function PluginConfigSheet({
           </DetailRow>
           {github ? (
             <DetailRow label={t('plugin_management.detail_repository')}>
-              <a className={styles.link} href={github} target="_blank" rel="noreferrer">
-                {github.replace(/^https?:\/\/(www\.)?/i, '')}
-              </a>
+              {githubURL ? (
+                <a
+                  className={styles.link}
+                  href={githubURL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {github.replace(/^https?:\/\/(www\.)?/i, '')}
+                </a>
+              ) : (
+                github
+              )}
             </DetailRow>
           ) : null}
         </dl>
@@ -225,7 +246,7 @@ export function PluginConfigSheet({
     );
   };
 
-  const renderForm = (current: PluginListEntry, currentDraft: PluginConfigDraft) => (
+  const renderForm = (fields: PluginConfigField[], currentDraft: PluginConfigDraft) => (
     <>
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>{t('plugin_management.base_settings')}</h3>
@@ -262,8 +283,8 @@ export function PluginConfigSheet({
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>{t('plugin_management.config_fields')}</h3>
         <div className={styles.group}>
-          {current.configFields.length > 0 ? (
-            current.configFields.map((field) => renderFieldEditor(field, currentDraft))
+          {fields.length > 0 ? (
+            fields.map((field) => renderFieldEditor(field, currentDraft))
           ) : (
             <div className={styles.emptyRow}>{t('plugin_management.no_config_fields')}</div>
           )}
@@ -298,7 +319,11 @@ export function PluginConfigSheet({
       {shownPlugin ? (
         <div className={styles.form} aria-busy={!shownDraft}>
           {renderDetails(shownPlugin)}
-          {shownDraft ? renderForm(shownPlugin, shownDraft) : <SheetSkeleton />}
+          {shownDraft ? (
+            renderForm(getPluginCustomFields(shownPlugin.configFields), shownDraft)
+          ) : (
+            <SheetSkeleton />
+          )}
         </div>
       ) : null}
     </Sheet>

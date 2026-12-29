@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { IconCheck, IconExternalLink, IconGithub, IconSettings } from '@/components/ui/icons';
 import type { PluginStoreEntry } from '@/types';
+import { sanitizeHttpUrl } from '@/utils/safeUrl';
 import {
   buildRepositoryURL,
   isDefaultPluginStoreSource,
@@ -101,7 +103,7 @@ export function StorePluginRow({
   const descriptionID = getDescriptionDOMID(entryKey);
 
   const repositoryURL = buildRepositoryURL(entry.repository);
-  const homepageURL = /^https?:\/\//i.test(display.homepage) ? display.homepage : '';
+  const homepageURL = sanitizeHttpUrl(display.homepage);
   const missingAuth = entry.authRequired && !entry.authConfigured;
   const sourceName = isDefaultPluginStoreSource(entry)
     ? t('plugin_store.cli_proxy_api_source')
@@ -189,10 +191,7 @@ export function StorePluginRow({
                 </span>
               ))}
               {entry.authRequired ? (
-                <span
-                  className={`${styles.metaItem} ${missingAuth ? styles.metaWarning : ''}`}
-                  title={missingAuth ? t('plugin_store.auth_required_hint') : undefined}
-                >
+                <span className={`${styles.metaItem} ${missingAuth ? styles.metaWarning : ''}`}>
                   {missingAuth
                     ? t('plugin_store.auth_required')
                     : t('plugin_store.auth_configured')}
@@ -215,40 +214,43 @@ export function StorePluginRow({
       <div className={`${rowStyles.actions} ${styles.actions}`}>
         <span className={styles.links}>
           {repositoryURL ? (
-            <a
-              className={rowStyles.iconButton}
-              href={repositoryURL}
-              target="_blank"
-              rel="noreferrer"
-              title={repositoryLabel}
-              aria-label={repositoryLabel}
-            >
-              <IconGithub size={16} />
-            </a>
+            <Tooltip content={repositoryLabel}>
+              <a
+                className={rowStyles.iconButton}
+                href={repositoryURL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={repositoryLabel}
+              >
+                <IconGithub size={16} />
+              </a>
+            </Tooltip>
           ) : null}
           {homepageURL ? (
-            <a
-              className={rowStyles.iconButton}
-              href={homepageURL}
-              target="_blank"
-              rel="noreferrer"
-              title={homepageLabel}
-              aria-label={homepageLabel}
-            >
-              <IconExternalLink size={16} />
-            </a>
+            <Tooltip content={homepageLabel}>
+              <a
+                className={rowStyles.iconButton}
+                href={homepageURL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={homepageLabel}
+              >
+                <IconExternalLink size={16} />
+              </a>
+            </Tooltip>
           ) : null}
           {action.kind === 'installed' ? (
-            <button
-              type="button"
-              className={rowStyles.iconButton}
-              onClick={action.onConfigure}
-              disabled={action.configureDisabled}
-              title={configureLabel}
-              aria-label={configureLabel}
-            >
-              <IconSettings size={16} />
-            </button>
+            <Tooltip content={configureLabel}>
+              <button
+                type="button"
+                className={rowStyles.iconButton}
+                onClick={action.onConfigure}
+                disabled={action.configureDisabled}
+                aria-label={configureLabel}
+              >
+                <IconSettings size={16} />
+              </button>
+            </Tooltip>
           ) : null}
         </span>
         {action.kind === 'installed' ? (
@@ -262,7 +264,7 @@ export function StorePluginRow({
             prominent={action.kind === 'update'}
             loading={installing}
             disabled={disabled || missingAuth}
-            title={missingAuth ? t('plugin_store.auth_required_hint') : undefined}
+            blockedReason={missingAuth ? t('plugin_store.auth_required_hint') : undefined}
             onClick={onInstall}
           />
         )}

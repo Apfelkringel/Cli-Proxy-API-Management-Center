@@ -202,15 +202,21 @@ export function getProviderRecentWindowStats(
   return sumRecentRequests(getProviderRecentBuckets(usageByProvider, provider, apiKey, baseUrl));
 }
 
+// Usage is keyed by (baseUrl, apiKey): the same key behind two proxies is one entry.
+const uniqueKeyEntries = (provider: OpenAIProviderConfig) => [
+  ...new Map(
+    (provider.apiKeyEntries ?? []).map((entry) => [
+      buildRecentRequestCompositeKey(provider.baseUrl, entry.apiKey),
+      entry,
+    ])
+  ).values(),
+];
+
 const collectOpenAIProviderRecentBuckets = (
   provider: OpenAIProviderConfig,
   usageByProvider: ProviderRecentUsageMap
 ): RecentRequestBucket[] => {
-  if (!provider.apiKeyEntries?.length) {
-    return [];
-  }
-
-  const groups = provider.apiKeyEntries.map((entry) =>
+  const groups = uniqueKeyEntries(provider).map((entry) =>
     getProviderRecentBuckets(usageByProvider, provider.name, entry.apiKey, provider.baseUrl)
   );
 
@@ -228,7 +234,7 @@ export function getOpenAIProviderTotalStats(
   provider: OpenAIProviderConfig,
   usageByProvider: ProviderRecentUsageMap
 ): { success: number; failure: number } {
-  return (provider.apiKeyEntries || []).reduce(
+  return uniqueKeyEntries(provider).reduce(
     (total, entry) => {
       const usageEntry = getProviderRecentUsageEntry(
         usageByProvider,

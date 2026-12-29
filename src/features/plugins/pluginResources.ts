@@ -1,5 +1,6 @@
 import type { PluginListEntry, PluginMenu, PluginStoreEntry } from '@/types';
 import { normalizeApiBase } from '@/utils/connection';
+import { sanitizeHttpUrl } from '@/utils/safeUrl';
 
 export const PLUGIN_RESOURCES_REFRESH_EVENT = 'plugin-resources-refresh';
 
@@ -24,28 +25,38 @@ export const getPluginTitle = (plugin: PluginListEntry) =>
 export const buildPluginResourceRoute = (pluginID: string, menuIndex: number) =>
   `/plugin-pages/${encodeURIComponent(pluginID)}/${menuIndex}`;
 
-export const resolvePluginAssetURL = (value: string, apiBase: string) => {
+// Browsers read backslashes as slashes and drop tabs/newlines, so both can turn a
+// seemingly relative path into a protocol-relative one.
+const UNSAFE_URL_CHARS = /[\s\p{Cc}\\]/u;
+const RASTER_DATA_IMAGE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i;
+
+/** A plugin page loaded into the iframe: http(s) or a path on the management server. */
+export const resolvePluginPageURL = (value: string, apiBase: string): string => {
   const trimmed = value.trim();
-  if (!trimmed) return '';
-  if (/^(https?:|data:|blob:)/i.test(trimmed)) return trimmed;
-  if (!trimmed.startsWith('/')) return trimmed;
-  const base = normalizeApiBase(apiBase);
-  return base ? `${base}${trimmed}` : trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return sanitizeHttpUrl(trimmed);
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || UNSAFE_URL_CHARS.test(trimmed)) {
+    return '';
+  }
+  return `${normalizeApiBase(apiBase)}${trimmed}`;
+};
+
+/** A plugin image: everything a page may be, plus inline raster data. */
+export const resolvePluginAssetURL = (value: string, apiBase: string): string => {
+  const trimmed = value.trim();
+  return RASTER_DATA_IMAGE.test(trimmed) ? trimmed : resolvePluginPageURL(trimmed, apiBase);
 };
 
 // Registry entries usually carry an "owner/repo" slug rather than a full URL.
-export const buildRepositoryURL = (repository: string) => {
+// The result is used as a link target, so it is always http(s) or empty.
+export const buildRepositoryURL = (repository: string): string => {
   const trimmed = repository.trim();
-  if (!trimmed) return '';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://github.com/${trimmed.replace(/^\/+/, '')}`;
+  if (/^https?:\/\//i.test(trimmed)) return sanitizeHttpUrl(trimmed);
+  // Any other scheme (javascript:, data:, ...) or a protocol-relative value is not a slug.
+  if (!trimmed || trimmed.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return '';
+  return `https://github.com/${trimmed.replace(/^\/+/, '').replace(/^github\.com\//i, '')}`;
 };
 
-// The exact, fully-qualified prefix every first-party repository lives under.
-// Matching the whole URL (not just the extracted owner) prevents look-alike
-// hosts like "https://github.com.evil.com/router-for-me/..." from being
-// mistaken for the official org.
-export const OFFICIAL_PLUGIN_REPO_PREFIX = 'https://github.com/router-for-me/';
+const OFFICIAL_PLUGIN_REPO_OWNER = 'router-for-me';
 export const DEFAULT_PLUGIN_STORE_SOURCE_ID = 'official';
 const DEFAULT_PLUGIN_STORE_SOURCE_NAME = 'official';
 
@@ -59,12 +70,23 @@ export const getPluginRepositorySlug = (repository: string): string => {
   return repo ? `${owner}/${repo.replace(/\.git$/i, '')}` : owner;
 };
 
-// A repository is official only when its canonical github.com URL sits exactly
-// under the router-for-me org prefix. Slugs ("router-for-me/repo") and full URLs
-// are both normalized first; anything else (other hosts, look-alike domains,
-// other owners) is untrusted.
-export const isOfficialRepository = (repository: string): boolean =>
-  buildRepositoryURL(repository).toLowerCase().startsWith(OFFICIAL_PLUGIN_REPO_PREFIX);
+// A repository is official only when it is exactly github.com/router-for-me/<repo>.
+// Dot segments and backslashes are refused outright: URL parsing would rewrite them,
+// and the installer may not rewrite them the same way.
+export const isOfficialRepository = (repository: string): boolean => {
+  if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)|\\/i.test(repository.trim())) return false;
+  const href = buildRepositoryURL(repository);
+  if (!href) return false;
+  const url = new URL(href);
+  if (url.protocol !== 'https:' || url.host !== 'github.com') return false;
+  if (url.username || url.password || url.search || url.hash) return false;
+  const [owner, repo, ...rest] = url.pathname.replace(/^\/|\/$/g, '').split('/');
+  return (
+    rest.length === 0 &&
+    owner.toLowerCase() === OFFICIAL_PLUGIN_REPO_OWNER &&
+    /^[A-Za-z0-9._-]{1,100}$/.test(repo ?? '')
+  );
+};
 
 // Both the backend-assigned source identity and repository must be official.
 // A third-party registry can copy repository metadata, so repository alone is

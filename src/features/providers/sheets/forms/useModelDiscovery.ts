@@ -1,11 +1,11 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { modelsApi } from '@/services/api';
+import { apiClient, modelsApi } from '@/services/api';
+import { useAuthStore } from '@/stores';
 import { buildHeaderObject } from '@/utils/headers';
 import { getErrorMessage } from '@/utils/helpers';
 import type { ModelInfo } from '@/utils/models';
 import type { ApiKeyEntryInput, ProviderBrand } from '../../types';
 import { resolveProbeTransport } from './probeTransport';
-import { guardConfigConnection } from '@/services/api/configValue';
 
 export const MODEL_DISCOVERY_BRANDS: ReadonlyArray<ProviderBrand> = [
   'gemini',
@@ -80,11 +80,19 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
   const available = isModelDiscoveryBrand(brand);
   const [state, setState] = useState(idle);
   const revision = useRef(0);
+  const apiBase = useAuthStore((state) => state.apiBase);
+  const managementKey = useAuthStore((state) => state.managementKey);
+  const invalidate = useCallback(() => {
+    revision.current++;
+  }, []);
 
   const fetch = useCallback(async () => {
     if (!available) return;
     const request = ++revision.current;
-    const isCurrent = () => request === revision.current;
+    const connection = apiClient.getConnectionRevision();
+    // Checked after every await: a result from another server must never be published.
+    const isCurrent = () =>
+      request === revision.current && connection === apiClient.getConnectionRevision();
     setState((prev) => ({ ...prev, loading: true, error: null }));
     await settleModelDiscovery(
       async () => {
@@ -98,7 +106,6 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
         const key = openai
           ? firstEntry?.apiKey?.trim() || firstEntry?.existingApiKey?.trim()
           : apiKey?.trim() || fallbackApiKey?.trim();
-        const checkConnection = guardConfigConnection();
         const transport = await resolveProbeTransport(
           openai ? firstEntry?.proxyUrl : proxyUrl,
           openai ? firstEntry?.savedProxyUrl : savedProxyUrl,
@@ -108,7 +115,6 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
             Object.values(baseHeaders).some((v) => v.includes('$TOKEN$'))
         );
         if (!isCurrent()) return [];
-        checkConnection();
         let next: ModelInfo[] = [];
         if (brand === 'gemini' || brand === 'interactions') {
           next = await modelsApi.fetchGeminiModelsViaApiCall(
@@ -149,7 +155,6 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
             // reject the configured key for the discovery route. Retry once
             // without any auth/headers before surfacing the original error.
             try {
-              checkConnection();
               next = await modelsApi.fetchModelsViaApiCall(
                 baseUrl,
                 undefined,
@@ -181,13 +186,15 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
   ]);
 
   const reset = useCallback(() => {
-    revision.current++;
+    invalidate();
     setState(idle);
-  }, []);
+  }, [invalidate]);
 
   const inputSignature = useMemo(
     () =>
       JSON.stringify([
+        apiBase,
+        managementKey,
         brand,
         baseUrl,
         proxyUrl,
@@ -205,6 +212,8 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
         ]),
       ]),
     [
+      apiBase,
+      managementKey,
       brand,
       baseUrl,
       proxyUrl,
@@ -219,10 +228,8 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
 
   useLayoutEffect(() => {
     reset();
-    return () => {
-      revision.current++;
-    };
-  }, [inputSignature, reset]);
+    return invalidate;
+  }, [inputSignature, invalidate, reset]);
 
   return { available, ...state, fetch, reset };
 }

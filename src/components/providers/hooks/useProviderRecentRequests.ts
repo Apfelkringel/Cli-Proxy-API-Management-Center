@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useInterval } from '@/hooks/useInterval';
 import { apiKeyUsageApi } from '@/services/api';
 import { useAuthStore } from '@/stores';
+import { getErrorMessage } from '@/utils/helpers';
 import {
   normalizeRecentRequestUsageEntry,
   type ApiKeyUsageResponse,
@@ -115,6 +116,7 @@ export function useProviderRecentRequests(options: UseProviderRecentRequestsOpti
     sampledAt: cache.cachedAt,
   }));
   const [loadingState, setLoadingState] = useState(() => ({ cache, value: false }));
+  const [errorState, setErrorState] = useState(() => ({ cache, value: '' }));
 
   const setUsageForCurrentScope = useCallback(
     (value: ProviderRecentRequests) => setUsageState({ cache, value, sampledAt: cache.cachedAt }),
@@ -144,8 +146,12 @@ export function useProviderRecentRequests(options: UseProviderRecentRequestsOpti
       try {
         const nextUsage = await fetchProviderRecentRequests(cache);
         setUsageForCurrentScope(nextUsage);
+        setErrorState({ cache, value: '' });
         return nextUsage;
-      } catch {
+      } catch (err) {
+        // Never rejects: callers keep the last usage and report `error`.
+        console.warn('Loading provider usage failed:', err);
+        setErrorState({ cache, value: getErrorMessage(err) });
         if (cache.cachedAt > 0) {
           setUsageForCurrentScope(cache.cachedUsageByProvider);
         }
@@ -186,6 +192,8 @@ export function useProviderRecentRequests(options: UseProviderRecentRequestsOpti
     usageByProvider: enabled ? usageByProvider : EMPTY_USAGE_BY_PROVIDER,
     sampledAt: usageState.cache === cache ? usageState.sampledAt : cache.cachedAt,
     isLoading: enabled ? isLoading : false,
+    /** Message of the last failed load for this connection, '' otherwise. */
+    error: enabled && errorState.cache === cache ? errorState.value : '',
     loadRecentRequests,
     refreshRecentRequests,
   };

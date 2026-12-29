@@ -27,7 +27,7 @@ const asString = (value: unknown): string => {
   return String(value);
 };
 
-// Entry metadata is escaped by the backend's Go html.EscapeString. Undo only
+// The backend escapes every plugin and store string with Go's html.EscapeString. Undo only
 // that encoding in one pass: literal entity text must not be decoded twice.
 // These remain untrusted strings rendered through React text/attribute props.
 const pluginEntryEntities: Record<string, string> = {
@@ -37,15 +37,14 @@ const pluginEntryEntities: Record<string, string> = {
   '&#34;': '"',
   '&#39;': "'",
 };
-const decodePluginEntryText = (value: unknown): string =>
-  asString(value)
-    .replace(/&(?:amp|lt|gt|#34|#39);/g, (entity) => pluginEntryEntities[entity])
-    .trim();
+const unescapePluginText = (value: unknown): string =>
+  asString(value).replace(/&(?:amp|lt|gt|#34|#39);/g, (entity) => pluginEntryEntities[entity]);
+const decodePluginEntryText = (value: unknown): string => unescapePluginText(value).trim();
 
 const asBoolean = (value: unknown): boolean => value === true;
 
 const normalizePluginOAuthProvider = (value: unknown): string | undefined => {
-  const provider = normalizeManagementOAuthProviderKey(asString(value));
+  const provider = normalizeManagementOAuthProviderKey(decodePluginEntryText(value));
   return isManagementOAuthProviderKey(provider) ? provider : undefined;
 };
 
@@ -81,16 +80,16 @@ const normalizePluginOAuthProviderEntries = (
 
 const normalizeConfigField = (value: unknown): PluginConfigField | null => {
   if (!isRecord(value)) return null;
-  const name = asString(value.name).trim();
+  const name = decodePluginEntryText(value.name);
   if (!name) return null;
   const enumValues = Array.isArray(value.enum_values)
-    ? value.enum_values.map((item) => asString(item)).filter(Boolean)
+    ? value.enum_values.map(unescapePluginText).filter(Boolean)
     : [];
   return {
     name,
-    type: asString(value.type).trim() || 'string',
+    type: decodePluginEntryText(value.type) || 'string',
     enumValues,
-    description: asString(value.description).trim(),
+    description: decodePluginEntryText(value.description),
   };
 };
 
@@ -101,11 +100,11 @@ const normalizeConfigFields = (value: unknown): PluginConfigField[] =>
 
 const normalizeMetadata = (value: unknown): PluginMetadata | null => {
   if (!isRecord(value)) return null;
-  const name = asString(value.name).trim();
-  const version = asString(value.version).trim();
-  const author = asString(value.author).trim();
-  const githubRepository = asString(value.github_repository).trim();
-  const logo = asString(value.logo).trim();
+  const name = decodePluginEntryText(value.name);
+  const version = decodePluginEntryText(value.version);
+  const author = decodePluginEntryText(value.author);
+  const githubRepository = decodePluginEntryText(value.github_repository);
+  const logo = decodePluginEntryText(value.logo);
   const configFields = normalizeConfigFields(value.config_fields);
 
   if (!name && !version && !author && !githubRepository && !logo && configFields.length === 0) {
@@ -124,13 +123,13 @@ const normalizeMetadata = (value: unknown): PluginMetadata | null => {
 
 const normalizeMenu = (value: unknown): PluginMenu | null => {
   if (!isRecord(value)) return null;
-  const path = asString(value.path).trim();
-  const menu = asString(value.menu).trim();
+  const path = decodePluginEntryText(value.path);
+  const menu = decodePluginEntryText(value.menu);
   if (!path && !menu) return null;
   return {
     path,
     menu,
-    description: asString(value.description).trim(),
+    description: decodePluginEntryText(value.description),
   };
 };
 
@@ -141,7 +140,7 @@ const normalizeMenus = (value: unknown): PluginMenu[] =>
 
 const normalizePluginEntry = (value: unknown): PluginListEntry | null => {
   if (!isRecord(value)) return null;
-  const id = asString(value.id).trim();
+  const id = decodePluginEntryText(value.id);
   if (!id) return null;
 
   const metadata = normalizeMetadata(value.metadata);
@@ -154,11 +153,11 @@ const normalizePluginEntry = (value: unknown): PluginListEntry | null => {
     value.oauth_provider_entries,
     oauthProviders
   );
-  const quotaProvider = asString(value.quota_provider).trim().toLowerCase();
+  const quotaProvider = decodePluginEntryText(value.quota_provider).toLowerCase();
 
   return {
     id,
-    path: asString(value.path).trim(),
+    path: decodePluginEntryText(value.path),
     configured: asBoolean(value.configured),
     registered: asBoolean(value.registered),
     enabled: value.enabled !== false,
@@ -169,7 +168,7 @@ const normalizePluginEntry = (value: unknown): PluginListEntry | null => {
     ...(oauthProviderEntries.length > 0 ? { oauthProviderEntries } : {}),
     supportsQuota: asBoolean(value.supports_quota),
     ...(quotaProvider ? { quotaProvider } : {}),
-    logo: asString(value.logo || metadata?.logo).trim(),
+    logo: decodePluginEntryText(value.logo) || (metadata?.logo ?? ''),
     configFields: configFields.length > 0 ? configFields : (metadata?.configFields ?? []),
     menus: normalizeMenus(value.menus),
     metadata,
@@ -186,7 +185,7 @@ const normalizePluginList = (value: unknown): PluginListResponse => {
 
   return {
     pluginsEnabled: asBoolean(source.plugins_enabled),
-    pluginsDir: asString(source.plugins_dir).trim() || 'plugins',
+    pluginsDir: decodePluginEntryText(source.plugins_dir) || 'plugins',
     plugins,
   };
 };
@@ -197,9 +196,9 @@ const normalizePluginConfig = (value: unknown): PluginConfigObject =>
 const normalizeDeleteResult = (value: unknown): PluginDeleteResult => {
   const source = isRecord(value) ? value : {};
   return {
-    status: asString(source.status).trim(),
-    id: asString(source.id).trim(),
-    path: asString(source.path).trim(),
+    status: decodePluginEntryText(source.status),
+    id: decodePluginEntryText(source.id),
+    path: decodePluginEntryText(source.path),
     fileDeleted: asBoolean(source.file_deleted),
     configuredRemoved: asBoolean(source.configured_removed),
     restartRequired: asBoolean(source.restart_required),
@@ -211,16 +210,16 @@ const normalizeStoreLocales = (value: unknown): Record<string, PluginStoreLocale
   if (!isRecord(value)) return undefined;
   const locales: Record<string, PluginStoreLocale> = {};
   for (const [rawKey, rawLocale] of Object.entries(value)) {
-    const key = rawKey.trim();
+    const key = decodePluginEntryText(rawKey);
     const locale = isRecord(rawLocale) ? rawLocale : {};
     const tags = Array.isArray(locale.tags)
-      ? locale.tags.map((item) => asString(item).trim()).filter(Boolean)
+      ? locale.tags.map((item) => decodePluginEntryText(item)).filter(Boolean)
       : [];
-    const name = asString(locale.name).trim();
-    const description = asString(locale.description).trim();
-    const author = asString(locale.author).trim();
-    const homepage = asString(locale.homepage).trim();
-    const license = asString(locale.license).trim();
+    const name = decodePluginEntryText(locale.name);
+    const description = decodePluginEntryText(locale.description);
+    const author = decodePluginEntryText(locale.author);
+    const homepage = decodePluginEntryText(locale.homepage);
+    const license = decodePluginEntryText(locale.license);
     const normalized: PluginStoreLocale = {
       ...(name ? { name } : {}),
       ...(description ? { description } : {}),
@@ -236,21 +235,21 @@ const normalizeStoreLocales = (value: unknown): Record<string, PluginStoreLocale
 
 const normalizeStoreEntry = (value: unknown): PluginStoreEntry | null => {
   if (!isRecord(value)) return null;
-  const id = asString(value.id).trim();
+  const id = decodePluginEntryText(value.id);
   if (!id) return null;
-  const sourceId = asString(value.source_id).trim();
-  const storeId = asString(value.store_id).trim() || (sourceId ? `${sourceId}/${id}` : id);
+  const sourceId = decodePluginEntryText(value.source_id);
+  const storeId = decodePluginEntryText(value.store_id) || (sourceId ? `${sourceId}/${id}` : id);
 
   const tags = Array.isArray(value.tags)
-    ? value.tags.map((item) => asString(item).trim()).filter(Boolean)
+    ? value.tags.map((item) => decodePluginEntryText(item)).filter(Boolean)
     : [];
   const locales = normalizeStoreLocales(value.locales);
   const platforms = Array.isArray(value.platforms)
     ? (value.platforms
         .map((item): PluginStorePlatform | null => {
           if (!isRecord(item)) return null;
-          const goos = asString(item.goos).trim();
-          const goarch = asString(item.goarch).trim();
+          const goos = decodePluginEntryText(item.goos);
+          const goarch = decodePluginEntryText(item.goarch);
           return goos || goarch ? { goos, goarch } : null;
         })
         .filter(Boolean) as PluginStorePlatform[])
@@ -259,26 +258,26 @@ const normalizeStoreEntry = (value: unknown): PluginStoreEntry | null => {
   return {
     storeId,
     sourceId,
-    sourceName: asString(value.source_name).trim(),
-    sourceUrl: asString(value.source_url).trim(),
+    sourceName: decodePluginEntryText(value.source_name),
+    sourceUrl: decodePluginEntryText(value.source_url),
     id,
-    name: asString(value.name).trim(),
-    description: asString(value.description).trim(),
-    author: asString(value.author).trim(),
-    version: asString(value.version).trim(),
-    repository: asString(value.repository).trim(),
-    installType: asString(value.install_type).trim(),
+    name: decodePluginEntryText(value.name),
+    description: decodePluginEntryText(value.description),
+    author: decodePluginEntryText(value.author),
+    version: decodePluginEntryText(value.version),
+    repository: decodePluginEntryText(value.repository),
+    installType: decodePluginEntryText(value.install_type),
     authRequired: asBoolean(value.auth_required),
     authConfigured: asBoolean(value.auth_configured),
     platforms,
-    logo: asString(value.logo).trim(),
-    homepage: asString(value.homepage).trim(),
-    license: asString(value.license).trim(),
+    logo: decodePluginEntryText(value.logo),
+    homepage: decodePluginEntryText(value.homepage),
+    license: decodePluginEntryText(value.license),
     tags,
     ...(locales ? { locales } : {}),
     installed: asBoolean(value.installed),
-    installedVersion: asString(value.installed_version).trim(),
-    path: asString(value.path).trim(),
+    installedVersion: decodePluginEntryText(value.installed_version),
+    path: decodePluginEntryText(value.path),
     configured: asBoolean(value.configured),
     registered: asBoolean(value.registered),
     enabled: asBoolean(value.enabled),
@@ -289,13 +288,13 @@ const normalizeStoreEntry = (value: unknown): PluginStoreEntry | null => {
 
 const normalizeStoreSourceError = (value: unknown): PluginStoreSourceError | null => {
   if (!isRecord(value)) return null;
-  const sourceId = asString(value.source_id).trim();
-  const sourceUrl = asString(value.source_url).trim();
-  const message = asString(value.message).trim();
+  const sourceId = decodePluginEntryText(value.source_id);
+  const sourceUrl = decodePluginEntryText(value.source_url);
+  const message = decodePluginEntryText(value.message);
   if (!sourceId && !sourceUrl && !message) return null;
   return {
     sourceId,
-    sourceName: asString(value.source_name).trim(),
+    sourceName: decodePluginEntryText(value.source_name),
     sourceUrl,
     message,
   };
@@ -316,7 +315,7 @@ const normalizeStoreList = (value: unknown): PluginStoreResponse => {
 
   return {
     pluginsEnabled: asBoolean(source.plugins_enabled),
-    pluginsDir: asString(source.plugins_dir).trim() || 'plugins',
+    pluginsDir: decodePluginEntryText(source.plugins_dir) || 'plugins',
     sourceErrors,
     plugins,
   };
@@ -325,18 +324,20 @@ const normalizeStoreList = (value: unknown): PluginStoreResponse => {
 const normalizeInstallResult = (value: unknown): PluginStoreInstallResult => {
   const source = isRecord(value) ? value : {};
   return {
-    status: asString(source.status).trim(),
-    sourceId: asString(source.source_id).trim(),
-    sourceName: asString(source.source_name).trim(),
-    sourceUrl: asString(source.source_url).trim(),
-    id: asString(source.id).trim(),
-    version: asString(source.version).trim(),
-    installType: asString(source.install_type).trim(),
-    path: asString(source.path).trim(),
+    status: decodePluginEntryText(source.status),
+    sourceId: decodePluginEntryText(source.source_id),
+    sourceName: decodePluginEntryText(source.source_name),
+    sourceUrl: decodePluginEntryText(source.source_url),
+    id: decodePluginEntryText(source.id),
+    version: decodePluginEntryText(source.version),
+    installType: decodePluginEntryText(source.install_type),
+    path: decodePluginEntryText(source.path),
     pluginsEnabled: asBoolean(source.plugins_enabled),
     restartRequired: asBoolean(source.restart_required),
   };
 };
+
+const PLUGIN_INSTALL_TIMEOUT_MS = 300_000;
 
 export interface PluginStoreInstallOptions {
   sourceId?: string;
@@ -368,13 +369,22 @@ export const pluginsApi = {
     // recursively merge objects, so merge touched fields into the latest object
     // and replace only this plugin instance (never the complete config tree).
     const assertConnection = guardConfigConnection();
-    const next = { ...(await pluginsApi.getConfig(id)) };
+    // A missing instance returns 404 without an ETag, so read it and the version
+    // from the same root snapshot.
+    const client = apiClient.captureConnection();
+    const { data, headers } = await client.getRaw('/config');
     assertConnection();
+    const etag: unknown = headers.etag;
+    if (typeof etag !== 'string' || !etag.trim()) throw new Error('Missing config ETag');
+    const section: unknown = isRecord(data) && isRecord(data.plugins) ? data.plugins.configs : null;
+    const next = normalizePluginConfig(isRecord(section) ? section[id] : null);
     for (const [key, value] of Object.entries(changes)) {
       if (value === null) delete next[key];
       else next[key] = value;
     }
-    return apiClient.put(`/config/plugins/configs/${encodeURIComponent(id)}`, next);
+    return client.put(`/config/plugins/configs/${encodeURIComponent(id)}`, next, {
+      headers: { 'If-Match': etag },
+    });
   },
 };
 
@@ -394,8 +404,14 @@ export const pluginStoreApi = {
     const version = options.version?.trim();
     if (sourceId) params.set('source', sourceId);
     if (version) params.set('version', version);
-    const query = params.size > 0 ? `?${params.toString()}` : '';
-    const data = await apiClient.post(`${path}${query}`, version ? { version } : undefined);
+    // URLSearchParams.size is missing before Chrome 113 and Safari 17.
+    const query = params.toString();
+    // The server downloads the plugin inside this request; aborting it aborts the install.
+    const data = await apiClient.post(
+      query ? `${path}?${query}` : path,
+      version ? { version } : undefined,
+      { timeout: PLUGIN_INSTALL_TIMEOUT_MS }
+    );
     return normalizeInstallResult(data);
   },
 };
