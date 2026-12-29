@@ -44,11 +44,9 @@ describe('QuotaTimeline rendering', () => {
     );
 
     // The next weekly period starts on Sunday 08/02. The button remains the
-    // shortcut back to Today (aria-label/title), but its visible label now
-    // reflects the period selected with the previous/next arrows.
-    expect(markup).toMatch(
-      /<button type="button" aria-label="[^"]+" title="[^"]+">08\/02<\/button>/
-    );
+    // shortcut back to Today (aria-label + accessible Tooltip, no native title),
+    // while its visible label reflects the period selected with the arrows.
+    expect(markup).toMatch(/<button type="button" aria-label="[^"]+">08\/02<\/button>/);
   });
 
   test('keeps the panel and controls visible when 5-hour mode has no matching lanes', () => {

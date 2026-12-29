@@ -33,6 +33,8 @@ export const isSessionLane = ({ periodHours }: TimelineLane) =>
 /** A limit summarized in the lane's left column. */
 export interface TimelineLimit {
   label: string;
+  labelKey?: string;
+  labelParams?: Record<string, string | number>;
   /** Remaining percent, 0..100. */
   remaining: number;
 }
@@ -356,6 +358,7 @@ interface ResetCreditLike {
 interface KimiRowLike {
   label?: string;
   labelKey?: string;
+  labelParams?: Record<string, string | number>;
   used: number;
   limit: number;
   resetAtMs?: number | null;
@@ -399,7 +402,7 @@ export interface TimelineLaneInput {
   maxPeriodHours?: number;
 }
 
-const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
+const clampPercent = (value: number) => Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
 
 /** Independent Antigravity pools must not compete for a single account lane. */
 export function buildTimelineLanes(
@@ -535,12 +538,12 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
       ...empty,
       anchorMs: chosen.resetAtMs,
       periodHours: chosen.periodHours,
-      remaining: chosen.remainingPercent,
+      remaining: chosen.remainingPercent !== null ? clampPercent(chosen.remainingPercent) : null,
       limits: windows
         .filter((window) => window.remainingPercent !== null)
         .map((window) => ({
           label: window.label ?? window.id,
-          remaining: window.remainingPercent as number,
+          remaining: clampPercent(window.remainingPercent as number),
         })),
     };
   }
@@ -612,7 +615,12 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
       periodHours: chosen.periodHours ?? null,
       remaining: remainingOf(chosen),
       limits: rows
-        .map((row) => ({ label: row.label ?? '', remaining: remainingOf(row) }))
+        .map((row) => ({
+          label: row.label ?? row.labelKey ?? '',
+          ...(row.labelKey ? { labelKey: row.labelKey } : {}),
+          ...(row.labelParams ? { labelParams: row.labelParams } : {}),
+          remaining: remainingOf(row),
+        }))
         .filter((limit): limit is TimelineLimit => limit.remaining !== null),
     };
   }

@@ -11,19 +11,36 @@ import type { LimitStatus } from './limitModel';
 export interface ResetOffer {
   count: number;
   expiresAt: string | null;
+  /** Earliest time the reset grant itself becomes active. */
+  startsAt?: string | null;
+  /** Account-wide cooldown until which no reset can be redeemed. */
+  cooldownUntil?: string | null;
   /** Refills the shared limit of the account, not only one model. */
   forAccount: boolean;
   /** Only accepted once the limit is used up. */
   onlyWhenEmpty: boolean;
 }
 
-export const claudeResetOffers = (grants: AnthropicResetGrant[]): ResetOffer[] =>
-  grants.map((grant) => ({
+export interface ClaudeResetOfferOptions {
+  eligible?: boolean;
+  cooldownUntil?: string | null;
+}
+
+export const claudeResetOffers = (
+  grants: AnthropicResetGrant[],
+  options?: ClaudeResetOfferOptions
+): ResetOffer[] => {
+  if (options?.eligible === false) return [];
+  const cooldownUntil = options?.cooldownUntil ?? null;
+  return grants.map((grant) => ({
     count: grant.resetsLeft,
     expiresAt: grant.endsAt,
+    startsAt: grant.startsAt,
+    cooldownUntil,
     forAccount: !grant.paused && !grant.givesBackWeekly && grant.clears.includes('seven_day'),
     onlyWhenEmpty: grant.useRequiresLimit,
   }));
+};
 
 export const codexResetOffers = (credits: CodexRateLimitResetCredit[]): ResetOffer[] =>
   credits.map((credit) => ({
@@ -55,30 +72,54 @@ export function resetAdvice(
   const resetAtMs = status?.window.resetAtMs;
   if (!status || !resetAtMs) return null;
 
-  const offer = offers
-    .filter(({ count, forAccount }) => count > 0 && forAccount)
-    .map(({ expiresAt, onlyWhenEmpty }) => ({
-      expiresAtMs: expiresAt === null ? null : Date.parse(expiresAt),
-      onlyWhenEmpty,
-    }))
-    .filter(({ expiresAtMs }) => expiresAtMs === null || expiresAtMs > now)
-    .sort((a, b) => (a.expiresAtMs ?? Infinity) - (b.expiresAtMs ?? Infinity))[0];
-  if (!offer) return null;
+  const parseMs = (value?: string | null): number => {
+    if (!value) return -Infinity;
+    const ms = Date.parse(value);
+    return Number.isFinite(ms) ? ms : -Infinity;
+  };
 
-  const { expiresAtMs, onlyWhenEmpty } = offer;
+  const candidates = offers
+    .filter(({ count, forAccount }) => count > 0 && forAccount)
+    .map(({ expiresAt, startsAt, cooldownUntil, onlyWhenEmpty }) => {
+      const expiresAtMs = expiresAt === null ? null : Date.parse(expiresAt);
+      const availableAtMs = Math.max(parseMs(startsAt), parseMs(cooldownUntil));
+      return { expiresAtMs, availableAtMs, onlyWhenEmpty };
+    })
+    .filter(
+      ({ expiresAtMs, availableAtMs }) =>
+        (expiresAtMs === null || (Number.isFinite(expiresAtMs) && expiresAtMs > now)) &&
+        (expiresAtMs === null || availableAtMs < expiresAtMs)
+    )
+    .sort((a, b) => (a.expiresAtMs ?? Infinity) - (b.expiresAtMs ?? Infinity));
+  if (candidates.length === 0) return null;
+
   const { forecast } = status;
   const isWorthIt = (atMs: number) => resetAtMs - atMs > MIN_GAIN_MS;
 
   if (forecast.kind === 'empty') {
-    return isWorthIt(now) ? { kind: 'now', atMs: now, expiresAtMs } : null;
+    const usableNow = candidates.find(({ availableAtMs }) => availableAtMs <= now);
+    if (!usableNow) return null;
+    return isWorthIt(now) ? { kind: 'now', atMs: now, expiresAtMs: usableNow.expiresAtMs } : null;
   }
-  if (forecast.kind === 'runsOut' && (expiresAtMs === null || forecast.atMs < expiresAtMs)) {
-    return isWorthIt(forecast.atMs)
-      ? { kind: 'whenEmpty', atMs: forecast.atMs, expiresAtMs }
-      : null;
+  if (forecast.kind === 'runsOut') {
+    const usableWhenEmpty = candidates.find(
+      ({ expiresAtMs, availableAtMs }) =>
+        availableAtMs <= forecast.atMs && (expiresAtMs === null || forecast.atMs < expiresAtMs)
+    );
+    if (usableWhenEmpty) {
+      return isWorthIt(forecast.atMs)
+        ? { kind: 'whenEmpty', atMs: forecast.atMs, expiresAtMs: usableWhenEmpty.expiresAtMs }
+        : null;
+    }
   }
-  if (forecast.kind === 'unknown' || expiresAtMs === null || onlyWhenEmpty) return null;
-  return isWorthIt(expiresAtMs) ? { kind: 'beforeExpiry', atMs: expiresAtMs, expiresAtMs } : null;
+  if (forecast.kind === 'unknown') return null;
+  const expiring = candidates.find(
+    ({ expiresAtMs, onlyWhenEmpty }) => expiresAtMs !== null && !onlyWhenEmpty
+  );
+  if (!expiring || expiring.expiresAtMs === null) return null;
+  return isWorthIt(expiring.expiresAtMs)
+    ? { kind: 'beforeExpiry', atMs: expiring.expiresAtMs, expiresAtMs: expiring.expiresAtMs }
+    : null;
 }
 
 export type ModelSwitch =

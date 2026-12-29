@@ -8,6 +8,7 @@ import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconChevronDown, IconRefreshCw } from '@/components/ui/icons';
+import { Tooltip } from '@/components/ui/Tooltip';
 import type { ClaudeQuotaState, CodexQuotaState, ResolvedTheme } from '@/types';
 import { getQuotaDisplayName } from '@/utils/quota/identity';
 import {
@@ -146,7 +147,7 @@ export function QuotaCard(props: QuotaCardProps) {
       <header className={styles.head}>
         <span
           className={styles.iconWrap}
-          title={typeLabel}
+          aria-hidden="true"
           style={
             isThemeSurfaceIconProvider(providerType)
               ? { background: getThemeSurfaceIconBackground(resolvedTheme) }
@@ -160,22 +161,25 @@ export function QuotaCard(props: QuotaCardProps) {
         <div className={styles.identity}>
           <h3 className={styles.provider}>{typeLabel}</h3>
           {displayName !== typeLabel && (
-            <p className={styles.account} title={file.name}>
-              {displayName}
-            </p>
+            <Tooltip content={file.name !== displayName ? file.name : null}>
+              <p className={styles.account} tabIndex={file.name !== displayName ? 0 : undefined}>
+                {displayName}
+              </p>
+            </Tooltip>
           )}
         </div>
         {glance !== undefined && (
-          <button
-            type="button"
-            className={styles.glanceToggle}
-            onClick={onToggleGlance}
-            aria-expanded={!glance}
-            aria-label={`${t(glance ? 'card_layout.show_details' : 'card_layout.hide_details')}: ${typeLabel}, ${displayName}`}
-            title={t(glance ? 'card_layout.show_details' : 'card_layout.hide_details')}
-          >
-            <IconChevronDown size={14} />
-          </button>
+          <Tooltip content={t(glance ? 'card_layout.show_details' : 'card_layout.hide_details')}>
+            <button
+              type="button"
+              className={styles.glanceToggle}
+              onClick={onToggleGlance}
+              aria-expanded={!glance}
+              aria-label={`${t(glance ? 'card_layout.show_details' : 'card_layout.hide_details')}: ${typeLabel}, ${displayName}`}
+            >
+              <IconChevronDown size={14} />
+            </button>
+          </Tooltip>
         )}
       </header>
 
@@ -238,7 +242,6 @@ export function QuotaCard(props: QuotaCardProps) {
               disabled={claudeReset.blocked}
               onClick={claudeReset.openDialog}
               aria-haspopup="dialog"
-              title={t(`claude_reset.${claudeReset.buttonLabel}`)}
             >
               <IconRefreshCw size={14} className={claudeReset.busy ? styles.spinning : undefined} />
               {t(`claude_reset.${claudeReset.buttonLabel}`)}
@@ -250,22 +253,22 @@ export function QuotaCard(props: QuotaCardProps) {
               className={styles.actionPill}
               onClick={onReset}
               disabled={!canRefresh || loading || resetting}
-              title={t('codex_quota.reset_button')}
             >
               <IconRefreshCw size={14} className={resetting ? styles.spinning : undefined} />
               {t('codex_quota.reset_button')}
             </button>
           )}
-          <button
-            type="button"
-            className={styles.actionPill}
-            onClick={onRefresh}
-            disabled={isQuotaRefreshDisabled(canRefresh, loading, resetting || claudeReset.busy)}
-            title={t('auth_files.quota_refresh_hint')}
-          >
-            <IconRefreshCw size={14} className={loading ? styles.spinning : undefined} />
-            {t('auth_files.quota_refresh_single')}
-          </button>
+          <Tooltip content={t('auth_files.quota_refresh_hint')}>
+            <button
+              type="button"
+              className={styles.actionPill}
+              onClick={onRefresh}
+              disabled={isQuotaRefreshDisabled(canRefresh, loading, resetting || claudeReset.busy)}
+            >
+              <IconRefreshCw size={14} className={loading ? styles.spinning : undefined} />
+              {t('auth_files.quota_refresh_single')}
+            </button>
+          </Tooltip>
         </footer>
       )}
       {entry.type === 'claude' && (

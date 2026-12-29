@@ -30,6 +30,8 @@ export type Forecast =
 export interface LimitStatus {
   window: LimitWindow;
   forecast: Forecast;
+  /** True when the reported reset instant has already passed, so remaining % is stale. */
+  expired?: boolean;
 }
 
 /** Below this share of a window, a pace is a guess rather than a trend. */
@@ -92,7 +94,7 @@ export function limitWindows(
                 label: null,
                 remaining: clamp(bucket.remainingFraction * 100),
                 resetAtMs: bucket.resetAtMs ?? null,
-                periodHours: null,
+                periodHours: bucket.periodHours ?? (bucket.id === 'monthly' ? 30 * 24 : null),
               },
             ]
           : []
@@ -191,8 +193,16 @@ export function paceBudget(window: LimitWindow, now: number): PaceBudget | null 
   };
 }
 
+/** True when the window's reset instant has passed and its remaining figure is stale. */
+export const isWindowExpired = (window: LimitWindow, now: number): boolean =>
+  window.resetAtMs !== null && window.resetAtMs <= now;
+
 export const limitStatuses = (windows: LimitWindow[], now: number): LimitStatus[] =>
-  windows.map((window) => ({ window, forecast: forecastWindow(window, now) }));
+  windows.map((window) => ({
+    window,
+    forecast: forecastWindow(window, now),
+    ...(isWindowExpired(window, now) ? { expired: true } : {}),
+  }));
 
 /**
  * The windows that decide whether an account still works: the shared ones, or all
@@ -204,12 +214,17 @@ export function decisiveStatuses(statuses: LimitStatus[]): LimitStatus[] {
   return shared.length > 0 ? shared : statuses;
 }
 
-export const scarcestStatus = (statuses: LimitStatus[]): LimitStatus | null =>
-  statuses.reduce<LimitStatus | null>(
-    (best, status) =>
-      best === null || status.window.remaining < best.window.remaining ? status : best,
-    null
-  );
+export const scarcestStatus = (statuses: LimitStatus[], now?: number): LimitStatus | null =>
+  statuses
+    .filter(
+      (status) =>
+        !status.expired && (now === undefined || !isWindowExpired(status.window, now))
+    )
+    .reduce<LimitStatus | null>(
+      (best, status) =>
+        best === null || status.window.remaining < best.window.remaining ? status : best,
+      null
+    );
 
 export type Verdict =
   | { kind: 'none' }

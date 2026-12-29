@@ -8,6 +8,7 @@
  * page loaded, so every route changes the copy and not only the limit pages.
  */
 
+import { optionalSessionStorage } from '@/services/storage/optionalLocalStorage';
 import { useAuthStore, useQuotaStore } from '@/stores';
 import { isRecord } from '@/utils/helpers';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
@@ -25,7 +26,7 @@ const snapshotKey = (type: string, cacheKey: string) => `${type}:${cacheKey}`;
 
 const readItems = (server: string): Record<string, unknown> => {
   try {
-    const parsed: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null');
+    const parsed: unknown = JSON.parse(optionalSessionStorage.getItem(STORAGE_KEY) ?? 'null');
     return isRecord(parsed) && parsed.server === server && isRecord(parsed.items)
       ? parsed.items
       : {};
@@ -36,7 +37,7 @@ const readItems = (server: string): Record<string, unknown> => {
 
 const writeItems = (server: string, items: Record<string, unknown>) => {
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ server, items }));
+    optionalSessionStorage.setItem(STORAGE_KEY, JSON.stringify({ server, items }));
   } catch {
     // Without storage a reload simply asks the provider again.
   }

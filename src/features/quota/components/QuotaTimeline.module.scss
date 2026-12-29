@@ -289,6 +289,11 @@ $lane-width: 210px;
   font-size: 12px;
   white-space: nowrap;
   position: absolute;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
 }
 
 // Current window: solid, in the provider's colour — the row's focal point.
@@ -343,8 +348,14 @@ $lane-width: 210px;
   box-shadow: 0 0 0 1px var(--bg-primary);
   cursor: help;
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
     width: 4px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
   }
 }
 

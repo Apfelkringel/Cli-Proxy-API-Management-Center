@@ -15,6 +15,7 @@ import {
   elapsedShare,
   decisiveStatuses,
   freeResets,
+  isWindowExpired,
   limitStatuses,
   knownWindows,
   scarcestStatus,
@@ -58,7 +59,7 @@ export function AccountCard({
     [entry.type, quota, readings, now]
   );
   const main = decisiveStatuses(statuses);
-  const headline = scarcestStatus(main);
+  const headline = scarcestStatus(main, now);
   const resets = freeResets(resetOffers, now);
   const others = statuses.filter((status) => !main.includes(status));
 
@@ -99,15 +100,16 @@ export function AccountCard({
 
   const renderRow = (status: LimitStatus) => {
     const { window, forecast } = status;
+    const expired = isWindowExpired(window, now);
     const elapsed = elapsedShare(window, now);
     return (
       <li key={window.id} className={`${styles.limit} ${styles[`tone-${forecast.kind}`]}`}>
         <div className={styles.limitHead}>
           <span className={styles.limitName}>{windowName(window, t)}</span>
-          <b>{Math.round(window.remaining)} %</b>
+          <b>{expired ? '–' : `${Math.round(window.remaining)} %`}</b>
         </div>
         <div className={styles.bar}>
-          <span className={styles.barFill} style={{ width: `${window.remaining}%` }} />
+          {!expired && <span className={styles.barFill} style={{ width: `${window.remaining}%` }} />}
           {elapsed !== null && (
             <i className={styles.barPace} style={{ left: `${(1 - elapsed) * 100}%` }} />
           )}

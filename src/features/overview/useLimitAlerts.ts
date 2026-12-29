@@ -1,28 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BRAND_LOGO } from '@/brand';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { optionalLocalStorage } from '@/services/storage/optionalLocalStorage';
+import { isRecord } from '@/utils/helpers';
 import { watchLimits, type AlertMemory, type LimitAlert, type WatchedAccount } from './alerts';
 
 const MEMORY_KEY = 'overview.limitAlertMemory';
+const VALID_MEMORY_VALUES = new Set<AlertMemory[string]>(['ok', 'low', 'empty', 'announced']);
 
-const readMemory = (): AlertMemory => {
+/** Parse stored alert memory safely, rejecting malformed or non-object JSON values. */
+export function parseAlertMemory(raw: string | null): AlertMemory {
+  if (!raw) return {};
   try {
-    return JSON.parse(localStorage.getItem(MEMORY_KEY) ?? '{}') as AlertMemory;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return {};
+    const valid: AlertMemory = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string' && VALID_MEMORY_VALUES.has(value as AlertMemory[string])) {
+        valid[key] = value as AlertMemory[string];
+      }
+    }
+    return valid;
   } catch {
     return {};
   }
-};
+}
+
+const readMemory = (): AlertMemory => parseAlertMemory(optionalLocalStorage.getItem(MEMORY_KEY));
 
 const writeMemory = (memory: AlertMemory) => {
-  try {
-    localStorage.setItem(MEMORY_KEY, JSON.stringify(memory));
-  } catch {
-    // Then an event may be announced again after a reload.
-  }
+  optionalLocalStorage.setItem(MEMORY_KEY, JSON.stringify(memory));
 };
 
 /** Browsers offer notifications on localhost and over HTTPS only. */
-const isSupported = () => typeof Notification !== 'undefined' && window.isSecureContext;
+const isSupported = () =>
+  typeof Notification !== 'undefined' && typeof window !== 'undefined' && window.isSecureContext;
 
 const notify = ({ id }: LimitAlert, title: string) => {
   try {
@@ -45,11 +57,21 @@ export function useAlertSwitch() {
 
   /** Resolves to the new state; "blocked" when the browser does not allow it. */
   const toggle = async (): Promise<'on' | 'off' | 'blocked'> => {
+    if (!isSupported()) {
+      setPermission('denied');
+      setWanted(false);
+      return 'blocked';
+    }
     if (wanted && permission === 'granted') {
       setWanted(false);
       return 'off';
     }
-    const answer = await Notification.requestPermission();
+    let answer: NotificationPermission;
+    try {
+      answer = await Notification.requestPermission();
+    } catch {
+      answer = 'denied';
+    }
     setPermission(answer);
     setWanted(answer === 'granted');
     // What changed while it was off is old news.
@@ -60,18 +82,23 @@ export function useAlertSwitch() {
   return { supported: isSupported(), enabled: wanted && permission === 'granted', toggle };
 }
 
-/** Announces changes while enabled. The accounts are compared on every render. */
+/** Announces changes while enabled. */
 export function useLimitAlerts(
   accounts: WatchedAccount[],
   now: number,
   enabled: boolean,
   textOf: (alert: LimitAlert) => string
 ) {
+  const textOfRef = useRef(textOf);
+  useEffect(() => {
+    textOfRef.current = textOf;
+  }, [textOf]);
+
   useEffect(() => {
     if (!enabled) return;
     const before = readMemory();
     const { memory, alerts } = watchLimits(before, accounts, now);
     if (JSON.stringify(memory) !== JSON.stringify(before)) writeMemory(memory);
-    alerts.forEach((alert) => notify(alert, textOf(alert)));
-  });
+    alerts.forEach((alert) => notify(alert, textOfRef.current(alert)));
+  }, [accounts, enabled, now]);
 }

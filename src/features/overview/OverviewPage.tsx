@@ -82,7 +82,7 @@ export function OverviewPage() {
   const quotaStore = useQuotaStore() as unknown as QuotaStore;
   const revealRef = useRevealGroup<HTMLDivElement>();
 
-  const { connected, connectionStatus, authFiles, config, refresh } = useAccounts();
+  const { connected, connectionStatus, authFiles, authFilesError, config, refresh } = useAccounts();
   const running = useInFlight(connected);
   // A week of limits for the curves, which covers today and yesterday as well.
   const {
@@ -115,8 +115,11 @@ export function OverviewPage() {
     connected ? MINUTE_MS : null
   );
 
-  const quotaOf = (entry: QuotaFileEntry) =>
-    QUOTA_ADAPTERS[entry.type].storeSelector(quotaStore)[getQuotaCacheKey(entry.file)];
+  const quotaOf = useCallback(
+    (entry: QuotaFileEntry) =>
+      QUOTA_ADAPTERS[entry.type].storeSelector(quotaStore)[getQuotaCacheKey(entry.file)],
+    [quotaStore]
+  );
 
   const readingsByAccount = useMemo(() => {
     const groups = new Map<string | null, LimitReading[]>();
@@ -127,42 +130,57 @@ export function OverviewPage() {
     }
     return groups;
   }, [history]);
-  const readingsOf = (entry: QuotaFileEntry) =>
-    readingsByAccount.get(authIndexOf(entry)) ?? NO_READINGS;
+  const readingsOf = useCallback(
+    (entry: QuotaFileEntry) => readingsByAccount.get(authIndexOf(entry)) ?? NO_READINGS,
+    [readingsByAccount]
+  );
 
   const claudeGrants = useClaudeResetGrants(
     connected
       ? entries.flatMap((entry) => (entry.type === 'claude' ? (authIndexOf(entry) ?? []) : []))
       : []
   );
-  const resetOffersOf = (entry: QuotaFileEntry): ResetOffer[] => {
-    if (entry.type === 'claude') {
-      return claudeResetOffers(claudeGrants.get(authIndexOf(entry) ?? '') ?? []);
-    }
-    if (entry.type === 'codex') {
-      const quota = quotaOf(entry) as unknown as CodexQuotaState | undefined;
-      return codexResetOffers(quota?.rateLimitResetCredits ?? []);
-    }
-    return [];
-  };
+  const resetOffersOf = useCallback(
+    (entry: QuotaFileEntry): ResetOffer[] => {
+      if (entry.type === 'claude') {
+        const status = claudeGrants.get(authIndexOf(entry) ?? '');
+        return status
+          ? claudeResetOffers(status.grants, {
+              eligible: status.eligible,
+              cooldownUntil: status.cooldownUntil,
+            })
+          : [];
+      }
+      if (entry.type === 'codex') {
+        const quota = quotaOf(entry) as unknown as CodexQuotaState | undefined;
+        return codexResetOffers(quota?.rateLimitResetCredits ?? []);
+      }
+      return [];
+    },
+    [claudeGrants, quotaOf]
+  );
 
-  const accounts = entries.map((entry) => {
-    const statuses = decisiveStatuses(
-      limitStatuses(knownWindows(entry.type, quotaOf(entry), readingsOf(entry), now), now)
-    );
-    const offers = resetOffersOf(entry);
-    return {
-      key: `${entry.type}:${getQuotaCacheKey(entry.file)}`,
-      name: providerLabel(entry.type, entry.type),
-      authIndex: authIndexOf(entry),
-      displayOnly: entry.file.displayOnly === true,
-      failed: quotaOf(entry)?.status === 'error',
-      statuses,
-      verdict: overallVerdict(statuses),
-      offers,
-      advice: resetAdvice(statuses, offers, now),
-    };
-  });
+  const accounts = useMemo(
+    () =>
+      entries.map((entry) => {
+        const statuses = decisiveStatuses(
+          limitStatuses(knownWindows(entry.type, quotaOf(entry), readingsOf(entry), now), now)
+        );
+        const offers = resetOffersOf(entry);
+        return {
+          key: `${entry.type}:${getQuotaCacheKey(entry.file)}`,
+          name: providerLabel(entry.type, entry.type),
+          authIndex: authIndexOf(entry),
+          displayOnly: entry.file.displayOnly === true,
+          failed: quotaOf(entry)?.status === 'error',
+          statuses,
+          verdict: overallVerdict(statuses),
+          offers,
+          advice: resetAdvice(statuses, offers, now),
+        };
+      }),
+    [entries, now, quotaOf, readingsOf, resetOffersOf]
+  );
   /** An account whose numbers failed to load must not hide behind the others. */
   const missing = accounts.find(
     (account) => account.failed && account.statuses.length === 0 && !account.displayOnly
@@ -174,7 +192,7 @@ export function OverviewPage() {
   };
   const waiting =
     connectionStatus === 'connecting' ||
-    (connected && (authFiles === null || entries.some(isPending)));
+    (connected && ((authFiles === null && !authFilesError) || entries.some(isPending)));
 
   // The headline speaks for the account that does the work; a side account
   // that runs dry only gets a note.
@@ -221,7 +239,7 @@ export function OverviewPage() {
               time: formatEstimate(side.atMs, now, language, t),
             });
       }
-      const left = scarcestStatus(statuses)?.window.remaining;
+      const left = scarcestStatus(statuses, now)?.window.remaining;
       return verdict.kind === 'empty' && left
         ? t('note_alternative', { account: name, percent: Math.round(left) })
         : [];
@@ -334,7 +352,7 @@ export function OverviewPage() {
   })();
 
   // The scarcest limit stays readable in the browser tab.
-  const scarcest = scarcestStatus(main?.statuses ?? [])?.window.remaining ?? null;
+  const scarcest = scarcestStatus(main?.statuses ?? [], now)?.window.remaining ?? null;
   useEffect(() => {
     if (scarcest === null) return;
     setTabTitle(`${Math.round(scarcest)} % · ${BRAND_NAME}`);
@@ -415,6 +433,11 @@ export function OverviewPage() {
             {t('add_account')}
           </Link>
         </div>
+        {authFilesError && (
+          <p className={styles.note} role="alert">
+            {t('account_error', { message: authFilesError })}
+          </p>
+        )}
         <div className={styles.accounts}>
           {sortedEntries.map((entry) => (
             <AccountCard

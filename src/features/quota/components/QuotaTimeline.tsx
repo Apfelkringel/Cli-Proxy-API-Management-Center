@@ -21,7 +21,7 @@ import { formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
 import { getQuotaCacheKey, getQuotaDisplayName } from '@/utils/quota/identity';
 import { getTypeLabel } from '@/features/authFiles/constants';
 import { useNow } from '@/hooks/useNow';
-import { InfoTip } from '@/components/ui/Tooltip';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
 import type { ResolvedTheme, ThemeColors } from '@/types';
 import {
   buildTimelineLanes,
@@ -33,7 +33,7 @@ import {
   timelineSpan,
   HOUR_MS,
 } from '../quotaTimelineModel';
-import type { TimelineLane, TimelineMode } from '../quotaTimelineModel';
+import type { TimelineLane, TimelineLimit, TimelineMode } from '../quotaTimelineModel';
 import type { QuotaFileEntry } from '../logic';
 import type { QuotaCardState } from '../providers';
 import {
@@ -77,7 +77,11 @@ function laneName({ type, file }: QuotaTimelineProps['entries'][number], t: TFun
   return account === provider ? account : `${provider} · ${account}`;
 }
 
-function limitLabel(provider: string, label: string, t: TFunction): string {
+function limitLabel(provider: string, limit: TimelineLimit, t: TFunction): string {
+  if (limit.labelKey) {
+    return t(limit.labelKey, (limit.labelParams ?? {}) as Record<string, string | number>);
+  }
+  const { label } = limit;
   if (provider === 'meta') return t(label);
   if (label === 'five-hour' || label === 'weekly') return t(MINIMAX_WINDOW_LABELS[label]);
   const key = provider === 'antigravity' && resolveAntigravityBucketLabelKey(label, undefined);
@@ -221,15 +225,16 @@ export function QuotaTimeline({
             >
               ‹
             </button>
-            <button
-              type="button"
-              onClick={() => setOffset(0)}
-              disabled={offset === 0}
-              aria-label={todayLabel}
-              title={offset === 0 ? undefined : todayLabel}
-            >
-              {navigationLabel}
-            </button>
+            <Tooltip content={offset === 0 ? null : todayLabel}>
+              <button
+                type="button"
+                onClick={() => setOffset(0)}
+                disabled={offset === 0}
+                aria-label={todayLabel}
+              >
+                {navigationLabel}
+              </button>
+            </Tooltip>
             <button
               type="button"
               onClick={() => setOffset((value) => value + 1)}
@@ -382,20 +387,27 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
       <div className={styles.laneHead}>
         <div className={styles.laneTop}>
           <span className={styles.laneDot} />
-          <span className={styles.laneName} title={lane.accountName ?? lane.displayName}>
-            {lane.accountName ?? lane.displayName}
-          </span>
+          <Tooltip content={lane.accountName ?? lane.displayName}>
+            <span className={styles.laneName} tabIndex={0}>
+              {lane.accountName ?? lane.displayName}
+            </span>
+          </Tooltip>
           {periodLabel && <span className={styles.lanePeriod}>{periodLabel}</span>}
         </div>
         {lane.groupName && (
-          <span className={styles.laneGroupName} title={lane.groupName}>
-            {lane.groupName}
-          </span>
+          <Tooltip content={lane.groupName}>
+            <span className={styles.laneGroupName} tabIndex={0}>
+              {lane.groupName}
+            </span>
+          </Tooltip>
         )}
         <div className={styles.laneLimits}>
-          {lane.limits.map((limit) => (
-            <span key={limit.label} className={styles.laneLimit}>
-              {limitLabel(lane.provider, limit.label, t)} <b>{limit.remaining}%</b>
+          {lane.limits.map((limit, index) => (
+            <span
+              key={`${limit.labelKey ?? limit.label}-${index}`}
+              className={styles.laneLimit}
+            >
+              {limitLabel(lane.provider, limit, t)} <b>{limit.remaining}%</b>
             </span>
           ))}
         </div>
@@ -432,32 +444,48 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
                 ? formatTime(window.endMs)
                 : `${formatDay(window.endMs)} ${formatTime(window.endMs)}`;
 
+            const remainingLine =
+              window.remaining !== null
+                ? t('quota_timeline.remaining_percent', { percent: window.remaining })
+                : null;
+            const rangeLine = `${formatDay(window.startMs)} ${formatTime(window.startMs)} → ${formatDay(window.endMs)} ${formatTime(window.endMs)}`;
+            const tooltipLines = [lane.displayName, rangeLine, remainingLine].filter(
+              (line): line is string => line !== null
+            );
+
             return (
-              <div
+              <Tooltip
                 key={window.startMs}
-                className={`${styles.window} ${styles[`window${capitalize(window.state)}`]}`}
-                style={{ left: `${window.leftPercent}%`, width: `${window.widthPercent}%` }}
-                title={`${lane.displayName}\n${formatDay(window.startMs)} ${formatTime(
-                  window.startMs
-                )} → ${formatDay(window.endMs)} ${formatTime(window.endMs)}${
-                  window.remaining !== null ? `\n${window.remaining}% remaining` : ''
-                }`}
+                content={
+                  <>
+                    {tooltipLines.map((line, index) => (
+                      <div key={index}>{line}</div>
+                    ))}
+                  </>
+                }
               >
-                {/* Only the API-reported current window has meaningful usage;
-                    projected windows intentionally have no fill. */}
-                {window.usedFillPercent !== null && window.usedFillPercent > 0 && (
-                  <span
-                    className={styles.windowFill}
-                    style={{ width: `${window.usedFillPercent}%` }}
-                  />
-                )}
-                {showLabel && (
-                  <span className={styles.windowLabel}>
-                    {window.remaining !== null ? `${window.remaining}% · ` : ''}
-                    {endText}
-                  </span>
-                )}
-              </div>
+                <div
+                  className={`${styles.window} ${styles[`window${capitalize(window.state)}`]}`}
+                  style={{ left: `${window.leftPercent}%`, width: `${window.widthPercent}%` }}
+                  tabIndex={0}
+                  aria-label={tooltipLines.join(', ')}
+                >
+                  {/* Only the API-reported current window has meaningful usage;
+                      projected windows intentionally have no fill. */}
+                  {window.usedFillPercent !== null && window.usedFillPercent > 0 && (
+                    <span
+                      className={styles.windowFill}
+                      style={{ width: `${window.usedFillPercent}%` }}
+                    />
+                  )}
+                  {showLabel && (
+                    <span className={styles.windowLabel}>
+                      {window.remaining !== null ? `${window.remaining}% · ` : ''}
+                      {endText}
+                    </span>
+                  )}
+                </div>
+              </Tooltip>
             );
           })
         )}
@@ -469,26 +497,34 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
           const expiresLabel = t('quota_management.windows_credit_expires', {
             defaultValue: 'Expires',
           });
-          const title = [
+          const creditLines = [
             t('quota_management.windows_reset_credit', { defaultValue: 'Manual reset' }),
             credit.grantedAtMs !== null
               ? `${grantedLabel}: ${formatDay(credit.grantedAtMs)} ${formatTime(credit.grantedAtMs)}`
               : null,
             `${expiresLabel}: ${formatDay(credit.expiresAtMs)} ${formatTime(credit.expiresAtMs)}`,
             formatRelativeInstant(credit.expiresAtMs, now, i18n.resolvedLanguage),
-          ]
-            .filter((line): line is string => line !== null)
-            .join('\n');
+          ].filter((line): line is string => line !== null);
 
           return (
-            <span
+            <Tooltip
               key={credit.id || `${credit.expiresAtMs}-${index}`}
-              className={styles.resetCreditTick}
-              style={{ left: `${credit.leftPercent}%` }}
-              title={title}
-              role="img"
-              aria-label={title.split('\n').join(', ')}
-            />
+              content={
+                <>
+                  {creditLines.map((line, lineIndex) => (
+                    <div key={lineIndex}>{line}</div>
+                  ))}
+                </>
+              }
+            >
+              <span
+                className={styles.resetCreditTick}
+                style={{ left: `${credit.leftPercent}%` }}
+                tabIndex={0}
+                role="img"
+                aria-label={creditLines.join(', ')}
+              />
+            </Tooltip>
           );
         })}
       </div>

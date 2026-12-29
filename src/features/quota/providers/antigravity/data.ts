@@ -155,7 +155,7 @@ const fetchAntigravityQuota = async (
   let lastStatus: number | undefined;
   let validationError: AntigravityValidationError | undefined;
   let priorityStatus: number | undefined;
-  let hadSuccess = false;
+  let hadExplicitEmptySuccess = false;
   const collectedGroups = new Map<string, AntigravityQuotaGroup>();
   let serverTimeOffsetMs: number | null = null;
 
@@ -183,7 +183,6 @@ const fetchAntigravityQuota = async (
         continue;
       }
 
-      hadSuccess = true;
       const payload = parseAntigravityPayload(
         result.body ?? result.bodyText
       ) as AntigravityQuotaSummaryPayload | null;
@@ -192,9 +191,14 @@ const fetchAntigravityQuota = async (
         continue;
       }
 
+      const hasExplicitEmptyGroups = Array.isArray(payload.groups) && payload.groups.length === 0;
       const groups = buildAntigravityQuotaGroups(payload);
       if (groups.length === 0) {
-        lastError = t('antigravity_quota.empty_models');
+        if (hasExplicitEmptyGroups) {
+          hadExplicitEmptySuccess = true;
+        } else {
+          lastError = t('antigravity_quota.empty_models');
+        }
         continue;
       }
 
@@ -232,7 +236,7 @@ const fetchAntigravityQuota = async (
 
   if (validationError && collectedGroups.size === 0) throw validationError;
 
-  if (hadSuccess) {
+  if (collectedGroups.size > 0 || hadExplicitEmptySuccess) {
     return {
       groups: Array.from(collectedGroups.values()),
       subscription: await subscriptionPromise,
@@ -240,7 +244,10 @@ const fetchAntigravityQuota = async (
     };
   }
 
-  throw createStatusError(lastError || t('common.unknown_error'), priorityStatus ?? lastStatus);
+  throw createStatusError(
+    lastError || t('antigravity_quota.empty_models'),
+    priorityStatus ?? lastStatus
+  );
 };
 
 export const ANTIGRAVITY_CONFIG: QuotaProviderData<AntigravityQuotaState, AntigravityQuotaData> = {

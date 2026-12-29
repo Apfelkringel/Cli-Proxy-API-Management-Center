@@ -41,9 +41,7 @@ export function KimiQuotaBody({ quota, classes }: QuotaBodyProps<KimiQuotaState>
         const remaining =
           limit > 0
             ? Math.max(0, Math.min(100, Math.round(((limit - used) / limit) * 100)))
-            : used > 0
-              ? 0
-              : null;
+            : null;
         const percentLabel = remaining === null ? '--' : `${remaining}%`;
         const rowLabel = row.labelKey
           ? t(row.labelKey, (row.labelParams ?? {}) as Record<string, string | number>)
@@ -57,11 +55,7 @@ export function KimiQuotaBody({ quota, classes }: QuotaBodyProps<KimiQuotaState>
         const soon = row.id === soonestRowId;
 
         return (
-          <div
-            key={row.id}
-            className={classes.quotaRow}
-            title={soon ? t('quota_management.soonest_row_hint') : undefined}
-          >
+          <div key={row.id} className={classes.quotaRow}>
             <div className={classes.quotaRowHeader}>
               <span className={classes.quotaModel}>{rowLabel}</span>
               <div className={classes.quotaMeta}>

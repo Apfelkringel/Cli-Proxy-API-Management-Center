@@ -73,7 +73,7 @@ export function CodexQuotaBody({
   const subscriptionMs = resolveResetMs([subscriptionActiveUntil]);
   const expiryDisplay = subscriptionActiveUntil
     ? buildResetDisplay(
-        subscriptionMs === null ? formatDateTimeValue(subscriptionActiveUntil) : null,
+        subscriptionMs === null ? formatDateTimeValue(subscriptionActiveUntil, locale) : null,
         subscriptionMs,
         now,
         locale
@@ -134,7 +134,7 @@ export function CodexQuotaBody({
           {rateLimitResetCredits.map((credit, index) => {
             const expiresAtMs = parseIsoToMs(credit.expiresAt);
             const expiresDisplay = buildResetDisplay(
-              expiresAtMs === null ? credit.expiresAt : formatInstantShort(expiresAtMs),
+              expiresAtMs === null ? credit.expiresAt : formatInstantShort(expiresAtMs, locale),
               expiresAtMs,
               now,
               locale
@@ -151,7 +151,6 @@ export function CodexQuotaBody({
                     ? `${classes.codexResetCreditRow} ${classes.codexResetCreditRowSoon}`
                     : classes.codexResetCreditRow
                 }
-                title={soon ? t('quota_management.soonest_row_hint') : undefined}
               >
                 <span className={classes.codexResetCreditLabel}>
                   {t('codex_quota.reset_credit_number', { index: index + 1 })}
@@ -192,11 +191,7 @@ export function CodexQuotaBody({
           const soon = window.id === soonestRowId;
 
           return (
-            <div
-              key={window.id}
-              className={classes.quotaRow}
-              title={soon ? t('quota_management.soonest_row_hint') : undefined}
-            >
+            <div key={window.id} className={classes.quotaRow}>
               <div className={classes.quotaRowHeader}>
                 <span className={classes.quotaModel}>{windowLabel}</span>
                 <div className={classes.quotaMeta}>

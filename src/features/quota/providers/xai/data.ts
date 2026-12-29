@@ -28,7 +28,7 @@ import {
   isXaiFile,
 } from '@/utils/quota';
 import { normalizeAuthIndex } from '@/utils/authIndex';
-import type { QuotaProviderData } from '../types';
+import type { QuotaFetchOptions, QuotaProviderData } from '../types';
 
 const XAI_PAID_HEALTH_REQUEST_TIMEOUT_MS = 15000;
 const XAI_SUBSCRIPTION_REQUEST_TIMEOUT_MS = 8000;
@@ -101,7 +101,29 @@ const requestXaiBilling = async (
   return buildXaiBillingSummary(payload?.config);
 };
 
-const requestXaiPaidHealth = async (authIndex: string): Promise<XaiBillingSummary> => {
+const requestXaiPaidHealth = async (
+  authIndex: string,
+  allowChatProbe = true
+): Promise<XaiBillingSummary> => {
+  if (!allowChatProbe) {
+    const profileResponse = await apiCallApi.request(
+      {
+        authIndex,
+        method: 'GET',
+        url: XAI_API_ME_URL,
+        header: XAI_API_REQUEST_HEADERS,
+      },
+      { timeout: XAI_PAID_HEALTH_REQUEST_TIMEOUT_MS }
+    );
+    if (profileResponse.statusCode < 200 || profileResponse.statusCode >= 300) {
+      throw createStatusError(
+        getApiCallErrorMessage(profileResponse),
+        profileResponse.statusCode
+      );
+    }
+    return buildXaiPaidHealthSummary(profileResponse.body);
+  }
+
   const [profileRequest, chatRequest] = await Promise.allSettled([
     apiCallApi.request(
       {
@@ -201,15 +223,21 @@ const withSubscriptionPlan = (
   return { ...summary, planLabel: plan.label, planTier: plan.tier };
 };
 
-const fetchXaiQuota = async (file: AuthFileItem, t: TFunction): Promise<XaiBillingSummary> => {
+const fetchXaiQuota = async (
+  file: AuthFileItem,
+  t: TFunction,
+  options?: QuotaFetchOptions
+): Promise<XaiBillingSummary> => {
   const rawAuthIndex = file['auth_index'] ?? file.authIndex;
   const authIndex = normalizeAuthIndex(rawAuthIndex);
   if (!authIndex) {
     throw new Error(t('xai_quota.missing_auth_index'));
   }
 
+  const allowChatProbe = options?.allowChatProbe ?? !options?.silent;
+
   if (isPaidXaiAuthFile(file)) {
-    return requestXaiPaidHealth(authIndex);
+    return requestXaiPaidHealth(authIndex, allowChatProbe);
   }
 
   const requestHeader = buildXaiRequestHeaders(file);
@@ -228,7 +256,7 @@ const fetchXaiQuota = async (file: AuthFileItem, t: TFunction): Promise<XaiBilli
       : new Error(t('xai_quota.empty_data'));
 
   try {
-    return await requestXaiPaidHealth(authIndex);
+    return await requestXaiPaidHealth(authIndex, allowChatProbe);
   } catch {
     // Preserve the original free billing error when neither account mode can be queried.
     throw billingError;
