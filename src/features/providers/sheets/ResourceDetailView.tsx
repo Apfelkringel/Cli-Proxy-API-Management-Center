@@ -5,6 +5,7 @@ import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
 import { getProviderTotalStats, type ProviderRecentUsageMap } from '@/components/providers/utils';
 import type { OpenAIProviderConfig } from '@/types';
 import { maskApiKey } from '@/utils/format';
+import { formatDisplayUrl } from '@/utils/safeUrl';
 import { resolveResourceUsage } from '../resourceView';
 import type { ProviderResource } from '../types';
 import statusBarStyles from '../components/providerStatusBar.module.scss';
@@ -84,8 +85,16 @@ export function ResourceDetailView({ resource, usageByProvider }: ResourceDetail
         <DetailList
           rows={[
             ['identifier', resource.identifier, true],
-            ['baseUrl', resource.baseUrl ?? muted(t('providersPage.status.notSet')), true],
-            ['proxyUrl', resource.proxyUrl ?? muted(t('providersPage.status.notSet')), true],
+            [
+              'baseUrl',
+              formatDisplayUrl(resource.baseUrl) || muted(t('providersPage.status.notSet')),
+              true,
+            ],
+            [
+              'proxyUrl',
+              formatDisplayUrl(resource.proxyUrl) || muted(t('providersPage.status.notSet')),
+              true,
+            ],
             ['prefix', resource.prefix ?? muted(t('providersPage.status.none')), true],
             ['models', String(resource.modelCount), true],
             ['headers', String(resource.headerCount), true],
@@ -113,7 +122,7 @@ export function ResourceDetailView({ resource, usageByProvider }: ResourceDetail
                   <span className={styles.keyMain}>
                     <span className={styles.keyValue}>{maskApiKey(entry.apiKey)}</span>
                     {entry.proxyUrl ? (
-                      <span className={styles.keyProxy}>{entry.proxyUrl}</span>
+                      <span className={styles.keyProxy}>{formatDisplayUrl(entry.proxyUrl)}</span>
                     ) : null}
                   </span>
                   <span className={styles.keyStats}>

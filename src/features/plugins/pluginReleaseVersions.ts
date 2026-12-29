@@ -1,4 +1,4 @@
-import { apiCallApi, getApiCallErrorMessage } from '@/services/api';
+import { apiCallApi, apiClient, getApiCallErrorMessage } from '@/services/api';
 import { isRecord } from '@/utils/helpers';
 
 export interface PluginReleaseVersion {
@@ -17,28 +17,36 @@ const GITHUB_RELEASES_PAGE_SIZE = 50;
 export const supportsPluginVersionSelection = (installType: string): boolean =>
   installType.trim().toLowerCase() === 'github-release';
 
-const stripGitSuffix = (value: string) => value.replace(/\.git$/i, '');
+const GITHUB_OWNER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
+const GITHUB_REPO_PATTERN = /^(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
 
+const toRepositorySlug = (owner = '', repo = ''): string => {
+  const name = repo.replace(/\.git$/i, '');
+  return GITHUB_OWNER_PATTERN.test(owner) && GITHUB_REPO_PATTERN.test(name)
+    ? `${owner}/${name}`
+    : '';
+};
+
+/** "owner/repo" for a GitHub repository URL or slug, '' for anything else. */
 export const getGitHubRepositorySlug = (repository: string): string => {
   const trimmed = repository.trim();
-  if (!trimmed) return '';
 
   if (/^https?:\/\//i.test(trimmed)) {
     try {
       const url = new URL(trimmed);
       if (!GITHUB_HOSTS.has(url.hostname.toLowerCase())) return '';
-      const [owner = '', repo = ''] = url.pathname.replace(/^\/+/, '').split('/');
-      if (!owner || !repo) return '';
-      return `${owner}/${stripGitSuffix(repo)}`;
+      const [owner, repo] = url.pathname.replace(/^\/+/, '').split('/');
+      return toRepositorySlug(owner, repo);
     } catch {
       return '';
     }
   }
 
-  const withoutHost = trimmed.replace(/^github\.com\//i, '').replace(/^\/+/, '');
-  const [owner = '', repo = ''] = withoutHost.split('/');
-  if (!owner || !repo) return '';
-  return `${owner}/${stripGitSuffix(repo)}`;
+  const segments = trimmed
+    .replace(/^github\.com\//i, '')
+    .replace(/^\/+|\/+$/g, '')
+    .split('/');
+  return segments.length === 2 ? toRepositorySlug(...segments) : '';
 };
 
 export const buildGitHubReleasesPageURL = (repository: string): string => {
@@ -73,6 +81,21 @@ const normalizeRelease = (value: unknown): PluginReleaseVersion | null => {
   };
 };
 
+const RELEASE_CACHE_TTL_MS = 5 * 60_000;
+// Releases are fetched through the connected server's proxy, so they belong to it.
+const releaseCache = new Map<string, { at: number; releases: PluginReleaseVersion[] }>();
+let releaseCacheRevision = -1;
+
+export const clearPluginReleaseVersionsCache = () => releaseCache.clear();
+
+export const getCachedPluginReleaseVersions = (
+  repository: string
+): PluginReleaseVersion[] | undefined => {
+  if (releaseCacheRevision !== apiClient.getConnectionRevision()) return undefined;
+  const cached = releaseCache.get(getGitHubRepositorySlug(repository));
+  return cached && Date.now() - cached.at < RELEASE_CACHE_TTL_MS ? cached.releases : undefined;
+};
+
 export const fetchPluginReleaseVersions = async (
   repository: string
 ): Promise<PluginReleaseVersion[]> => {
@@ -80,10 +103,13 @@ export const fetchPluginReleaseVersions = async (
   if (!slug) {
     throw new Error('Repository is not a GitHub repository');
   }
+  const cached = getCachedPluginReleaseVersions(repository);
+  if (cached) return cached;
+  const revision = apiClient.getConnectionRevision();
 
   const result = await apiCallApi.request({
     method: 'GET',
-    url: `${GITHUB_API_BASE}/repos/${slug}/releases?per_page=${GITHUB_RELEASES_PAGE_SIZE}`,
+    url: `${GITHUB_API_BASE}/repos/${slug.split('/').map(encodeURIComponent).join('/')}/releases?per_page=${GITHUB_RELEASES_PAGE_SIZE}`,
     header: {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
@@ -98,7 +124,13 @@ export const fetchPluginReleaseVersions = async (
     throw new Error('GitHub releases response is not a list');
   }
 
-  return result.body
+  const releases = result.body
     .map(normalizeRelease)
     .filter((release): release is PluginReleaseVersion => Boolean(release));
+  if (revision === apiClient.getConnectionRevision()) {
+    if (releaseCacheRevision !== revision) releaseCache.clear();
+    releaseCacheRevision = revision;
+    releaseCache.set(slug, { at: Date.now(), releases });
+  }
+  return releases;
 };

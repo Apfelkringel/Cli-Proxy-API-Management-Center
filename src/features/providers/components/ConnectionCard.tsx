@@ -2,7 +2,9 @@ import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconPencil } from '@/components/ui/icons';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
+import { formatDisplayUrl } from '@/utils/safeUrl';
 import type { ResourceUsage } from '../resourceView';
 import styles from './ResourceCard.module.scss';
 import statusBarStyles from './providerStatusBar.module.scss';
@@ -66,6 +68,9 @@ export function ConnectionCard({
     <span className={styles.endpointNote}>{t('providersPage.status.notSet')}</span>
   );
 
+  const fullEndpoint =
+    connection.endpoint ?? (connection.defaultClaudeEndpoint ? CLAUDE_DEFAULT_BASE_URL : null);
+
   // Zero counts are the default, not information worth a chip.
   const chips: ReactNode[] = [];
   if (connection.prefix) {
@@ -109,7 +114,6 @@ export function ConnectionCard({
               id={titleId}
               type="button"
               className={`${styles.title} ${styles.cardLink}`}
-              title={editLabel}
               disabled={disableMutations}
               onClick={onEdit}
             >
@@ -134,15 +138,13 @@ export function ConnectionCard({
         </div>
         <div className={styles.sub}>{keySummary}</div>
 
-        <div
-          className={styles.endpoint}
-          title={
-            connection.endpoint ??
-            (connection.defaultClaudeEndpoint ? CLAUDE_DEFAULT_BASE_URL : undefined)
-          }
-        >
-          {endpoint}
-        </div>
+        {fullEndpoint ? (
+          <Tooltip content={formatDisplayUrl(fullEndpoint)}>
+            <div className={styles.endpoint}>{endpoint}</div>
+          </Tooltip>
+        ) : (
+          <div className={styles.endpoint}>{endpoint}</div>
+        )}
 
         {chips.length > 0 ? <div className={styles.chips}>{chips}</div> : null}
 

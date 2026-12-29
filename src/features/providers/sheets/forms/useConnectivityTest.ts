@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ApiCallRequest } from '@/services/api/apiCall';
-import { apiCallApi, getApiCallErrorMessage } from '@/services/api';
+import { apiCallApi, apiClient, getApiCallErrorMessage } from '@/services/api';
+import { useAuthStore } from '@/stores';
 import {
   buildCodexResponsesEndpoint,
   buildClaudeMessagesEndpoint,
@@ -148,6 +149,8 @@ export function useConnectivityTest(
   } = args;
 
   const entriesCount = apiKeyEntries?.length ?? 0;
+  const apiBase = useAuthStore((state) => state.apiBase);
+  const managementKey = useAuthStore((state) => state.managementKey);
 
   const [openaiStatuses, setOpenaiStatuses] = useState<ConnectivityStatus[]>(() =>
     Array.from({ length: entriesCount }, () => IDLE)
@@ -197,6 +200,8 @@ export function useConnectivityTest(
       .map((it) => `${it.name}:${it.alias ?? ''}:${it.useMaxCompletionTokens === true}`)
       .join('|');
     return [
+      apiBase,
+      managementKey,
       baseUrl,
       proxyUrl ?? '',
       (testModel ?? '').trim(),
@@ -206,7 +211,43 @@ export function useConnectivityTest(
       h,
       m,
     ].join('||');
-  }, [apiKey, authIndex, baseUrl, proxyUrl, fallbackApiKey, testModel, formHeaders, models]);
+  }, [
+    apiBase,
+    managementKey,
+    apiKey,
+    authIndex,
+    baseUrl,
+    proxyUrl,
+    fallbackApiKey,
+    testModel,
+    formHeaders,
+    models,
+  ]);
+
+  // The inputs as they are now, for probes that settle after the form has moved on.
+  const latestInputs = useRef({ signature, entrySignatures, mounted: true });
+  useLayoutEffect(() => {
+    latestInputs.current = { signature, entrySignatures, mounted: true };
+    const inputs = latestInputs.current;
+    return () => {
+      inputs.mounted = false;
+    };
+  }, [signature, entrySignatures]);
+
+  /** True while the probe's result still describes what the form shows. */
+  const trackProbe = useCallback((idx?: number) => {
+    const connection = apiClient.getConnectionRevision();
+    const started = latestInputs.current;
+    return () => {
+      const latest = latestInputs.current;
+      return (
+        latest.mounted &&
+        connection === apiClient.getConnectionRevision() &&
+        latest.signature === started.signature &&
+        (idx === undefined || latest.entrySignatures[idx] === started.entrySignatures[idx])
+      );
+    };
+  }, []);
 
   const lastSignatureRef = useRef(signature);
   useEffect(() => {
@@ -278,6 +319,7 @@ export function useConnectivityTest(
         }
       }
 
+      const isCurrent = trackProbe(idx);
       updateOpenaiStatus(idx, { state: 'loading', message: '' });
       setInFlight((n) => n + 1);
       try {
@@ -302,9 +344,11 @@ export function useConnectivityTest(
         if (result.statusCode < 200 || result.statusCode >= 300) {
           throw new Error(getApiCallErrorMessage(result));
         }
+        if (!isCurrent()) return false;
         updateOpenaiStatus(idx, { state: 'success', message: '' });
         return true;
       } catch (err) {
+        if (!isCurrent()) return false;
         updateOpenaiStatus(idx, {
           state: 'error',
           message: requestFailureMessage(err, messages),
@@ -323,6 +367,7 @@ export function useConnectivityTest(
       messages,
       models,
       testModel,
+      trackProbe,
       updateOpenaiStatus,
     ]
   );
@@ -379,6 +424,7 @@ export function useConnectivityTest(
       }
     }
 
+    const isCurrent = trackProbe();
     setCodexStatus({ state: 'loading', message: '' });
     setInFlight((n) => n + 1);
     try {
@@ -400,8 +446,9 @@ export function useConnectivityTest(
       if (result.statusCode < 200 || result.statusCode >= 300) {
         throw new Error(getApiCallErrorMessage(result));
       }
-      setCodexStatus({ state: 'success', message: '' });
+      if (isCurrent()) setCodexStatus({ state: 'success', message: '' });
     } catch (err) {
+      if (!isCurrent()) return;
       setCodexStatus({
         state: 'error',
         message: requestFailureMessage(err, messages),
@@ -421,6 +468,7 @@ export function useConnectivityTest(
     testModel,
     savedProxyUrl,
     proxyUrl,
+    trackProbe,
   ]);
 
   const runGemini = useCallback(async (): Promise<void> => {
@@ -468,6 +516,7 @@ export function useConnectivityTest(
       headerObj['Api-Revision'] = INTERACTIONS_API_REVISION;
     }
 
+    const isCurrent = trackProbe();
     setGeminiStatus({ state: 'loading', message: '' });
     setInFlight((n) => n + 1);
     try {
@@ -492,8 +541,9 @@ export function useConnectivityTest(
       if (result.statusCode < 200 || result.statusCode >= 300) {
         throw new Error(getApiCallErrorMessage(result));
       }
-      setGeminiStatus({ state: 'success', message: '' });
+      if (isCurrent()) setGeminiStatus({ state: 'success', message: '' });
     } catch (err) {
+      if (!isCurrent()) return;
       setGeminiStatus({
         state: 'error',
         message: requestFailureMessage(err, messages),
@@ -513,6 +563,7 @@ export function useConnectivityTest(
     testModel,
     savedProxyUrl,
     proxyUrl,
+    trackProbe,
   ]);
 
   const runClaude = useCallback(async (): Promise<void> => {
@@ -555,6 +606,7 @@ export function useConnectivityTest(
       headerObj['x-api-key'] = '$TOKEN$';
     }
 
+    const isCurrent = trackProbe();
     setClaudeStatus({ state: 'loading', message: '' });
     setInFlight((n) => n + 1);
     try {
@@ -576,8 +628,9 @@ export function useConnectivityTest(
       if (result.statusCode < 200 || result.statusCode >= 300) {
         throw new Error(getApiCallErrorMessage(result));
       }
-      setClaudeStatus({ state: 'success', message: '' });
+      if (isCurrent()) setClaudeStatus({ state: 'success', message: '' });
     } catch (err) {
+      if (!isCurrent()) return;
       setClaudeStatus({
         state: 'error',
         message: requestFailureMessage(err, messages),
@@ -597,6 +650,7 @@ export function useConnectivityTest(
     testModel,
     savedProxyUrl,
     proxyUrl,
+    trackProbe,
   ]);
 
   return {

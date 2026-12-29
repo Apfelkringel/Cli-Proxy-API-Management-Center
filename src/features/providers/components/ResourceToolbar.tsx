@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { getModelPickerView } from '../resourceView';
 import type { ProviderSortBy, SortDir } from '../types';
 import styles from './ResourceToolbar.module.scss';
@@ -46,6 +47,13 @@ export function ResourceToolbar({
   const [modelQuery, setModelQuery] = useState('');
   const modelsRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  // A dialog takes focus when it opens: the search field, else the first checkbox.
+  useEffect(() => {
+    if (!modelsOpen) return;
+    popoverRef.current?.querySelector<HTMLElement>('input, button:not(:disabled)')?.focus();
+  }, [modelsOpen]);
 
   const sortOptions = useMemo(
     () => [
@@ -111,15 +119,16 @@ export function ResourceToolbar({
           aria-label={searchLabel ?? t('providersPage.table.filterPlaceholder')}
         />
         {filter ? (
-          <button
-            type="button"
-            className={styles.searchClear}
-            onClick={() => onFilterChange('')}
-            aria-label={t('providersPage.toolbar.clearFilters')}
-            title={t('providersPage.toolbar.clearFilters')}
-          >
-            <IconX size={14} />
-          </button>
+          <Tooltip content={t('providersPage.toolbar.clearFilters')}>
+            <button
+              type="button"
+              className={styles.searchClear}
+              onClick={() => onFilterChange('')}
+              aria-label={t('providersPage.toolbar.clearFilters')}
+            >
+              <IconX size={14} />
+            </button>
+          </Tooltip>
         ) : null}
       </label>
 
@@ -130,22 +139,31 @@ export function ResourceToolbar({
           onChange={(value) => onSortBy(value as ProviderSortBy)}
           ariaLabel={t('providersPage.toolbar.sortBy')}
         />
-        <button
-          type="button"
-          className={styles.iconToggle}
-          onClick={() => onSortDir(sortDir === 'asc' ? 'desc' : 'asc')}
-          aria-label={dirLabel}
-          title={dirLabel}
-        >
-          {sortDir === 'asc' ? (
-            <IconArrowUpNarrowWide size={16} />
-          ) : (
-            <IconArrowDownWideNarrow size={16} />
-          )}
-        </button>
+        <Tooltip content={dirLabel}>
+          <button
+            type="button"
+            className={styles.iconToggle}
+            onClick={() => onSortDir(sortDir === 'asc' ? 'desc' : 'asc')}
+            aria-label={dirLabel}
+          >
+            {sortDir === 'asc' ? (
+              <IconArrowUpNarrowWide size={16} />
+            ) : (
+              <IconArrowDownWideNarrow size={16} />
+            )}
+          </button>
+        </Tooltip>
       </div>
 
-      <div className={styles.models} ref={modelsRef}>
+      <div
+        className={styles.models}
+        ref={modelsRef}
+        onBlur={(event) => {
+          // Tabbing away closes it. Presses outside are handled by the pointer listener.
+          const next = event.relatedTarget as Node | null;
+          if (next && !event.currentTarget.contains(next)) setModelsOpen(false);
+        }}
+      >
         <button
           ref={triggerRef}
           type="button"
@@ -162,6 +180,7 @@ export function ResourceToolbar({
         </button>
         {modelsOpen ? (
           <div
+            ref={popoverRef}
             id={popoverId}
             className={styles.popover}
             role="dialog"
@@ -175,7 +194,6 @@ export function ResourceToolbar({
                 onChange={(event) => setModelQuery(event.target.value)}
                 placeholder={t('providersPage.discovery.searchPlaceholder')}
                 aria-label={t('providersPage.discovery.searchPlaceholder')}
-                autoFocus
               />
             ) : null}
             {visibleModels.length === 0 ? (

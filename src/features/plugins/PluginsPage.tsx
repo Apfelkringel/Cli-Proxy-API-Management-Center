@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/Input';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { IconAlertTriangle, IconSearch } from '@/components/ui/icons';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useAuthStore } from '@/stores';
@@ -202,12 +203,9 @@ export function PluginsPage() {
               <span className={styles.summarySep} aria-hidden="true">
                 ·
               </span>
-              <span
-                className={`${styles.summaryItem} ${styles.summaryPath}`}
-                title={`${t('plugin_management.plugins_dir')}: ${pluginsDir}`}
-              >
-                {pluginsDir}
-              </span>
+              <Tooltip content={`${t('plugin_management.plugins_dir')}: ${pluginsDir}`}>
+                <span className={`${styles.summaryItem} ${styles.summaryPath}`}>{pluginsDir}</span>
+              </Tooltip>
             </p>
           ) : null}
           {!pluginsEnabled ? (

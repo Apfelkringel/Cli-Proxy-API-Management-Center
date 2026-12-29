@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
-import { pluginsApi } from '@/services/api';
+import { apiClient, pluginsApi } from '@/services/api';
 import { useAuthStore } from '@/stores';
 import { getErrorMessage, isRecord } from '@/utils/helpers';
 import type { PluginListResponse } from '@/types';
+import { PluginFrame } from './components/PluginFrame';
 import {
   collectPluginResourceEntries,
   PLUGIN_RESOURCES_REFRESH_EVENT,
-  resolvePluginAssetURL,
+  resolvePluginPageURL,
 } from './pluginResources';
 import styles from './PluginResourcePage.module.scss';
 
@@ -24,16 +25,15 @@ const safeDecodeURIComponent = (value = '') => {
   }
 };
 
-const parseMenuIndex = (value = '') => {
-  const index = Number.parseInt(value, 10);
-  return Number.isInteger(index) && index >= 0 ? index : -1;
-};
+const parseMenuIndex = (value = '') => (/^\d+$/.test(value) ? Number(value) : -1);
 
 export function PluginResourcePage() {
   const { t } = useTranslation();
   const params = useParams<{ pluginId: string; menuIndex: string }>();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
+  const managementKey = useAuthStore((state) => state.managementKey);
+  const loadSeq = useRef(0);
 
   const [data, setData] = useState<PluginListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,7 +43,16 @@ export function PluginResourcePage() {
   const pluginID = useMemo(() => safeDecodeURIComponent(params.pluginId), [params.pluginId]);
   const menuIndex = useMemo(() => parseMenuIndex(params.menuIndex), [params.menuIndex]);
 
+  // A page listed by the previous server must never be framed for the next one.
+  useEffect(() => {
+    setData(null);
+  }, [apiBase, connected, managementKey]);
+
   const loadResource = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    const revision = apiClient.getConnectionRevision();
+    const isCurrent = () =>
+      seq === loadSeq.current && revision === apiClient.getConnectionRevision();
     if (!connected) {
       setLoading(false);
       setError(t('notification.connection_required'));
@@ -54,17 +63,20 @@ export function PluginResourcePage() {
     setError('');
     try {
       const plugins = await pluginsApi.list();
-      setData(plugins);
+      if (isCurrent()) setData(plugins);
     } catch (err: unknown) {
+      if (!isCurrent()) return;
       setError(
         hasStatus(err, 404)
           ? t('plugin_management.unsupported_backend')
           : getErrorMessage(err, t('plugin_resource.load_failed'))
       );
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
-  }, [connected, t]);
+    // apiBase and managementKey reload the page's data after a server switch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiBase, connected, managementKey, t]);
 
   useHeaderRefresh(loadResource, connected);
 
@@ -85,7 +97,7 @@ export function PluginResourcePage() {
     return entries.find((entry) => entry.pluginID === pluginID && entry.menuIndex === menuIndex);
   }, [data?.plugins, menuIndex, pluginID]);
 
-  const iframeSrc = resource ? resolvePluginAssetURL(resource.menu.path, apiBase) : '';
+  const iframeSrc = resource ? resolvePluginPageURL(resource.menu.path, apiBase) : '';
 
   return (
     <div className={styles.page}>
@@ -112,13 +124,7 @@ export function PluginResourcePage() {
           />
         </div>
       ) : (
-        <iframe
-          className={styles.frame}
-          src={iframeSrc}
-          title={resource.label}
-          referrerPolicy="no-referrer"
-          allow="clipboard-read; clipboard-write"
-        />
+        <PluginFrame src={iframeSrc} title={resource.label} />
       )}
     </div>
   );

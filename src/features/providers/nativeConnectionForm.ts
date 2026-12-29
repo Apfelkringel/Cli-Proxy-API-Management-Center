@@ -8,7 +8,11 @@ import {
 import { isRecord } from '@/utils/helpers';
 import type { NativeProviderFamily } from '@/services/api/providers';
 import { normalizeConnectionPool } from '@/services/api/connectionPool';
-import { buildNativeGroupSettings, readNativeGroupSettings } from './nativeGroupSettings';
+import {
+  buildNativeGroupSettings,
+  readNativeGroupSettings,
+  splitModelRules,
+} from './nativeGroupSettings';
 import type { ProviderEntryFormInput, ProviderResource } from './types';
 
 export interface NativeConnectionFormOutput {
@@ -146,7 +150,7 @@ export function readSharedForm(
     prefix: shared.prefix,
     proxyUrl: shared.proxyUrl,
     priority: shared.priority ? Number(shared.priority) : undefined,
-    headers: Object.entries(group.headers ?? {}).map(([key, value]) => ({
+    headers: Object.entries(isRecord(group.headers) ? group.headers : {}).map(([key, value]) => ({
       key,
       value: String(value),
     })),
@@ -172,20 +176,24 @@ export function buildSharedSettings(
   for (const field of ['name', 'baseUrl', 'prefix', 'proxyUrl'] as const)
     draft[field] = form[field];
   if (form.priority !== initial.priority) draft.priority = String(form.priority ?? '');
-  if (form.headers !== initial.headers)
-    draft.headers = JSON.stringify(
-      Object.fromEntries(
-        form.headers
-          .filter((entry) => entry.key.trim())
-          .map((entry) => [entry.key.trim(), entry.value])
-      )
-    );
+  if (form.headers !== initial.headers) {
+    const named = (entries: ProviderEntryFormInput['headers']) =>
+      entries.filter((entry) => entry.key.trim()).map((entry) => [entry.key.trim(), entry.value]);
+    const next = named(form.headers);
+    // Editing and reverting must not count as a change.
+    if (JSON.stringify(next) !== JSON.stringify(named(initial.headers))) {
+      const filled = next.filter(([, value]) => value.trim());
+      draft.headers = filled.length ? JSON.stringify(Object.fromEntries(filled)) : '';
+    }
+  }
   if (form.models !== initial.models)
     draft.models = form.models.filter((entry) => entry.name.trim() || entry.alias?.trim());
   if (form.disabled !== initial.disabled || form.excludedModelsText !== initial.excludedModelsText)
-    draft.excludedModels = [form.excludedModelsText, form.disabled ? '*' : '']
-      .filter(Boolean)
-      .join('\n');
+    // '*' means "disabled" and belongs to the switch alone, never to the typed list.
+    draft.excludedModels = [
+      ...splitModelRules(form.excludedModelsText).filter((rule) => rule !== '*'),
+      ...(form.disabled ? ['*'] : []),
+    ].join('\n');
   if (form.runtimePolicy) draft.policy = form.runtimePolicy;
   if (form.connectionPool !== initial.connectionPool) {
     const pool = form.connectionPool;

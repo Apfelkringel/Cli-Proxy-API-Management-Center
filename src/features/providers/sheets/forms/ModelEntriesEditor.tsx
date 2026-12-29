@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconChevronDown, IconPlus, IconX } from '@/components/ui/icons';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { CheckboxField } from './CheckboxField';
 import { ModelAdvancedFields } from './ModelAdvancedFields';
 import type { ModelEntryInput, ProviderBrand } from '../../types';
@@ -44,6 +45,20 @@ export function ModelEntriesEditor({
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
 
+  // Rows can be removed from above by model discovery; follow the expanded row, not its index.
+  const [seenModels, setSeenModels] = useState(models);
+  if (seenModels.length !== models.length || seenModels.some((row, i) => row !== models[i])) {
+    setSeenModels(models);
+    if (expandedIdx !== null) {
+      const moved = models.indexOf(seenModels[expandedIdx]);
+      const editedInPlace =
+        models.length === seenModels.length &&
+        models.every((row, i) => i === expandedIdx || row === seenModels[i]);
+      if (moved >= 0) setExpandedIdx(moved);
+      else if (!editedInPlace) setExpandedIdx(null);
+    }
+  }
+
   const handleAdd = () => {
     // New rows are appended; make sure the truncated list doesn't hide them.
     if (!showAll && models.length >= COLLAPSED_LIMIT) setShowAll(true);
@@ -51,10 +66,7 @@ export function ModelEntriesEditor({
   };
 
   const handleRemove = (removeIdx: number) => {
-    setExpandedIdx((prev) => {
-      if (prev === null || prev === removeIdx) return null;
-      return prev > removeIdx ? prev - 1 : prev;
-    });
+    if (removeIdx === expandedIdx) setExpandedIdx(null);
     onRemove(removeIdx);
   };
 
@@ -100,32 +112,34 @@ export function ModelEntriesEditor({
                     {t('providersPage.form.modelBadgeThinking')}
                   </span>
                 ) : null}
-                <button
-                  type="button"
-                  className={styles.entryCardIconBtn}
-                  onClick={() => setExpandedIdx(expanded ? null : idx)}
-                  title={toggleLabel}
-                  aria-label={toggleLabel}
-                  aria-expanded={expanded}
-                  disabled={mutating}
-                >
-                  <IconChevronDown
-                    className={`${styles.entryCardChevron} ${
-                      expanded ? styles.entryCardChevronOpen : ''
-                    }`}
-                    size={16}
-                  />
-                </button>
-                <button
-                  type="button"
-                  className={styles.removeBtn}
-                  aria-label={t('providersPage.modelOptions.removeModel')}
-                  title={t('providersPage.modelOptions.removeModel')}
-                  disabled={mutating || removeDisabled}
-                  onClick={() => handleRemove(idx)}
-                >
-                  <IconX size={14} />
-                </button>
+                <Tooltip content={toggleLabel}>
+                  <button
+                    type="button"
+                    className={styles.entryCardIconBtn}
+                    onClick={() => setExpandedIdx(expanded ? null : idx)}
+                    aria-label={toggleLabel}
+                    aria-expanded={expanded}
+                    disabled={mutating}
+                  >
+                    <IconChevronDown
+                      className={`${styles.entryCardChevron} ${
+                        expanded ? styles.entryCardChevronOpen : ''
+                      }`}
+                      size={16}
+                    />
+                  </button>
+                </Tooltip>
+                <Tooltip content={t('providersPage.modelOptions.removeModel')}>
+                  <button
+                    type="button"
+                    className={styles.removeBtn}
+                    aria-label={t('providersPage.modelOptions.removeModel')}
+                    disabled={mutating || removeDisabled}
+                    onClick={() => handleRemove(idx)}
+                  >
+                    <IconX size={14} />
+                  </button>
+                </Tooltip>
               </div>
             </div>
             {expanded ? (

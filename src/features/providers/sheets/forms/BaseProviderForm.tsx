@@ -8,7 +8,6 @@ import {
   type SetStateAction,
   type ReactNode,
 } from 'react';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
   IconDownload,
@@ -20,6 +19,7 @@ import {
   IconX,
 } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
+import { Tooltip } from '@/components/ui/Tooltip';
 import {
   DISABLE_ALL_RULE,
   ExcludedModelsPicker,
@@ -49,6 +49,7 @@ import { useConnectivityTest, type ConnectivityErrorMessages } from './useConnec
 import { useModelDiscovery } from './useModelDiscovery';
 import { ModelDiscoveryPanel } from './ModelDiscoveryPanel';
 import { ConnectivityStatusIcon } from './ConnectivityStatusIcon';
+import { persistedForm, validateProviderForm, type FormScope } from './formChecks';
 import { ApiKeyEntriesEditor } from './ApiKeyEntriesEditor';
 import { CheckboxField } from './CheckboxField';
 import { ModelEntriesEditor } from './ModelEntriesEditor';
@@ -56,9 +57,8 @@ import { FormDisclosure, FormSection } from './FormSection';
 import styles from './sharedForm.module.scss';
 import { MAX_CREDENTIAL_WEIGHT } from '@/utils/credentialWeight';
 import { FieldLabel } from '@/components/ui/FieldLabel';
-import { readRuntimePolicy, validateRuntimePolicy } from '../../runtimePolicy';
-import { readModelOptions, validateModelOptions } from '../../modelOptions';
-import { validateConnectionPool } from '../../validateConnectionPool';
+import { readRuntimePolicy } from '../../runtimePolicy';
+import { readModelOptions } from '../../modelOptions';
 import { ConnectionPoolEditor, OptionalBooleanField } from './NativeKeyFields';
 import { RuntimePolicyEditor } from './RuntimePolicyEditor';
 import { ProviderBehaviorEditor } from './ProviderBehaviorEditor';
@@ -273,7 +273,6 @@ function buildInitialForm(
   };
 }
 
-type Scope = 'shared' | 'member' | 'standard';
 interface ProviderFieldsProps {
   brand: ProviderBrand;
   resource: ProviderResource | null;
@@ -281,7 +280,7 @@ interface ProviderFieldsProps {
   mutating: boolean;
   form: ProviderEntryFormInput;
   setForm: Dispatch<SetStateAction<ProviderEntryFormInput>>;
-  scope: Scope;
+  scope: FormScope;
   keyList?: ReactNode;
   probeModels?: ProviderEntryFormInput['models'];
   probeApiKey?: string;
@@ -290,49 +289,6 @@ interface ProviderFieldsProps {
   probeHeaders?: ProviderEntryFormInput['headers'];
 }
 
-function validate(
-  form: ProviderEntryFormInput,
-  initialForm: ProviderEntryFormInput,
-  brand: ProviderBrand,
-  mode: 'create' | 'edit',
-  scope: Scope,
-  t: TFunction
-): string | null {
-  const descriptor = PROVIDER_DESCRIPTORS[brand];
-  const poolError = validateConnectionPool(form.connectionPool, initialForm.connectionPool);
-  if (poolError) return t(poolError);
-  const modelError = validateModelOptions(form.models);
-  if (modelError) return t(modelError);
-  if (form.runtimePolicy) {
-    const policyError = validateRuntimePolicy(
-      form.runtimePolicy,
-      descriptor.supportsRequestScopedErrors
-    );
-    if (policyError) return t(policyError);
-  }
-  if (descriptor.supportsName && !form.name.trim()) {
-    return t('providersPage.form.validation.nameRequired');
-  }
-  if (scope !== 'shared' && descriptor.supportsApiKey && mode === 'create' && !form.apiKey.trim()) {
-    return t('providersPage.form.validation.apiKeyRequired');
-  }
-  if (scope !== 'member' && descriptor.baseUrlRequired && !form.baseUrl.trim()) {
-    return t('providersPage.form.validation.baseUrlRequired');
-  }
-  const weights = [
-    ...(brand === 'openaiCompatibility'
-      ? (form.apiKeyEntries ?? []).map((entry) => entry.weight)
-      : []),
-    ...(brand !== 'openaiCompatibility' ? [form.weight] : []),
-  ];
-  if (weights.some((weight) => weight !== undefined && !Number.isSafeInteger(weight))) {
-    return t('providersPage.form.validation.weightInteger');
-  }
-  if (weights.some((weight) => weight !== undefined && weight > MAX_CREDENTIAL_WEIGHT)) {
-    return t('providersPage.form.validation.weightMax', { max: MAX_CREDENTIAL_WEIGHT });
-  }
-  return null;
-}
 function ProviderFields({
   brand,
   resource,
@@ -956,21 +912,23 @@ function ProviderFields({
                         }
                         disabled={mutating}
                       />
-                      <button
-                        type="button"
-                        className={styles.removeBtn}
-                        disabled={mutating || headersList.length <= 1}
-                        aria-label={t('providersPage.actions.delete')}
-                        title={t('providersPage.actions.delete')}
-                        onClick={() =>
-                          updateField(
-                            'headers',
-                            headersList.filter((_, i) => i !== idx)
-                          )
-                        }
-                      >
-                        <IconX size={14} />
-                      </button>
+                      <Tooltip content={t('providersPage.actions.delete')}>
+                        <button
+                          type="button"
+                          className={styles.removeBtn}
+                          disabled={
+                            mutating || (headersList.length <= 1 && !entry.key && !entry.value)
+                          }
+                          aria-label={t('providersPage.actions.delete')}
+                          onClick={() => {
+                            // Deleting the last header leaves one blank row to type into.
+                            const rest = headersList.filter((_, i) => i !== idx);
+                            updateField('headers', rest.length ? rest : [emptyHeader()]);
+                          }}
+                        >
+                          <IconX size={14} />
+                        </button>
+                      </Tooltip>
                     </div>
                   ))}
                   <button
@@ -1189,11 +1147,7 @@ function createRow(
   return { id, resource, initial, input: initial };
 }
 function untouched(row: NativeRow) {
-  return (
-    row.initial === row.input ||
-    JSON.stringify({ ...row.input, testModel: '' }) ===
-      JSON.stringify({ ...row.initial, testModel: '' })
-  );
+  return row.initial === row.input || persistedForm(row.input) === persistedForm(row.initial);
 }
 
 function MemberRow({
@@ -1260,29 +1214,32 @@ function MemberRow({
             {visible ? <IconEyeOff size={16} /> : <IconEye size={16} />}
           </button>
         </div>
-        <label className={styles.keySwitch} title={t('providersPage.nativeKey.disableKey')}>
-          <input
-            type="checkbox"
-            role="switch"
-            className={styles.checkboxBox}
-            checked={disabled}
-            disabled={mutating}
-            aria-label={`${t('providersPage.nativeKey.disableKey')} (${label})`}
-            onChange={(e) => setDisabled(e.target.checked)}
-          />
+        <label className={styles.keySwitch}>
+          <Tooltip content={t('providersPage.nativeKey.disableKey')}>
+            <input
+              type="checkbox"
+              role="switch"
+              className={styles.checkboxBox}
+              checked={disabled}
+              disabled={mutating}
+              aria-label={`${t('providersPage.nativeKey.disableKey')} (${label})`}
+              onChange={(e) => setDisabled(e.target.checked)}
+            />
+          </Tooltip>
           <span aria-hidden="true">{t('providersPage.nativeKey.disableShort')}</span>
         </label>
-        <button
-          type="button"
-          className={styles.entryCardIconBtn}
-          aria-label={`${t('providersPage.form.sections.advanced')} · ${label}`}
-          title={t('providersPage.form.sections.advanced')}
-          aria-expanded={advanced}
-          aria-controls={`${id}-options`}
-          onClick={() => setAdvanced((open) => !open)}
-        >
-          <IconSlidersHorizontal size={16} />
-        </button>
+        <Tooltip content={t('providersPage.form.sections.advanced')}>
+          <button
+            type="button"
+            className={styles.entryCardIconBtn}
+            aria-label={`${t('providersPage.form.sections.advanced')} · ${label}`}
+            aria-expanded={advanced}
+            aria-controls={`${id}-options`}
+            onClick={() => setAdvanced((open) => !open)}
+          >
+            <IconSlidersHorizontal size={16} />
+          </button>
+        </Tooltip>
         <button
           type="button"
           className={styles.removeBtn}
@@ -1324,7 +1281,7 @@ function NativeConnectionForm({
   onDirtyChange,
   onNativeSubmit,
 }: NativeFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [group] = useState(() => nativeSection?.source.group ?? {});
   const [initial] = useState(() => {
     const defaults = buildInitialForm(brand, null, 'create');
@@ -1346,7 +1303,7 @@ function NativeConnectionForm({
   const rowDisabled = (row: NativeRow) => memberDisabled(row, initial.disabled, allDisabled);
   const groupDisabled = rows.length ? rows.every(rowDisabled) : (allDisabled ?? initial.disabled);
   const dirty =
-    JSON.stringify(form) !== JSON.stringify(initial) ||
+    persistedForm(form) !== persistedForm(initial) ||
     rows.length !== initialRows.length ||
     nativeSwitchesDirty(rows, initial.disabled, allDisabled) ||
     rows.some((r, i) => r.id !== initialRows[i]?.id || !untouched(r));
@@ -1408,7 +1365,7 @@ function NativeConnectionForm({
       onSubmit={async (e) => {
         e.preventDefault();
         if (mutating) return;
-        const issue = validate(form, initial, brand, mode, 'shared', t);
+        const issue = validateProviderForm(form, initial, brand, mode, 'shared', t);
         if (issue) {
           setError(issue);
           return;
@@ -1419,7 +1376,14 @@ function NativeConnectionForm({
           if (!row.resource && unchanged && rows.length === 1 && mode === 'create') continue;
           const error =
             (!row.resource || !unchanged) &&
-            validate(row.input, row.initial, brand, row.resource ? 'edit' : 'create', 'member', t);
+            validateProviderForm(
+              row.input,
+              row.initial,
+              brand,
+              row.resource ? 'edit' : 'create',
+              'member',
+              t
+            );
           if (error) {
             setError(`${t('providersPage.form.apiKeyEntry', { index: i + 1 })}: ${error}`);
             return;
@@ -1434,7 +1398,9 @@ function NativeConnectionForm({
             keys,
           });
         } catch (err) {
-          setError(err instanceof Error ? t(err.message) : String(err));
+          // Server messages often contain ':', which t() would read as a namespace separator.
+          const message = err instanceof Error ? err.message : String(err);
+          setError(i18n.exists(message, { nsSeparator: false }) ? t(message) : message);
         }
       }}
     >
@@ -1494,7 +1460,7 @@ function StandardProviderForm({
   const [initial] = useState(() => buildInitialForm(brand, resource, mode));
   const [form, setForm] = useState(initial);
   const [error, setError] = useState('');
-  const dirty = JSON.stringify(initial) !== JSON.stringify(form);
+  const dirty = persistedForm(initial) !== persistedForm(form);
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [onDirtyChange, dirty]);
@@ -1506,7 +1472,7 @@ function StandardProviderForm({
       onSubmit={async (e) => {
         e.preventDefault();
         if (mutating) return;
-        const issue = validate(form, initial, brand, mode, 'standard', t);
+        const issue = validateProviderForm(form, initial, brand, mode, 'standard', t);
         if (issue) {
           setError(issue);
           return;

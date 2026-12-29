@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageTransitionLayer } from '@/components/common/PageTransitionLayer';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
@@ -73,12 +73,19 @@ export function ProvidersWorkbenchPage() {
   const sheetRef = useRef<ProviderSheetHandle>(null);
 
   const connected = connectionStatus === 'connected';
-  const { usageByProvider, refreshRecentRequests } = useProviderRecentRequests({
-    enabled: connected,
-  });
+  const {
+    usageByProvider,
+    error: usageError,
+    refreshRecentRequests,
+  } = useProviderRecentRequests({ enabled: connected });
+  useEffect(() => {
+    if (usageError) {
+      showNotification(`${t('notification.refresh_failed')}: ${usageError}`, 'warning');
+    }
+  }, [showNotification, t, usageError]);
 
   const handleRefresh = useCallback(async () => {
-    await Promise.allSettled([workbench.refetch(), refreshRecentRequests().catch(() => undefined)]);
+    await Promise.allSettled([workbench.refetch(), refreshRecentRequests()]);
   }, [refreshRecentRequests, workbench]);
 
   useHeaderRefresh(handleRefresh, isCurrentLayer);

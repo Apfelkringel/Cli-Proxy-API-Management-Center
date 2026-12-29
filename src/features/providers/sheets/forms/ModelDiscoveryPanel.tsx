@@ -37,6 +37,8 @@ export function ModelDiscoveryPanel({
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [choices, setChoices] = useState<Map<string, boolean>>(new Map());
+  // An idle discovery means the endpoint changed: choices made for the old one do not apply.
+  if (!hasFetched && !loading && choices.size) setChoices(new Map());
   const catalog = useMemo(() => discoveryCatalog(models), [models]);
   const selected = resolveDiscoverySelection(catalog, existingNames, choices);
   const diff = discoverySelectionDiff(catalog, existingNames, selected);

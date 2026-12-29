@@ -14,6 +14,8 @@ import { FieldLabel } from '@/components/ui/FieldLabel';
 import type { ApiKeyEntryInput } from '../../types';
 import type { ConnectivityState, ConnectivityStatus } from './useConnectivityTest';
 import { ConnectivityStatusIcon } from './ConnectivityStatusIcon';
+import { Tooltip } from '@/components/ui/Tooltip';
+import { formatDisplayUrl } from '@/utils/safeUrl';
 import styles from './sharedForm.module.scss';
 
 const COLLAPSED_LIMIT = 10;
@@ -136,9 +138,11 @@ export function ApiKeyEntriesEditor({
                 <span>{t('providersPage.form.apiKeyEntry', { index: idx + 1 })}</span>
                 <span className={styles.entrySummary}>
                   {entry.proxyUrl.trim() ? (
-                    <span className={styles.entryBadge} title={entry.proxyUrl}>
-                      {t('providersPage.form.proxyBadge')}
-                    </span>
+                    <Tooltip content={formatDisplayUrl(entry.proxyUrl)}>
+                      <span className={styles.entryBadge}>
+                        {t('providersPage.form.proxyBadge')}
+                      </span>
+                    </Tooltip>
                   ) : null}
                   <span className={styles.entrySummaryKey}>
                     {summaryKey ? maskApiKey(summaryKey) : t('providersPage.status.notConfigured')}
@@ -155,31 +159,33 @@ export function ApiKeyEntriesEditor({
                 >
                   {t('providersPage.connectivity.test')}
                 </button>
-                <button
-                  type="button"
-                  className={styles.entryCardIconBtn}
-                  onClick={() => setExpandedIdx(expanded ? null : idx)}
-                  title={toggleLabel}
-                  aria-label={toggleLabel}
-                  aria-expanded={expanded}
-                >
-                  <IconChevronDown
-                    className={`${styles.entryCardChevron} ${
-                      expanded ? styles.entryCardChevronOpen : ''
-                    }`}
-                    size={16}
-                  />
-                </button>
-                <button
-                  type="button"
-                  className={styles.removeBtn}
-                  disabled={mutating || removeDisabled}
-                  onClick={() => handleRemove(idx)}
-                  aria-label={t('providersPage.actions.delete')}
-                  title={t('providersPage.actions.delete')}
-                >
-                  <IconX size={14} />
-                </button>
+                <Tooltip content={toggleLabel}>
+                  <button
+                    type="button"
+                    className={styles.entryCardIconBtn}
+                    onClick={() => setExpandedIdx(expanded ? null : idx)}
+                    aria-label={toggleLabel}
+                    aria-expanded={expanded}
+                  >
+                    <IconChevronDown
+                      className={`${styles.entryCardChevron} ${
+                        expanded ? styles.entryCardChevronOpen : ''
+                      }`}
+                      size={16}
+                    />
+                  </button>
+                </Tooltip>
+                <Tooltip content={t('providersPage.actions.delete')}>
+                  <button
+                    type="button"
+                    className={styles.removeBtn}
+                    disabled={mutating || removeDisabled}
+                    onClick={() => handleRemove(idx)}
+                    aria-label={t('providersPage.actions.delete')}
+                  >
+                    <IconX size={14} />
+                  </button>
+                </Tooltip>
               </div>
             </div>
             {status.state === 'error' ? (
@@ -209,24 +215,27 @@ export function ApiKeyEntriesEditor({
                           : t('providersPage.form.apiKeyCreatePlaceholder')
                       }
                     />
-                    <button
-                      type="button"
-                      className={styles.passwordToggle}
-                      onClick={() => togglePasswordVisibility(idx)}
-                      disabled={mutating}
-                      aria-label={
-                        passwordShown
-                          ? t('providersPage.form.hideApiKey')
-                          : t('providersPage.form.showApiKey')
-                      }
-                      title={
+                    <Tooltip
+                      content={
                         passwordShown
                           ? t('providersPage.form.hideApiKey')
                           : t('providersPage.form.showApiKey')
                       }
                     >
-                      {passwordShown ? <IconEyeOff size={16} /> : <IconEye size={16} />}
-                    </button>
+                      <button
+                        type="button"
+                        className={styles.passwordToggle}
+                        onClick={() => togglePasswordVisibility(idx)}
+                        disabled={mutating}
+                        aria-label={
+                          passwordShown
+                            ? t('providersPage.form.hideApiKey')
+                            : t('providersPage.form.showApiKey')
+                        }
+                      >
+                        {passwordShown ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+                      </button>
+                    </Tooltip>
                   </div>
                 </div>
                 <div className={styles.fieldRow}>

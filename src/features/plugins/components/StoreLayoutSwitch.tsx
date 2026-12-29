@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconGrid3x3, IconRows3 } from '@/components/ui/icons';
+import { Tooltip } from '@/components/ui/Tooltip';
 import switchStyles from '@/components/ui/CardLayoutSwitch.module.scss';
 import { STORE_LAYOUTS, type StoreLayout } from '../pluginsView';
 
@@ -50,24 +51,26 @@ export function StoreLayoutSwitch({ value, onChange, className }: StoreLayoutSwi
         const checked = value === layout;
         const label = t(LAYOUT_LABEL_KEYS[layout]);
         return (
-          <button
-            key={layout}
-            ref={(node) => {
-              optionRefs.current[index] = node;
-            }}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            aria-label={label}
-            title={label}
-            tabIndex={checked ? 0 : -1}
-            className={
-              checked ? `${switchStyles.option} ${switchStyles.optionActive}` : switchStyles.option
-            }
-            onClick={() => onChange(layout)}
-          >
-            <Icon size={16} />
-          </button>
+          <Tooltip key={layout} content={label}>
+            <button
+              ref={(node) => {
+                optionRefs.current[index] = node;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              aria-label={label}
+              tabIndex={checked ? 0 : -1}
+              className={
+                checked
+                  ? `${switchStyles.option} ${switchStyles.optionActive}`
+                  : switchStyles.option
+              }
+              onClick={() => onChange(layout)}
+            >
+              <Icon size={16} />
+            </button>
+          </Tooltip>
         );
       })}
     </div>
