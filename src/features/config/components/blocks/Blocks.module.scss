@@ -37,15 +37,22 @@
   padding: 2px;
   border: 0;
   background: none;
+  border-radius: 4px;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
   cursor: pointer;
-  opacity: 0.58;
+  opacity: 0.8;
   transition: opacity var(--dur-hover, 200ms) var(--ease-out-strong, ease-out);
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
     opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
   }
 
   &:disabled {
@@ -368,19 +375,6 @@
   }
 }
 
-.storeAuthField {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 6px;
-
-  > span {
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 700;
-  }
-}
-
 .storeAuthApplyTo {
   display: flex;
   flex-direction: column;
@@ -487,13 +481,6 @@
   margin: 0;
 }
 
-.payloadFilterModelRow {
-  display: grid;
-  grid-template-columns: 1fr 160px auto;
-  gap: 8px;
-  align-items: center;
-}
-
 .payloadRowActionButton {
   flex: 0 0 auto;
   justify-self: start;
@@ -505,8 +492,7 @@
   .payloadRuleModelRow,
   .payloadRuleModelRowProtocolFirst,
   .payloadHeaderRow,
-  .payloadRuleParamRow,
-  .payloadFilterModelRow {
+  .payloadRuleParamRow {
     grid-template-columns: minmax(0, 1fr);
   }
 

@@ -18,6 +18,30 @@ export type UseFieldJumpArgs = {
   setActiveSection: (id: ConfigTabId) => void;
 };
 
+const CONTROL_SELECTOR = [
+  'summary',
+  'input:not(:disabled)',
+  'textarea:not(:disabled)',
+  'button:not(:disabled):not([data-info-tip])',
+].join(', ');
+
+/**
+ * Open every group around the field, or the group the anchor itself wraps (payload rules),
+ * and return the control that should receive focus.
+ */
+export function revealField(el: HTMLElement): HTMLElement | null {
+  const inner = el.querySelector('details');
+  if (inner && !el.closest('details')) inner.open = true;
+  for (
+    let group = el.closest('details');
+    group;
+    group = group.parentElement?.closest('details') ?? null
+  ) {
+    group.open = true;
+  }
+  return el.querySelector<HTMLElement>(CONTROL_SELECTOR);
+}
+
 export function useFieldJump({ values, setActiveSection }: UseFieldJumpArgs) {
   // A fresh object per jump; the effect handles it once (guarded by handledJumpRef) so it
   // never needs to clear state from inside the effect.
@@ -26,6 +50,7 @@ export function useFieldJump({ values, setActiveSection }: UseFieldJumpArgs) {
     sectionId: VisualSectionId;
   } | null>(null);
   const handledJumpRef = useRef<{ fieldId: string; sectionId: VisualSectionId } | null>(null);
+  const frameRef = useRef(0);
   const highlightTimerRef = useRef<number | null>(null);
   const highlightedElRef = useRef<HTMLElement | null>(null);
 
@@ -52,15 +77,13 @@ export function useFieldJump({ values, setActiveSection }: UseFieldJumpArgs) {
       const el = document.getElementById(configFieldDomId(targetFieldId));
       if (!el) {
         // Tab 刚切换：目标分区可能还没提交到 DOM，隔帧重试一次。
-        if (retriesLeft > 0) requestAnimationFrame(() => attempt(retriesLeft - 1));
+        if (retriesLeft > 0) {
+          frameRef.current = requestAnimationFrame(() => attempt(retriesLeft - 1));
+        }
         return;
       }
 
-      // Expand the collapsed <details> group this field belongs to: an ancestor when the
-      // anchor sits inside the group (TLS / remote / advanced fields), or a descendant when
-      // the anchor wraps the whole group (payload rule groups).
-      const details = el.closest('details') ?? el.querySelector('details');
-      if (details && !details.open) details.open = true;
+      const control = revealField(el);
 
       // Clear any in-flight highlight before starting a new one.
       if (highlightTimerRef.current !== null) {
@@ -73,6 +96,7 @@ export function useFieldJump({ values, setActiveSection }: UseFieldJumpArgs) {
         block: 'center',
         inline: 'nearest',
       });
+      control?.focus({ preventScroll: true });
       el.classList.add(FIELD_HIGHLIGHT_CLASS);
       highlightedElRef.current = el;
       highlightTimerRef.current = window.setTimeout(() => {
@@ -82,12 +106,14 @@ export function useFieldJump({ values, setActiveSection }: UseFieldJumpArgs) {
       }, 1800);
     };
 
-    requestAnimationFrame(() => attempt(1));
+    // A newer jump replaces one that is still waiting for its section.
+    cancelAnimationFrame(frameRef.current);
+    frameRef.current = requestAnimationFrame(() => attempt(1));
   }, [jumpRequest, values.tlsEnable]);
 
-  // Clear the highlight timer on unmount.
   useEffect(
     () => () => {
+      cancelAnimationFrame(frameRef.current);
       if (highlightTimerRef.current !== null) clearTimeout(highlightTimerRef.current);
     },
     []

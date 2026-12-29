@@ -108,13 +108,15 @@ describe('existing backend duration fallbacks', () => {
     });
   }
 
-  test('standalone validation remains strict and unrelated constraints remain enforced', () => {
+  test('standalone validation remains strict; a stored port only blocks once it is edited', () => {
     for (const { key, existing, error } of cases) {
       expect(
         getVisualConfigValidationErrors({ ...DEFAULT_VISUAL_VALUES, [key]: existing })[key]
       ).toBe(error);
     }
     const loaded = runVisualConfig('server: {port: 70000}\n', [{ debug: true }]);
-    expect(loaded.visualValidationErrors.port).toBe('port_range');
+    expect(loaded.visualValidationErrors.port).toBeUndefined();
+    const edited = runVisualConfig('server: {port: 8317}\n', [{ port: '70000' }]);
+    expect(edited.visualValidationErrors.port).toBe('port_range');
   });
 });

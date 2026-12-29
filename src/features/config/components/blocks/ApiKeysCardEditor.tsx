@@ -116,6 +116,15 @@ function ScopedApiKeysCardEditor({
     const editingIndex = editingApiKeyId
       ? renderApiKeyIds.findIndex((id) => id === editingApiKeyId)
       : -1;
+    // The edited key disappeared (e.g. a reload); saving would silently change nothing.
+    if (editingApiKeyId !== null && editingIndex < 0) {
+      closeModal();
+      return;
+    }
+    if (apiKeys.some((key, index) => key === trimmed && index !== editingIndex)) {
+      setFormError(t('config_management.visual.validation.duplicate_key'));
+      return;
+    }
     const nextKeys =
       editingApiKeyId === null
         ? [...apiKeys, trimmed]

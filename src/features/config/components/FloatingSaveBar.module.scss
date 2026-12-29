@@ -28,6 +28,10 @@
   box-shadow: var(--shadow-lg);
 }
 
+.container[data-leaving] .bar {
+  pointer-events: none;
+}
+
 /* 状态文案：mono 遥测 */
 .status {
   font-family: $font-mono;

@@ -70,6 +70,11 @@
     border-color $transition-fast,
     opacity $transition-fast;
 
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
   &:active:not(:disabled) {
     transform: scale(0.94);
   }

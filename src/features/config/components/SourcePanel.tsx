@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { IconChevronDown, IconChevronUp, IconSearch } from '@/components/ui/icons';
 import type { UseSourceSearchResult } from '../hooks/useSourceSearch';
 import styles from './SourcePanel.module.scss';
@@ -46,39 +47,49 @@ export function SourceSearchBar({ search, disabled }: SourceSearchBarProps) {
                     : t('config_management.search_no_results')}
                 </span>
               )}
-              <button
-                type="button"
-                className={styles.searchButton}
-                onClick={() => executeSearch('next')}
-                disabled={!searchQuery || disabled}
-                title={t('config_management.search_button')}
-              >
-                <IconSearch size={16} />
-              </button>
+              <Tooltip content={t('config_management.search_button')}>
+                <button
+                  type="button"
+                  className={styles.searchButton}
+                  onClick={() => executeSearch('next')}
+                  disabled={!searchQuery || disabled}
+                  aria-label={t('config_management.search_button')}
+                >
+                  <IconSearch size={16} />
+                </button>
+              </Tooltip>
             </div>
           }
         />
       </div>
 
       <div className={styles.searchActions}>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={handlePrevMatch}
-          disabled={!searchQuery || lastSearchedQuery !== searchQuery || searchResults.total === 0}
-          title={t('config_management.search_prev')}
-        >
-          <IconChevronUp size={16} />
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={handleNextMatch}
-          disabled={!searchQuery || lastSearchedQuery !== searchQuery || searchResults.total === 0}
-          title={t('config_management.search_next')}
-        >
-          <IconChevronDown size={16} />
-        </Button>
+        <Tooltip content={t('config_management.search_prev')}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handlePrevMatch}
+            disabled={
+              !searchQuery || lastSearchedQuery !== searchQuery || searchResults.total === 0
+            }
+            aria-label={t('config_management.search_prev')}
+          >
+            <IconChevronUp size={16} />
+          </Button>
+        </Tooltip>
+        <Tooltip content={t('config_management.search_next')}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleNextMatch}
+            disabled={
+              !searchQuery || lastSearchedQuery !== searchQuery || searchResults.total === 0
+            }
+            aria-label={t('config_management.search_next')}
+          >
+            <IconChevronDown size={16} />
+          </Button>
+        </Tooltip>
       </div>
     </div>
   );

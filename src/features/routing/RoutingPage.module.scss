@@ -339,7 +339,8 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
 
   .tierIndex {
     background: var(--viz-success);
-    color: #fff;
+    // White on the bright dark-theme green is only 2.86:1; the page colour flips with the theme.
+    color: var(--bg-primary);
   }
 
   .tierState {
@@ -526,6 +527,19 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
   color: var(--text-primary);
 }
 
+.numberRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fieldError {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--error-color);
+}
+
 .numberField {
   display: flex;
   align-items: center;
@@ -565,6 +579,16 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
   .numberField input:hover:not(:disabled) {
     border-color: var(--border-hover);
   }
+}
+
+/* ---------- load error above a board that is still shown ---------- */
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
 }
 
 /* ---------- dialogs ---------- */

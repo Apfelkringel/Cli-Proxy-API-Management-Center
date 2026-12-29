@@ -2,6 +2,7 @@ import { memo, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { Tooltip } from '@/components/ui/Tooltip';
 import {
   IconAlertTriangle,
   IconChevronDown,
@@ -66,38 +67,41 @@ function RowTools({
   const RemoveIcon = removeIcon === 'trash' ? IconTrash2 : IconX;
   return (
     <div className={styles.tools}>
-      <button
-        type="button"
-        className={styles.tool}
-        data-move={`${id}:-1`}
-        aria-label={labels.up}
-        title={labels.up}
-        disabled={moveDisabled || index === 0}
-        onClick={() => onMove(-1)}
-      >
-        <IconChevronUp size={16} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        className={styles.tool}
-        data-move={`${id}:1`}
-        aria-label={labels.down}
-        title={labels.down}
-        disabled={moveDisabled || index === length - 1}
-        onClick={() => onMove(1)}
-      >
-        <IconChevronDown size={16} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        className={`${styles.tool} ${styles.toolRemove}`}
-        aria-label={labels.remove}
-        title={labels.remove}
-        disabled={removeDisabled}
-        onClick={onRemove}
-      >
-        <RemoveIcon size={16} aria-hidden="true" />
-      </button>
+      <Tooltip content={labels.up}>
+        <button
+          type="button"
+          className={styles.tool}
+          data-move={`${id}:-1`}
+          aria-label={labels.up}
+          disabled={moveDisabled || index === 0}
+          onClick={() => onMove(-1)}
+        >
+          <IconChevronUp size={16} aria-hidden="true" />
+        </button>
+      </Tooltip>
+      <Tooltip content={labels.down}>
+        <button
+          type="button"
+          className={styles.tool}
+          data-move={`${id}:1`}
+          aria-label={labels.down}
+          disabled={moveDisabled || index === length - 1}
+          onClick={() => onMove(1)}
+        >
+          <IconChevronDown size={16} aria-hidden="true" />
+        </button>
+      </Tooltip>
+      <Tooltip content={labels.remove}>
+        <button
+          type="button"
+          className={`${styles.tool} ${styles.toolRemove}`}
+          aria-label={labels.remove}
+          disabled={removeDisabled}
+          onClick={onRemove}
+        >
+          <RemoveIcon size={16} aria-hidden="true" />
+        </button>
+      </Tooltip>
     </div>
   );
 }

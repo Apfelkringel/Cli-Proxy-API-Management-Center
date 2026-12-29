@@ -306,7 +306,8 @@ describe('writing a plan', () => {
     });
     expect(() => patch(['a', 'b'], ['b', 'a'])).toThrow(RoutingConflictError);
     expect(() => patch(['a', 'b'], ['a', 'a'])).toThrow(RoutingConflictError);
-    expect(() => patch(['a', 'a'], ['a'])).toThrow(RoutingConflictError);
+    // Already ambiguous when it was read: the keys are locked, so no change is ever planned.
+    expect(patch(['a', 'a'], ['a'])).toBeNull();
   });
 
   test('a settings-only plan touches no provider list', () => {

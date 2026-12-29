@@ -1,3 +1,4 @@
+import axios, { type AxiosRequestConfig, type AxiosResponseHeaders } from 'axios';
 import { isMap as isYamlMap, isSeq, parseDocument, visit } from 'yaml';
 import {
   sourceStringList,
@@ -291,9 +292,29 @@ export function hasConfigPatchChanges(plan: ConfigPatchPlan): boolean {
   );
 }
 
+/** The first request was refused or never sent, so the server configuration is unchanged. */
+export class UnwrittenConfigPatchError extends Error {
+  constructor(
+    message: string,
+    /** The configuration changed after `etag` was read (HTTP 412). */
+    readonly stale: boolean
+  ) {
+    super(message);
+    this.name = 'UnwrittenConfigPatchError';
+  }
+}
+
+const isStatus = (error: unknown, status: number): boolean =>
+  Boolean(error) && typeof error === 'object' && (error as { status?: unknown }).status === status;
+
+/**
+ * Every request carries the tag of the state the previous one left behind, starting with the
+ * tag the user reviewed. A concurrent writer therefore stops the plan instead of being mixed in.
+ */
 export async function applyConfigPatch(
   plan: ConfigPatchPlan,
-  connectionRevision: number
+  connectionRevision: number,
+  etag: string | null
 ): Promise<void> {
   const checkConnection = () => {
     if (apiClient.getConnectionRevision() !== connectionRevision) {
@@ -303,32 +324,52 @@ export async function applyConfigPatch(
   // Validate every path before performing any mutations, including for caller-built plans.
   const urls = plan.deletions.map(fieldUrl);
   const emptyMapUrls = (plan.emptyMaps ?? []).map(fieldUrl);
-  checkConnection();
-  if (Object.keys(plan.patch).length) {
+  let currentEtag = etag;
+  let written = false;
+  const write = async (send: (config: AxiosRequestConfig) => Promise<unknown>) => {
+    checkConnection();
+    // Require one strong entity tag, never an unconditional write or If-Match: *.
+    if (!currentEtag || !/^"[^"\s]*"$/.test(currentEtag)) {
+      const message = 'Missing or invalid config ETag';
+      throw written ? new Error(message) : new UnwrittenConfigPatchError(message, false);
+    }
+    let nextEtag: string | null = null;
     try {
-      await apiClient.patch('/config', plan.patch);
+      // The client resolves to the body only; the transform is where the headers are visible.
+      await send({
+        headers: { 'If-Match': currentEtag },
+        transformResponse: [
+          ...[axios.defaults.transformResponse ?? []].flat(),
+          (data: unknown, headers: AxiosResponseHeaders) => {
+            const tag: unknown = headers.get('etag');
+            nextEtag = typeof tag === 'string' ? tag : null;
+            return data;
+          },
+        ],
+      });
+      currentEtag = nextEtag;
+      written = true;
+    } catch (error: unknown) {
+      if (!written && isStatus(error, 412)) {
+        throw new UnwrittenConfigPatchError(error instanceof Error ? error.message : '', true);
+      }
+      throw error;
     } finally {
       checkConnection();
     }
+  };
+  if (Object.keys(plan.patch).length) {
+    await write((config) => apiClient.patch('/config', plan.patch, config));
   }
   for (const url of emptyMapUrls) {
-    checkConnection();
-    try {
-      await apiClient.put(url, {});
-    } finally {
-      checkConnection();
-    }
+    await write((config) => apiClient.put(url, {}, config));
   }
   for (const url of urls) {
-    checkConnection();
     try {
-      await apiClient.delete(url);
+      await write((config) => apiClient.delete(url, config));
     } catch (error: unknown) {
-      if (!error || typeof error !== 'object' || !('status' in error) || error.status !== 404) {
-        throw error;
-      }
-    } finally {
-      checkConnection();
+      // Already gone: nothing was written, so the current tag still describes the server.
+      if (!isStatus(error, 404)) throw error;
     }
   }
 }

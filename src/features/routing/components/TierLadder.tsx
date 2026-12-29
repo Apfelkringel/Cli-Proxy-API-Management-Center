@@ -31,6 +31,8 @@ export interface TierLadderProps {
   nowMs: number;
   theme: ResolvedTheme;
   entryControl: ReactNode;
+  /** Shows the arrangement without letting it change (saving, or not connected). */
+  disabled?: boolean;
   onMove: (key: string, target: RoutingDropTarget) => void;
   onStep: (key: string, direction: 'up' | 'down') => void;
   onEditWeights: (key: string) => void;
@@ -52,6 +54,7 @@ export function TierLadder({
   nowMs,
   theme,
   entryControl,
+  disabled = false,
   onMove,
   onStep,
   onEditWeights,
@@ -65,7 +68,7 @@ export function TierLadder({
   const routeByTier = new Map(preview.tiers.map((tier) => [tier.tierId, tier]));
 
   const isValidTarget = (target: RoutingDropTarget): boolean => {
-    if (!dragKey) return false;
+    if (!dragKey || disabled) return false;
     const from = tierIndexOf(tiers, dragKey);
     if (from < 0) return false;
     if (target.kind === 'tier') return tiers[from].id !== target.tierId;
@@ -191,9 +194,14 @@ export function TierLadder({
                     weights={draft.weights[member.key] ?? []}
                     cooldownSeconds={activeCooldownSeconds(member, model, nowMs)}
                     theme={theme}
-                    canMoveUp={!member.locked && canStepMember(tiers, member.key, 'up')}
-                    canMoveDown={!member.locked && canStepMember(tiers, member.key, 'down')}
+                    canMoveUp={
+                      !disabled && !member.locked && canStepMember(tiers, member.key, 'up')
+                    }
+                    canMoveDown={
+                      !disabled && !member.locked && canStepMember(tiers, member.key, 'down')
+                    }
                     dragging={dragKey === member.key}
+                    disabled={disabled}
                     onDragStart={setDragKey}
                     onDragEnd={endDrag}
                     onStep={onStep}

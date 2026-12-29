@@ -9,7 +9,14 @@ import type {
   PluginStoreAuthType,
 } from '@/types/visualConfig';
 import { makeClientId } from '@/types/visualConfig';
+import {
+  changePluginStoreAuthType,
+  missingPluginStoreAuthFields,
+  type PluginStoreAuthField,
+} from '../../visualPluginStoreAuth';
+import { FieldShell } from '../fields/FieldPrimitives';
 import { ExpandableInput } from './ExpandableInput';
+import { getValidationMessage } from './shared';
 import styles from './Blocks.module.scss';
 
 const PLUGIN_STORE_AUTH_TYPE_OPTIONS: Array<{ value: PluginStoreAuthType; labelKey: string }> = [
@@ -66,6 +73,8 @@ export const PluginStoreAuthEditor = memo(function PluginStoreAuthEditor({
   const { t } = useTranslation();
   const id = useId();
 
+  const replaceRule = (next: PluginStoreAuthRule) =>
+    onChange(value.map((rule) => (rule.id === next.id ? next : rule)));
   const updateRule = (id: string, patch: Partial<PluginStoreAuthRule>) => {
     onChange(value.map((rule) => (rule.id === id ? { ...rule, ...patch } : rule)));
   };
@@ -76,6 +85,30 @@ export const PluginStoreAuthEditor = memo(function PluginStoreAuthEditor({
       ? rule.applyTo.filter((item) => item !== kind)
       : [...rule.applyTo, kind];
     updateRule(rule.id, { applyTo: nextApplyTo });
+  };
+
+  const renderField = (
+    rule: PluginStoreAuthRule,
+    field: PluginStoreAuthField,
+    label: string,
+    placeholder?: string
+  ) => {
+    const fieldId = `${id}-${rule.id}-${field}`;
+    const error = missingPluginStoreAuthFields(rule).has(field)
+      ? getValidationMessage(t, 'required_field')
+      : undefined;
+    return (
+      <FieldShell label={label} htmlFor={fieldId} error={error} errorId={`${fieldId}-error`}>
+        <ExpandableInput
+          id={fieldId}
+          value={rule[field]}
+          placeholder={placeholder}
+          errorId={error ? `${fieldId}-error` : undefined}
+          disabled={disabled}
+          onChange={(next) => updateRule(rule.id, { [field]: next })}
+        />
+      </FieldShell>
+    );
   };
 
   return (
@@ -105,27 +138,31 @@ export const PluginStoreAuthEditor = memo(function PluginStoreAuthEditor({
               </Button>
             </div>
             <div className={styles.storeAuthGrid}>
-              <label className={styles.storeAuthField}>
-                <span>{t('config_management.visual.sections.system.store_auth_match')}</span>
-                <ExpandableInput
-                  value={rule.match}
-                  placeholder="https://api.github.com/repos/owner/repo/releases/"
-                  disabled={disabled}
-                  onChange={(match) => updateRule(rule.id, { match })}
-                />
-              </label>
-              <label className={styles.storeAuthField}>
-                <span>{t('config_management.visual.sections.system.store_auth_type')}</span>
+              {renderField(
+                rule,
+                'match',
+                t('config_management.visual.sections.system.store_auth_match'),
+                'https://api.github.com/repos/owner/repo/releases/'
+              )}
+              <FieldShell
+                label={t('config_management.visual.sections.system.store_auth_type')}
+                labelId={`${id}-${rule.id}-type-label`}
+                htmlFor={`${id}-${rule.id}-type`}
+              >
                 <Select
+                  id={`${id}-${rule.id}-type`}
+                  ariaLabelledBy={`${id}-${rule.id}-type-label`}
                   value={rule.type}
                   options={PLUGIN_STORE_AUTH_TYPE_OPTIONS.map((option) => ({
                     value: option.value,
                     label: t(option.labelKey),
                   }))}
                   disabled={disabled}
-                  onChange={(type) => updateRule(rule.id, { type: type as PluginStoreAuthType })}
+                  onChange={(type) =>
+                    replaceRule(changePluginStoreAuthType(rule, type as PluginStoreAuthType))
+                  }
                 />
-              </label>
+              </FieldShell>
             </div>
 
             {/* 复选框组：以「应用到」命名；「都不选 = 全部」收进组名后的 InfoTip。 */}
@@ -157,73 +194,43 @@ export const PluginStoreAuthEditor = memo(function PluginStoreAuthEditor({
               </div>
             </div>
 
-            {usesToken ? (
-              <label className={styles.storeAuthField}>
-                <span>{t('config_management.visual.sections.system.store_auth_token_env')}</span>
-                <input
-                  className="input"
-                  value={rule.tokenEnv}
-                  placeholder="CLIPROXY_PLUGIN_STORE_TOKEN"
-                  disabled={disabled}
-                  onChange={(event) => updateRule(rule.id, { tokenEnv: event.target.value })}
-                />
-              </label>
-            ) : null}
+            {usesToken
+              ? renderField(
+                  rule,
+                  'tokenEnv',
+                  t('config_management.visual.sections.system.store_auth_token_env'),
+                  'CLIPROXY_PLUGIN_STORE_TOKEN'
+                )
+              : null}
 
             {usesBasic ? (
               <div className={styles.storeAuthGrid}>
-                <label className={styles.storeAuthField}>
-                  <span>
-                    {t('config_management.visual.sections.system.store_auth_username_env')}
-                  </span>
-                  <input
-                    className="input"
-                    value={rule.usernameEnv}
-                    disabled={disabled}
-                    onChange={(event) => updateRule(rule.id, { usernameEnv: event.target.value })}
-                  />
-                </label>
-                <label className={styles.storeAuthField}>
-                  <span>
-                    {t('config_management.visual.sections.system.store_auth_password_env')}
-                  </span>
-                  <input
-                    className="input"
-                    value={rule.passwordEnv}
-                    disabled={disabled}
-                    onChange={(event) => updateRule(rule.id, { passwordEnv: event.target.value })}
-                  />
-                </label>
+                {renderField(
+                  rule,
+                  'usernameEnv',
+                  t('config_management.visual.sections.system.store_auth_username_env')
+                )}
+                {renderField(
+                  rule,
+                  'passwordEnv',
+                  t('config_management.visual.sections.system.store_auth_password_env')
+                )}
               </div>
             ) : null}
 
             {usesHeader ? (
               <div className={styles.storeAuthGrid}>
-                <label className={styles.storeAuthField}>
-                  <span>
-                    {t('config_management.visual.sections.system.store_auth_header_name')}
-                  </span>
-                  <input
-                    className="input"
-                    value={rule.headerName}
-                    placeholder="X-Plugin-Token"
-                    disabled={disabled}
-                    onChange={(event) => updateRule(rule.id, { headerName: event.target.value })}
-                  />
-                </label>
-                <label className={styles.storeAuthField}>
-                  <span>
-                    {t('config_management.visual.sections.system.store_auth_header_value_env')}
-                  </span>
-                  <input
-                    className="input"
-                    value={rule.headerValueEnv}
-                    disabled={disabled}
-                    onChange={(event) =>
-                      updateRule(rule.id, { headerValueEnv: event.target.value })
-                    }
-                  />
-                </label>
+                {renderField(
+                  rule,
+                  'headerName',
+                  t('config_management.visual.sections.system.store_auth_header_name'),
+                  'X-Plugin-Token'
+                )}
+                {renderField(
+                  rule,
+                  'headerValueEnv',
+                  t('config_management.visual.sections.system.store_auth_header_value_env')
+                )}
               </div>
             ) : null}
 

@@ -4,6 +4,28 @@
 import { useCallback, useRef, useState } from 'react';
 import type { ReactCodeMirrorRef } from '@uiw/react-codemirror';
 
+/**
+ * The match to jump to, wrapping at either end. A match under a bare cursor counts as the next
+ * one; a selected match (`from` is its start) does not, or the search would stay on it.
+ */
+export function findMatchIndex(
+  matches: readonly number[],
+  selection: { from: number; empty: boolean },
+  direction: 'next' | 'prev'
+): number {
+  if (direction === 'prev') {
+    // Matches ascend, so the count before the cursor is the position after the previous one.
+    const before = matches.filter((match) => match < selection.from).length;
+    return (before || matches.length) - 1;
+  }
+  return Math.max(
+    0,
+    matches.findIndex((match) =>
+      selection.empty ? match >= selection.from : match > selection.from
+    )
+  );
+}
+
 export function useSourceSearch() {
   const editorRef = useRef<ReactCodeMirrorRef | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -35,37 +57,7 @@ export function useSourceSearch() {
       return;
     }
 
-    // Find current match based on cursor position
-    const selection = view.state.selection.main;
-    const cursorPos = direction === 'prev' ? selection.from : selection.to;
-    let currentIndex = 0;
-
-    if (direction === 'next') {
-      // Find next match after cursor
-      for (let i = 0; i < matches.length; i++) {
-        if (matches[i] > cursorPos) {
-          currentIndex = i;
-          break;
-        }
-        // If no match after cursor, wrap to first
-        if (i === matches.length - 1) {
-          currentIndex = 0;
-        }
-      }
-    } else {
-      // Find previous match before cursor
-      for (let i = matches.length - 1; i >= 0; i--) {
-        if (matches[i] < cursorPos) {
-          currentIndex = i;
-          break;
-        }
-        // If no match before cursor, wrap to last
-        if (i === 0) {
-          currentIndex = matches.length - 1;
-        }
-      }
-    }
-
+    const currentIndex = findMatchIndex(matches, view.state.selection.main, direction);
     const matchPos = matches[currentIndex];
     setSearchResults({ current: currentIndex + 1, total: matches.length });
 

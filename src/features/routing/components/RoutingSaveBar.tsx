@@ -68,7 +68,8 @@ export function RoutingSaveBar({
   useActionBarHeightVar(dockRef, '--routing-action-bar-height', mounted);
 
   // Follow the policy column through window resizes and sidebar collapse. Styles are written
-  // directly so tracking never re-renders the page.
+  // directly so tracking never re-renders the page. `visible` re-runs this because a reload
+  // replaces the layout element while the bar is still leaving.
   useLayoutEffect(() => {
     const dock = dockRef.current;
     const layout = layoutRef.current;
@@ -87,12 +88,13 @@ export function RoutingSaveBar({
     place();
     window.addEventListener('resize', place);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
-    observer?.observe(layout);
+    // At its maximum width the layout only moves when the sidebar collapses; a parent resizes.
+    for (let el: HTMLElement | null = layout; el; el = el.parentElement) observer?.observe(el);
     return () => {
       window.removeEventListener('resize', place);
       observer?.disconnect();
     };
-  }, [mounted, layoutRef]);
+  }, [mounted, visible, layoutRef]);
 
   useLayoutEffect(() => {
     if (!mounted) return;

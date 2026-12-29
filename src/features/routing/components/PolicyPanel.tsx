@@ -1,15 +1,13 @@
-import { useId, useRef, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { ROUTING_STRATEGIES, type RoutingSettings, type RoutingStrategy } from '@/types/routing';
+import { parseCount } from '../logic';
 import styles from '../RoutingPage.module.scss';
 
 const strategyKey = (strategy: RoutingStrategy) => strategy.replace(/-/g, '_');
-
-const RETRY_MAX = 100;
-const CREDENTIALS_MAX = 1000;
 
 export interface PolicyPanelProps {
   settings: RoutingSettings;
@@ -41,6 +39,61 @@ function StrategyMark({ strategy }: { strategy: RoutingStrategy }) {
   );
 }
 
+interface CountFieldProps {
+  id: string;
+  label: string;
+  hint: string;
+  value: number;
+  disabled: boolean;
+  onChange: (value: number) => void;
+}
+
+/**
+ * A whole number that can be cleared and retyped. Only valid input reaches the draft; leaving the
+ * field shows the number the draft really holds.
+ */
+function CountField({ id, label, hint, value, disabled, onChange }: CountFieldProps) {
+  const { t } = useTranslation();
+  const [text, setText] = useState<string | null>(null);
+  const invalid = text !== null && parseCount(text) === null;
+  return (
+    <div className={styles.numberRow}>
+      <div className={styles.numberField}>
+        <FieldLabel
+          htmlFor={id}
+          label={label}
+          hint={hint}
+          hintId={`${id}-desc`}
+          className={styles.policyRowText}
+          labelClassName={styles.policyRowLabel}
+        />
+        <input
+          id={id}
+          aria-describedby={invalid ? `${id}-desc ${id}-error` : `${id}-desc`}
+          aria-invalid={invalid || undefined}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={1}
+          value={text ?? String(value)}
+          disabled={disabled}
+          onChange={(event) => {
+            setText(event.target.value);
+            const next = parseCount(event.target.value);
+            if (next !== null) onChange(next);
+          }}
+          onBlur={() => setText(null)}
+        />
+      </div>
+      {invalid ? (
+        <p id={`${id}-error`} className={styles.fieldError} role="alert">
+          {t('config_management.visual.validation.non_negative_integer')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function PolicyPanel({ settings, disabled = false, onChange }: PolicyPanelProps) {
   const { t } = useTranslation();
   const id = useId();
@@ -63,12 +116,6 @@ export function PolicyPanel({ settings, disabled = false, onChange }: PolicyPane
       event.preventDefault();
       selectStrategy(current - 1);
     }
-  };
-
-  const readCount = (value: string, max: number): number => {
-    const parsed = Number.parseInt(value, 10);
-    if (!Number.isFinite(parsed)) return 0;
-    return Math.min(max, Math.max(0, parsed));
   };
 
   return (
@@ -156,52 +203,22 @@ export function PolicyPanel({ settings, disabled = false, onChange }: PolicyPane
 
       <section className={styles.policySection}>
         <h3 className={styles.policyLabel}>{t('routing.retry_label')}</h3>
-        <div className={styles.numberField}>
-          <FieldLabel
-            htmlFor={`${id}-retry`}
-            label={t('routing.request_retry')}
-            hint={t('routing.request_retry_desc')}
-            hintId={`${id}-retry-desc`}
-            className={styles.policyRowText}
-            labelClassName={styles.policyRowLabel}
-          />
-          <input
-            id={`${id}-retry`}
-            aria-describedby={`${id}-retry-desc`}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={RETRY_MAX}
-            step={1}
-            value={settings.requestRetry}
-            disabled={disabled}
-            onChange={(event) => update({ requestRetry: readCount(event.target.value, RETRY_MAX) })}
-          />
-        </div>
-        <div className={styles.numberField}>
-          <FieldLabel
-            htmlFor={`${id}-credentials`}
-            label={t('routing.max_retry_credentials')}
-            hint={t('routing.max_retry_credentials_desc')}
-            hintId={`${id}-credentials-desc`}
-            className={styles.policyRowText}
-            labelClassName={styles.policyRowLabel}
-          />
-          <input
-            id={`${id}-credentials`}
-            aria-describedby={`${id}-credentials-desc`}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={CREDENTIALS_MAX}
-            step={1}
-            value={settings.maxRetryCredentials}
-            disabled={disabled}
-            onChange={(event) =>
-              update({ maxRetryCredentials: readCount(event.target.value, CREDENTIALS_MAX) })
-            }
-          />
-        </div>
+        <CountField
+          id={`${id}-retry`}
+          label={t('routing.request_retry')}
+          hint={t('routing.request_retry_desc')}
+          value={settings.requestRetry}
+          disabled={disabled}
+          onChange={(requestRetry) => update({ requestRetry })}
+        />
+        <CountField
+          id={`${id}-credentials`}
+          label={t('routing.max_retry_credentials')}
+          hint={t('routing.max_retry_credentials_desc')}
+          value={settings.maxRetryCredentials}
+          disabled={disabled}
+          onChange={(maxRetryCredentials) => update({ maxRetryCredentials })}
+        />
       </section>
     </aside>
   );

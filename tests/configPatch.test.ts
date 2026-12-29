@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { AxiosHeaders, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import {
   applyConfigPatch,
   buildConfigPatch,
@@ -6,6 +7,8 @@ import {
 } from '../src/services/api/configPatch';
 import { apiClient } from '../src/services/api/client';
 import { runVisualConfig } from './helpers/visualConfig';
+
+const TAG = '"v0"';
 
 describe('buildConfigPatch', () => {
   test('real visual edits never upload untouched unknown configuration', () => {
@@ -156,17 +159,28 @@ describe('applyConfigPatch', () => {
     apiClient.getConnectionRevision = originals.revision;
   });
 
+  const calls: unknown[][] = [];
+  /** Record a request with the tag it sent and answer it the way axios does: with a new tag. */
+  const answer = (method: string, args: unknown[]) => {
+    const config = args.at(-1) as AxiosRequestConfig;
+    calls.push([method, ...args.slice(0, -1), config.headers?.['If-Match']]);
+    const headers = new AxiosHeaders({ ETag: `"v${calls.length}"` });
+    for (const transform of [config.transformResponse ?? []].flat()) {
+      transform.call(config as InternalAxiosRequestConfig, '{}', headers, 200);
+    }
+  };
+
   function setup() {
-    const calls: unknown[][] = [];
+    calls.length = 0;
     const revision = spyOn(apiClient, 'getConnectionRevision').mockReturnValue(7);
     const patch = spyOn(apiClient, 'patch').mockImplementation(async (...args) => {
-      calls.push(['PATCH', ...args]);
+      answer('PATCH', args);
     });
     const remove = spyOn(apiClient, 'delete').mockImplementation(async (...args) => {
-      calls.push(['DELETE', ...args]);
+      answer('DELETE', args);
     });
     const put = spyOn(apiClient, 'put').mockImplementation(async (...args) => {
-      calls.push(['PUT', ...args]);
+      answer('PUT', args);
     });
     return { calls, revision, patch, remove, put };
   }
@@ -177,21 +191,21 @@ describe('applyConfigPatch', () => {
       'keep: secret\nchange: 1\n"#?% 空": {__proto__: 1}\nother: 2',
       'keep: secret\nchange: 2'
     );
-    await applyConfigPatch(plan, 7);
+    await applyConfigPatch(plan, 7, TAG);
     expect(calls).toEqual([
-      ['PATCH', '/config', { change: 2 }],
-      ['DELETE', `/config/${encodeURIComponent('#?% 空')}/__proto__`],
-      ['DELETE', '/config/other'],
+      ['PATCH', '/config', { change: 2 }, TAG],
+      ['DELETE', `/config/${encodeURIComponent('#?% 空')}/__proto__`, '"v1"'],
+      ['DELETE', '/config/other', '"v2"'],
     ]);
     expect(revision).toHaveBeenCalledTimes(6);
   });
 
   test('no-op performs no requests; deletion-only skips PATCH', async () => {
     const { calls } = setup();
-    await applyConfigPatch(buildConfigPatch('{}', '{}'), 7);
+    await applyConfigPatch(buildConfigPatch('{}', '{}'), 7, TAG);
     expect(calls).toEqual([]);
-    await applyConfigPatch(buildConfigPatch('a: 1', '{}'), 7);
-    expect(calls).toEqual([['DELETE', '/config/a']]);
+    await applyConfigPatch(buildConfigPatch('a: 1', '{}'), 7, TAG);
+    expect(calls).toEqual([['DELETE', '/config/a', TAG]]);
   });
 
   test('empty maps use targeted PUT rather than pruning their ancestors', async () => {
@@ -201,28 +215,28 @@ describe('applyConfigPatch', () => {
       'plugins: {configs: {demo: {options: {}, keep: true}}}'
     );
     expect(hasConfigPatchChanges(plan)).toBe(true);
-    await applyConfigPatch(plan, 7);
-    expect(calls).toEqual([['PUT', '/config/plugins/configs/demo/options', {}]]);
+    await applyConfigPatch(plan, 7, TAG);
+    expect(calls).toEqual([['PUT', '/config/plugins/configs/demo/options', {}, TAG]]);
   });
 
   test('targeted empty map writes precede deletions and stop on connection changes', async () => {
     const { calls, put, revision } = setup();
     const plan = buildConfigPatch('a: {x: 1}\nb: 2\nc: 1', 'a: {}\nc: 2');
     put.mockImplementationOnce(async (...args) => {
-      calls.push(['PUT', ...args]);
+      answer('PUT', args);
       revision.mockReturnValue(8);
     });
-    await expect(applyConfigPatch(plan, 7)).rejects.toThrow('Connection changed');
+    await expect(applyConfigPatch(plan, 7, TAG)).rejects.toThrow('Connection changed');
     expect(calls).toEqual([
-      ['PATCH', '/config', { c: 2 }],
-      ['PUT', '/config/a', {}],
+      ['PATCH', '/config', { c: 2 }, TAG],
+      ['PUT', '/config/a', {}, '"v1"'],
     ]);
   });
 
   test('empty map paths are validated before any mutation', async () => {
     const { calls } = setup();
     await expect(
-      applyConfigPatch({ patch: { a: 1 }, deletions: [], emptyMaps: [['..']] }, 7)
+      applyConfigPatch({ patch: { a: 1 }, deletions: [], emptyMaps: [['..']] }, 7, TAG)
     ).rejects.toThrow();
     expect(calls).toEqual([]);
   });
@@ -230,13 +244,13 @@ describe('applyConfigPatch', () => {
   test('404 delete is idempotent and continues', async () => {
     const { remove } = setup();
     remove.mockRejectedValueOnce(Object.assign(new Error('missing'), { status: 404 }));
-    await applyConfigPatch(buildConfigPatch('a: 1\nb: 2', '{}'), 7);
+    await applyConfigPatch(buildConfigPatch('a: 1\nb: 2', '{}'), 7, TAG);
     expect(remove).toHaveBeenCalledTimes(2);
   });
 
   test('stale connection prevents first request', async () => {
     const { calls } = setup();
-    await expect(applyConfigPatch(buildConfigPatch('{}', 'a: 1'), 6)).rejects.toThrow(
+    await expect(applyConfigPatch(buildConfigPatch('{}', 'a: 1'), 6, TAG)).rejects.toThrow(
       'Connection changed'
     );
     expect(calls).toEqual([]);
@@ -252,7 +266,7 @@ describe('applyConfigPatch', () => {
       if (phase === 'patch') patch.mockImplementationOnce(changeConnection);
       else remove.mockImplementationOnce(changeConnection);
       await expect(
-        applyConfigPatch(buildConfigPatch('a: 1\nb: 2\nc: 1', 'c: 2'), 7)
+        applyConfigPatch(buildConfigPatch('a: 1\nb: 2\nc: 1', 'c: 2'), 7, TAG)
       ).rejects.toThrow('Connection changed');
       expect(patch).toHaveBeenCalledTimes(1);
       expect(remove).toHaveBeenCalledTimes(phase === 'patch' ? 0 : 1);
@@ -263,7 +277,9 @@ describe('applyConfigPatch', () => {
     const { patch, remove } = setup();
     const failure = new Error('patch failed');
     patch.mockRejectedValueOnce(failure);
-    await expect(applyConfigPatch(buildConfigPatch('a: 1\nb: 1', 'a: 2'), 7)).rejects.toBe(failure);
+    await expect(applyConfigPatch(buildConfigPatch('a: 1\nb: 1', 'a: 2'), 7, TAG)).rejects.toBe(
+      failure
+    );
     expect(patch).toHaveBeenCalledTimes(1);
     expect(remove).not.toHaveBeenCalled();
   });
@@ -271,9 +287,11 @@ describe('applyConfigPatch', () => {
   test('partial delete failure propagates without rollback or subsequent deletes', async () => {
     const { patch, remove } = setup();
     const failure = Object.assign(new Error('delete failed'), { status: 500 });
-    remove.mockResolvedValueOnce(undefined).mockRejectedValueOnce(failure);
+    remove
+      .mockImplementationOnce(async (...args) => answer('DELETE', args))
+      .mockRejectedValueOnce(failure);
     await expect(
-      applyConfigPatch(buildConfigPatch('a: 1\nb: 2\nc: 3\nd: 1', 'd: 2'), 7)
+      applyConfigPatch(buildConfigPatch('a: 1\nb: 2\nc: 3\nd: 1', 'd: 2'), 7, TAG)
     ).rejects.toBe(failure);
     expect(patch).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledTimes(2);
@@ -282,7 +300,7 @@ describe('applyConfigPatch', () => {
   test('preflights all deletion paths before PATCH', async () => {
     const { calls } = setup();
     await expect(
-      applyConfigPatch({ patch: { a: 1 }, deletions: [['safe'], ['..']] }, 7)
+      applyConfigPatch({ patch: { a: 1 }, deletions: [['safe'], ['..']] }, 7, TAG)
     ).rejects.toThrow();
     expect(calls).toEqual([]);
   });

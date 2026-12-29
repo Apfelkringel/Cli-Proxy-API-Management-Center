@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import type { RoutingMember, RoutingStrategy } from '@/types/routing';
-import { ROUTING_WEIGHT_MAX, clampWeight } from '../logic';
+import { ROUTING_WEIGHT_MAX, parseCount } from '../logic';
 import styles from '../RoutingPage.module.scss';
 
 export interface WeightDialogProps {
@@ -28,17 +28,21 @@ export function WeightDialog({
   onClose,
 }: WeightDialogProps) {
   const { t } = useTranslation();
+  const id = useId();
   const [values, setValues] = useState<string[]>(() =>
     (member?.weights ?? []).map((_, index) => toText(weights[index]))
   );
 
   if (!member) return null;
 
+  // An empty field is valid: it removes the weight.
+  const weightOf = (text: string) => (text.trim() ? parseCount(text, ROUTING_WEIGHT_MAX) : null);
+  const isInvalid = (text: string) => text.trim() !== '' && weightOf(text) === null;
+  const blocked = values.some(isInvalid);
+
   const apply = () => {
-    onApply(
-      member.key,
-      values.map((value) => (value.trim() === '' ? null : clampWeight(Number(value))))
-    );
+    if (blocked) return;
+    onApply(member.key, values.map(weightOf));
     onClose();
   };
 
@@ -53,7 +57,9 @@ export function WeightDialog({
           <Button variant="secondary" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button onClick={apply}>{t('routing.weight_apply')}</Button>
+          <Button onClick={apply} disabled={blocked}>
+            {t('routing.weight_apply')}
+          </Button>
         </>
       }
     >
@@ -62,30 +68,42 @@ export function WeightDialog({
         <p className={styles.dialogNotice}>{t('routing.weight_inactive')}</p>
       ) : null}
       <div className={styles.weightList}>
-        {member.weights.map((slot, index) => (
-          <label key={slot.index} className={styles.weightRow}>
-            <span className={styles.weightLabel}>{slot.label}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={ROUTING_WEIGHT_MAX}
-              step={1}
-              placeholder={t('routing.weight_placeholder')}
-              value={values[index] ?? ''}
-              onChange={(event) =>
-                setValues((current) =>
-                  current.map((value, position) =>
-                    position === index ? event.target.value : value
-                  )
-                )
-              }
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') apply();
-              }}
-            />
-          </label>
-        ))}
+        {member.weights.map((slot, index) => {
+          const invalid = isInvalid(values[index] ?? '');
+          const errorId = `${id}-error-${index}`;
+          return (
+            <div key={slot.index}>
+              <label className={styles.weightRow}>
+                <span className={styles.weightLabel}>{slot.label}</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-invalid={invalid || undefined}
+                  aria-describedby={invalid ? errorId : undefined}
+                  placeholder={t('routing.weight_placeholder')}
+                  value={values[index] ?? ''}
+                  onChange={(event) =>
+                    setValues((current) =>
+                      current.map((value, position) =>
+                        position === index ? event.target.value : value
+                      )
+                    )
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') apply();
+                  }}
+                />
+              </label>
+              {invalid ? (
+                <p id={errorId} className={styles.fieldError} role="alert">
+                  {t('config_management.visual.validation.non_negative_integer')} (0–
+                  {ROUTING_WEIGHT_MAX})
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
     </Modal>
   );

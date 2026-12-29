@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '../src/i18n/index';
 import { authFilesApi } from '../src/services/api/authFiles';
 import { apiClient } from '../src/services/api/client';
-import { buildRoutingBoard, routingApi } from '../src/services/api/routing';
+import { RoutingConflictError, buildRoutingBoard, routingApi } from '../src/services/api/routing';
 import {
   buildRoutingPlan,
   draftFromBoard,
@@ -114,13 +114,13 @@ describe('routing board rendering', () => {
     expect(disabledKey).not.toContain('无冷却信息');
     expect(cardState('key:claude:0:0')).toBe('disabled');
 
-    // Enabled API key: normal; the missing-runtime-state note lives in its tooltip, not inline.
+    // Enabled API key: normal; the missing-runtime-state note describes it, but is not inline.
     const enabledKey = cardMarkup(html, 'key:codex:0:0');
-    const cardTitle = (key: string) =>
-      html.match(new RegExp(`title="([^"]*)" data-member-key="${key}"`))?.[1] ?? '';
-    expect(cardTitle('key:codex:0:0')).toContain('无冷却信息');
-    expect(enabledKey).not.toContain('无冷却信息');
-    expect(cardTitle('key:claude:0:0')).not.toContain('无冷却信息');
+    const [, noteId, note] = enabledKey.match(/<span id="([^"]+)" hidden="">([^<]*)<\/span>/) ?? [];
+    expect(note).toContain('无冷却信息');
+    expect(enabledKey).toContain(`aria-describedby="${noteId}"`);
+    expect(enabledKey.split('无冷却信息')).toHaveLength(2);
+    expect(html).not.toContain(' title="');
     expect(enabledKey).not.toContain('已停用');
     expect(cardState('key:codex:0:0')).toBe('serving');
 
@@ -312,10 +312,10 @@ describe('applying a routing plan', () => {
       if (etag) {
         expect(patch).toHaveBeenCalledTimes(1);
         expect(patch.mock.calls[0][2]).toEqual({ headers: { 'If-Match': etag } });
-        expect(result.failed?.error).toBe(preconditionFailed);
       } else {
         expect(patch).not.toHaveBeenCalled();
       }
+      expect(result.failed?.error).toBeInstanceOf(RoutingConflictError);
     });
   }
 
