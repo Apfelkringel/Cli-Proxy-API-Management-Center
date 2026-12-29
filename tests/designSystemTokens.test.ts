@@ -94,5 +94,11 @@ describe('design system tokens', () => {
 
     const mainLayoutTsx = await Bun.file('src/components/layout/MainLayout.tsx').text();
     expect(mainLayoutTsx).toContain('strokeWidth: 1.75');
+
+    const tsxGlob = new Bun.Glob('src/**/*.tsx');
+    for await (const file of tsxGlob.scan('.')) {
+      const content = await Bun.file(file).text();
+      expect(content).not.toMatch(/strokeWidth\s*[:=]\s*(?:['"]2['"]|\{2\}|2(?![.\d]))/);
+    }
   });
 });

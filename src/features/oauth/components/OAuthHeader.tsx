@@ -8,7 +8,7 @@ export interface OAuthHeaderProps {
 }
 
 /**
- * 标题领衔 + ▍mono 遥测 meta 行（与凭证库/额度页同语汇，无 eyebrow、无页头按钮）。
+ * 标题领衔 + 状态点 + mono 遥测 meta 行（与凭证库/额度页同语汇，无 eyebrow、无页头按钮）。
  * meta 语义：等待授权数是「进行中」（墨色 + 呼吸点），本次新增是「活数据」（绿）。
  */
 export function OAuthHeader({ providerCount, waitingCount, addedCount }: OAuthHeaderProps) {
