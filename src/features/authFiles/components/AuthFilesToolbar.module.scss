@@ -22,8 +22,9 @@
   }
 
   :global(.input) {
-    height: 36px;
-    border-radius: 10px;
+    height: var(--control-height);
+    border-radius: var(--radius-control);
+    background: var(--bg-primary);
     font-size: 13px;
     /* 为右侧搜索图标留出空间，避免与占位符/输入文字重叠 */
     padding-right: 34px;
@@ -32,7 +33,7 @@
 }
 
 .searchIcon {
-  color: var(--text-quaternary);
+  color: var(--text-tertiary);
 }
 
 /* ---------- 状态分段控件 ---------- */
@@ -41,21 +42,25 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border-radius: $radius-full;
+  min-height: var(--control-height);
+  padding: 3px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-color);
   background: var(--bg-tertiary);
 }
 
 .segment {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
   border: 0;
   background: none;
   cursor: pointer;
-  padding: 5px 12px;
-  border-radius: $radius-full;
-  font-size: 12px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
   font-weight: 550;
-  line-height: 1.3;
+  line-height: 1;
   color: var(--text-secondary);
   white-space: nowrap;
   transition:
@@ -104,7 +109,7 @@
 /* ---------- 排序 ---------- */
 
 .sort {
-  min-width: 120px;
+  min-width: 128px;
 }
 
 /* ---------- 显示设置 ---------- */
@@ -117,13 +122,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: var(--control-height);
   padding: 0 12px;
-  border-radius: $radius-full;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
+  background: var(--bg-primary);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 550;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -220,13 +225,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: var(--control-height);
   padding: 0 12px;
-  border-radius: $radius-full;
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   background: none;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 550;
   color: var(--danger-color);
   white-space: nowrap;

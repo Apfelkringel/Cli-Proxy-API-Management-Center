@@ -83,7 +83,7 @@
 
 .emptyState {
   border: 1px dashed var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-popover);
   padding: 16px;
   color: var(--text-secondary);
   text-align: center;
@@ -96,9 +96,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px;
+  padding: 16px;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-popover);
   background: color-mix(in srgb, var(--bg-secondary) 64%, transparent);
 }
 
@@ -180,7 +180,7 @@
   min-width: 26px;
   color: var(--text-tertiary);
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -334,9 +334,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-popover);
   background: color-mix(in srgb, var(--bg-secondary) 42%, transparent);
 }
 

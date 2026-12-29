@@ -6,10 +6,10 @@
  * ============================================================ */
 
 // One vertical axis: the rail runs through the centre of every tier index.
-$tier-pad: 16px;
-$index-size: 22px;
-$rail-x: $tier-pad + 1px + 11px; // tier border + padding + half the index
-$policy-width: 300px;
+$tier-pad: 20px;
+$index-size: 24px;
+$rail-x: $tier-pad + 1px + 12px; // tier border + padding + half the index
+$policy-width: 308px;
 $layout-gap: 24px;
 $layout-stack: 1100px; // below this the policy panel stacks under the board
 $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
@@ -17,8 +17,10 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--page-gap);
   width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
   min-width: 0;
   /* While the floating save bar is up, leave room to scroll the last row above it. */
   padding-bottom: calc(
@@ -155,7 +157,7 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
-  width: min(100%, 320px);
+  width: min(100%, 380px);
 }
 
 .modelInput {
@@ -164,17 +166,17 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
 }
 
 .modelField:global(.input) {
-  height: 36px;
+  height: var(--control-height);
   padding-top: 0;
   padding-bottom: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--bg-primary);
   font-size: 13px;
 }
 
 .modelProgress {
   font-family: $font-mono;
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
 }
@@ -233,9 +235,9 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px $tier-pad $tier-pad;
+  padding: $tier-pad;
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--bg-primary);
   transition:
     border-color var(--dur-hover) var(--ease-out-strong),
@@ -267,7 +269,7 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
   border-radius: 50%;
   background: var(--bg-tertiary);
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
@@ -286,7 +288,7 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
 .tierPriority,
 .tierPriorityChanged {
   font-family: $font-mono;
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
 }
@@ -386,9 +388,9 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
   top: 16px;
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  padding: var(--card-padding);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--bg-primary);
 
   @media (max-width: $layout-stack) {
@@ -532,11 +534,11 @@ $label-x: $tier-pad + 1px + $index-size + 10px; // where tier names begin
 
   input {
     flex-shrink: 0;
-    width: 60px;
-    height: 32px;
+    width: 68px;
+    height: var(--control-height);
     padding: 0 8px;
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: var(--bg-secondary);
     font-family: $font-mono;
     font-size: 13px;

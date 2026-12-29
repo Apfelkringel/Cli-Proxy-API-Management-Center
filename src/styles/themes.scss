@@ -30,12 +30,13 @@
 
   --text-primary: #16161a;
   --text-secondary: #4d4c52;
-  --text-tertiary: #6a6970;
+  --text-tertiary: #5a5961;
   --text-quaternary: #a09ea4; // 仅装饰/禁用，不承载必读信息
   --text-muted: var(--text-tertiary);
 
   --border-color: #e0dcd2; // 边框/分割线
   --border-secondary: var(--border-color);
+  --border-subtle: color-mix(in srgb, var(--border-color) 68%, transparent);
   --border-primary: #cdc8bc;
   --border-hover: #bdb7aa;
 
@@ -70,8 +71,36 @@
 
   --shadow: 0 1px 2px 0 rgb(22 22 26 / 0.05);
   --shadow-lg: 0 10px 20px -4px rgb(22 22 26 / 0.1);
+  --chrome-shadow: 0 4px 16px rgb(22 22 26 / 0.08);
+  --toggle-shadow: 0 2px 8px rgb(22 22 26 / 0.1);
 
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --content-max-width: 1200px;
+  --page-gap: var(--space-6);
+  --card-padding: var(--space-5);
+  --card-padding-lg: var(--space-6);
+  --card-gap: var(--space-4);
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
   --radius-md: 8px;
+  --radius-control: 8px;
+  --radius-popover: 12px;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+
+  --control-height-sm: 32px;
+  --control-height: 36px;
+  --control-height-lg: 40px;
 
   // Workbench tokens (Home parity)
   --primary-8: color-mix(in srgb, var(--primary-color) 8%, transparent);
@@ -122,12 +151,13 @@
 
   --text-primary: #16161a;
   --text-secondary: #4d4c52;
-  --text-tertiary: #6a6970;
+  --text-tertiary: #5a5961;
   --text-quaternary: #a09ea4;
   --text-muted: var(--text-tertiary);
 
   --border-color: #e6e6e6;
   --border-secondary: var(--border-color);
+  --border-subtle: color-mix(in srgb, var(--border-color) 72%, transparent);
   --border-primary: #d9d9d9;
   --border-hover: #c6c6c6;
 
@@ -195,12 +225,13 @@
 
   --text-primary: #eeeef2;
   --text-secondary: #adaeb8;
-  --text-tertiary: #858794;
+  --text-tertiary: #9193a1;
   --text-quaternary: #565865;
   --text-muted: var(--text-tertiary);
 
   --border-color: #2a2b32;
   --border-secondary: var(--border-color);
+  --border-subtle: color-mix(in srgb, var(--border-color) 72%, transparent);
   --border-primary: #383a44;
   --border-hover: #4a4d59;
 
@@ -236,6 +267,8 @@
 
   --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.35);
   --shadow-lg: 0 10px 20px -4px rgb(0 0 0 / 0.4);
+  --chrome-shadow: 0 8px 24px rgb(0 0 0 / 0.42);
+  --toggle-shadow: 0 4px 14px rgb(0 0 0 / 0.42);
 
   --radius-md: 8px;
 
@@ -260,6 +293,14 @@
   // 因此深色单独降一档。三套主题均已通过对比度/色盲/亮度校验。
   --viz-success: #0fae78;
   --viz-failure: #cf4b3a;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --page-gap: var(--space-4);
+    --card-padding: var(--space-4);
+    --card-padding-lg: var(--space-4);
+  }
 }
 
 @media (max-width: 768px),

@@ -1,10 +1,12 @@
 .page {
   container-type: inline-size;
-  --pad: clamp(18px, 2.3cqi, 28px);
+  --pad: var(--card-padding);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--page-gap);
   width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
   min-width: 0;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
@@ -12,7 +14,7 @@
   section {
     min-width: 0;
     padding: var(--pad);
-    border-radius: 14px;
+    border-radius: var(--radius-card);
     background: var(--bg-primary);
     border: 1px solid var(--border-color);
   }
@@ -236,9 +238,9 @@
     font-size: 0.8125rem;
     font-weight: 550;
     color: var(--primary-color);
-    min-height: 38px;
-    border-radius: var(--radius-md);
-    padding: 0 5px;
+    min-height: var(--control-height);
+    border-radius: var(--radius-control);
+    padding: 0 8px;
   }
 }
 
@@ -262,9 +264,10 @@
   }
   input {
     appearance: none;
-    padding: 8px 12px 8px 36px;
+    height: var(--control-height);
+    padding: 0 12px 0 36px;
     background: var(--bg-primary);
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     font-size: 13px;
     &::placeholder {
       color: var(--text-tertiary);
@@ -316,11 +319,11 @@
     letter-spacing: -0.02em;
     text-align: left;
     color: var(--text-primary);
-    border-radius: 9px;
+    border-radius: var(--radius-control);
     border: 1px solid var(--border-color);
     background: var(--bg-quinary);
-    padding: 7px 10px;
-    min-height: 36px;
+    padding: 6px 10px;
+    min-height: var(--control-height);
     cursor: pointer;
     max-width: 100%;
     svg {
@@ -388,14 +391,14 @@
     margin: 0 -10px;
     font-weight: 550;
     font-size: 14px;
-    border-radius: $radius-lg;
+    border-radius: var(--radius-popover);
 
     span:first-child {
       display: grid;
       place-items: center;
       width: 34px;
       height: 34px;
-      border-radius: 10px;
+      border-radius: var(--radius-control);
       color: var(--text-primary);
       background: var(--bg-tertiary);
     }

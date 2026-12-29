@@ -102,7 +102,6 @@ export function AuthFilesToolbar(props: AuthFilesToolbarProps) {
           options={sortOptions}
           onChange={onSortModeChange}
           ariaLabel={t('auth_files.sort_label')}
-          size="sm"
         />
       </div>
 

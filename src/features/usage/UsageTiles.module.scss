@@ -3,13 +3,13 @@
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 26px 32px;
+  gap: var(--space-6) var(--space-8);
   margin: 0;
 }
 
 .tile {
   min-width: 0;
-  padding-top: 14px;
+  padding-top: var(--space-4);
   border-top: 2px solid var(--border-primary);
 
   dt {

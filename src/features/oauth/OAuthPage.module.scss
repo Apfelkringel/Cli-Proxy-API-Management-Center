@@ -5,8 +5,10 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--page-gap);
   width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
   min-width: 0;
 }
 
@@ -29,5 +31,5 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 10px;
+  gap: var(--card-gap);
 }

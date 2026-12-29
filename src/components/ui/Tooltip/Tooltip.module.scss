@@ -16,7 +16,7 @@
   max-width: min(280px, calc(100vw - 16px));
   padding: 7px 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--text-primary);
   color: var(--bg-secondary);
   box-shadow: var(--floating-shadow);

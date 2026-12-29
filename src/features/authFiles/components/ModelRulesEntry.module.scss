@@ -15,16 +15,16 @@
 .label {
   margin: 0;
   font-family: $font-mono;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-tertiary);
 }
 
 .doors {
   display: grid;
-  gap: 12px;
+  gap: var(--card-gap);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
 }
 
@@ -33,10 +33,10 @@
   align-items: center;
   gap: 14px;
   min-width: 0;
-  padding: 14px 14px 14px 16px;
-  border-radius: 16px;
+  padding: 16px var(--card-padding);
+  border-radius: var(--radius-card);
   border: 1px solid var(--border-color);
-  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  background: var(--bg-primary);
   cursor: pointer;
   text-align: left;
   color: var(--text-primary);
@@ -67,7 +67,7 @@
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: var(--text-primary);
   color: var(--bg-secondary);
 }
@@ -146,8 +146,8 @@
   border: 1px solid var(--border-color);
   background: var(--floating-surface, var(--bg-secondary));
   font-family: $font-mono;
-  font-size: 10.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-secondary);
 
   img {
