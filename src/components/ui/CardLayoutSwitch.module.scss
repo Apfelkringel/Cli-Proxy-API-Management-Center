@@ -4,8 +4,9 @@
   flex: none;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border-radius: $radius-full;
+  height: var(--control-height);
+  padding: 3px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-color);
   background: var(--bg-tertiary);
 }
@@ -17,7 +18,7 @@
   width: 34px;
   height: 28px;
   border: 0;
-  border-radius: $radius-full;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--text-secondary);
   cursor: pointer;

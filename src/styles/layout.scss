@@ -1,13 +1,13 @@
 @use './variables.scss' as *;
 
 :root {
-  --header-height: 80px;
+  --header-height: 76px;
   --shell-gutter: 24px;
-  --sidebar-panel-width: 216px;
+  --sidebar-panel-width: 224px;
   --sidebar-collapsed-width: 60px;
   --sidebar-active-width: var(--sidebar-panel-width);
   --sidebar-gap: 0px;
-  --floating-control-size: 38px;
+  --floating-control-size: 36px;
 }
 
 .app-shell {
@@ -52,15 +52,13 @@
     top: 50%;
     left: calc(var(--sidebar-active-width) - 12px);
     width: 24px;
-    height: 52px;
+    height: 48px;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--border-color) 78%, transparent);
-    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
     background: var(--bg-primary);
-    color: color-mix(in srgb, var(--text-secondary) 88%, transparent);
-    box-shadow:
-      4px 0 14px rgb(0 0 0 / 0.18),
-      inset 0 1px 0 rgb(255 255 255 / 0.03);
+    color: var(--text-secondary);
+    box-shadow: var(--toggle-shadow);
     cursor: pointer;
     pointer-events: auto;
     display: inline-flex;
@@ -80,8 +78,8 @@
     }
 
     &:hover {
-      background: color-mix(in srgb, var(--bg-primary) 90%, var(--text-primary) 10%);
-      border-color: color-mix(in srgb, var(--border-hover) 86%, transparent);
+      background: var(--bg-tertiary);
+      border-color: var(--border-hover);
       color: var(--text-primary);
       transform: translateY(-50%) translateX(2px);
     }
@@ -91,29 +89,26 @@
     }
 
     &:focus-visible {
-      outline: none;
-      box-shadow:
-        0 0 0 2px color-mix(in srgb, var(--primary-color) 24%, transparent),
-        4px 0 14px rgb(0 0 0 / 0.18);
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+      box-shadow: var(--toggle-shadow);
     }
   }
 
   .mobile-sidebar-actions,
   .header-actions {
     position: absolute;
-    top: var(--shell-gutter);
+    top: 20px;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 6px;
-    border: 1px solid color-mix(in srgb, var(--border-color) 68%, transparent);
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--bg-primary) 68%, transparent);
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-popover);
+    background: var(--glass-bg);
     color: var(--text-secondary);
-    box-shadow:
-      0 18px 44px rgb(0 0 0 / 0.17),
-      inset 0 1px 0 rgb(255 255 255 / 0.04);
-    --glass-blur: 16px;
+    box-shadow: var(--chrome-shadow);
+    --glass-blur: 14px;
     backdrop-filter: var(--glass-backdrop-filter);
     -webkit-backdrop-filter: var(--glass-backdrop-filter);
     pointer-events: auto;
@@ -134,7 +129,7 @@
     height: var(--floating-control-size);
     min-width: var(--floating-control-size);
     padding: 0;
-    border-radius: 11px;
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--text-secondary);
     border-color: transparent;
@@ -153,8 +148,8 @@
     }
 
     &:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 26%, transparent);
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
     }
   }
 
@@ -173,15 +168,13 @@
   .language-menu-popover,
   .theme-menu-popover {
     position: absolute;
-    top: calc(100% + 12px);
+    top: calc(100% + 8px);
     right: 0;
     z-index: $z-dropdown + 2;
-    border: 1px solid color-mix(in srgb, var(--border-color) 74%, transparent);
-    background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
-    box-shadow: 0 20px 48px rgb(0 0 0 / 0.22);
-    --glass-blur: 16px;
-    backdrop-filter: var(--glass-backdrop-filter);
-    -webkit-backdrop-filter: var(--glass-backdrop-filter);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-popover);
+    background: var(--floating-surface);
+    box-shadow: var(--floating-shadow);
   }
 
   .language-menu-popover {
@@ -310,7 +303,7 @@
   }
 
   .theme-card-label {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-primary);
     font-weight: 500;
     white-space: nowrap;
@@ -354,15 +347,15 @@
   z-index: $z-dropdown - 1;
   width: var(--sidebar-panel-width);
   height: 100vh;
-  padding: 14px 10px;
+  padding: 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: $spacing-sm;
+  gap: var(--space-3);
   flex-shrink: 0;
   overflow-y: auto;
   background: var(--sidebar-bg, var(--bg-primary));
   border: 0;
-  border-right: 1px solid color-mix(in srgb, var(--border-color) 78%, transparent);
+  border-right: 1px solid var(--border-color);
   border-radius: 0;
   box-shadow: none;
   scrollbar-width: none;
@@ -437,11 +430,11 @@
   .sidebar-header {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 36px;
-    padding: 2px 2px 10px;
-    margin-bottom: 2px;
-    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+    gap: var(--space-2);
+    min-height: 40px;
+    padding: 0 4px 12px;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-subtle);
     flex-shrink: 0;
   }
 
@@ -451,7 +444,7 @@
     gap: 10px;
     min-width: 0;
     flex: 1;
-    padding: 0 6px;
+    padding: 0 2px;
     color: var(--text-primary);
   }
 
@@ -484,23 +477,23 @@
   .nav-section {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-4);
     flex: 1;
   }
 
   .nav-group {
     display: flex;
     flex-direction: column;
-    gap: $spacing-xs;
+    gap: var(--space-1);
   }
 
   .nav-group-label {
-    padding: 0 10px 2px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    padding: 0 10px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--text-primary) 42%, transparent);
+    color: var(--text-tertiary);
     user-select: none;
   }
 
@@ -546,8 +539,9 @@
   }
 
   .nav-item {
-    padding: 6px 10px;
-    border-radius: 9px;
+    min-height: var(--control-height);
+    padding: 7px 10px;
+    border-radius: var(--radius-control);
     border: 1px solid transparent;
     color: var(--text-primary);
     font-size: 13px;
@@ -560,8 +554,12 @@
     transition:
       background $transition-fast,
       border-color $transition-fast,
-      color $transition-fast,
-      transform $transition-fast;
+      color $transition-fast;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
 
     .nav-icon {
       width: 18px;
@@ -603,20 +601,21 @@
     }
 
     .nav-badge {
-      min-width: 18px;
-      height: 18px;
+      min-width: 20px;
+      height: 20px;
       margin-left: auto;
-      padding: 0 5px;
+      padding: 0 6px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      border-radius: $radius-full;
+      border-radius: var(--radius-pill);
       background: color-mix(in srgb, var(--text-primary) 9%, transparent);
       color: var(--text-primary);
-      font-size: 10.5px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 600;
       line-height: 1;
+      font-variant-numeric: tabular-nums;
     }
 
     .nav-badge-sr-only {
@@ -633,8 +632,7 @@
 
     &:hover {
       background: color-mix(in srgb, var(--text-primary) 7%, transparent);
-      border-color: color-mix(in srgb, var(--border-color) 58%, transparent);
-      transform: translateX(1px);
+      border-color: var(--border-subtle);
 
       .nav-icon {
         color: color-mix(in srgb, var(--text-primary) 82%, transparent);
@@ -755,16 +753,16 @@
 .main-content {
   flex: 1 0 auto;
   min-height: 100%;
-  padding: 70px clamp(20px, 3vw, 48px) 40px;
+  padding: 84px clamp(24px, 3vw, 48px) 48px;
   display: flex;
   flex-direction: column;
-  gap: $spacing-lg;
+  gap: var(--page-gap);
   overflow-x: hidden;
 
   &.main-content-logs {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 70px clamp(20px, 3vw, 48px) 24px;
+    padding: 84px clamp(24px, 3vw, 48px) 24px;
     overflow: hidden;
   }
 
@@ -808,18 +806,18 @@
       max-width: calc(
         100vw - var(--shell-gutter) - var(--shell-gutter) - var(--floating-control-size) - 14px
       );
-      padding: 5px;
+      padding: var(--space-1);
       gap: 2px;
-      border-radius: 14px;
+      border-radius: var(--radius-popover);
     }
 
     .mobile-sidebar-actions {
       display: inline-flex;
       top: var(--shell-gutter);
       left: var(--shell-gutter);
-      padding: 5px;
+      padding: var(--space-1);
       gap: 2px;
-      border-radius: 14px;
+      border-radius: var(--radius-popover);
     }
 
     .mobile-menu-btn {
@@ -907,11 +905,11 @@
 
       .nav-badge {
         position: static;
-        min-width: 18px;
-        height: 18px;
+        min-width: 20px;
+        height: 20px;
         margin-left: auto;
-        padding: 0 5px;
-        font-size: 10.5px;
+        padding: 0 6px;
+        font-size: 12px;
         color: var(--text-primary);
         background: color-mix(in srgb, var(--text-primary) 9%, transparent);
         box-shadow: none;
@@ -944,7 +942,7 @@
   }
 
   .main-content {
-    padding: calc(var(--header-height) + 16px) $spacing-md $spacing-lg;
+    padding: calc(var(--header-height) + 8px) var(--space-4) var(--space-6);
 
     &.main-content-plugin-resource {
       min-height: 0;
@@ -955,7 +953,7 @@
     &.main-content-logs {
       flex: 1 1 auto;
       min-height: 0;
-      padding: calc(var(--header-height) + 8px) 8px max(8px, env(safe-area-inset-bottom));
+      padding: calc(var(--header-height) + 4px) 12px max(12px, env(safe-area-inset-bottom));
       overflow: hidden;
     }
   }

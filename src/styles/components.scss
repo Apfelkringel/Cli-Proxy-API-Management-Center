@@ -4,15 +4,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: $spacing-sm;
+  gap: var(--space-2);
   border: 1px solid transparent;
-  border-radius: $radius-md;
-  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  padding: 8px 14px;
+  min-height: var(--control-height);
   font-weight: 600;
   cursor: pointer;
-  transition: all $transition-fast;
+  transition:
+    background-color $transition-fast,
+    border-color $transition-fast,
+    color $transition-fast;
   background-color: var(--bg-secondary);
   color: var(--text-primary);
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
 
   &.btn-primary {
     background-color: var(--primary-solid);
@@ -62,8 +71,9 @@
   }
 
   &.btn-sm {
-    padding: 8px 10px;
-    font-size: 14px;
+    min-height: var(--control-height-sm);
+    padding: 6px 10px;
+    font-size: 13px;
   }
 
   &:disabled {
@@ -87,13 +97,17 @@
 textarea {
   width: 100%;
   border: 1px solid var(--border-color);
-  border-radius: $radius-md;
-  padding: 10px 12px;
-  background-color: var(--bg-secondary);
+  border-radius: var(--radius-control);
+  padding: 8px 12px;
+  background-color: var(--bg-primary);
   color: var(--text-primary);
   transition:
     border-color $transition-fast,
     box-shadow $transition-fast;
+
+  &:hover:not(:disabled) {
+    border-color: var(--border-hover);
+  }
 
   &:focus {
     outline: none;
@@ -143,9 +157,9 @@ textarea {
 .card {
   background-color: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: $radius-lg;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow);
-  padding: $spacing-lg;
+  padding: var(--card-padding);
 }
 
 .card-header {
@@ -281,9 +295,9 @@ textarea {
 
 .modal {
   background: var(--bg-primary);
-  border-radius: $radius-lg;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border-color);
-  box-shadow: $shadow-lg;
+  box-shadow: var(--floating-shadow);
   max-width: 100%;
   max-height: 90vh;
   overflow: hidden;
@@ -455,10 +469,10 @@ textarea {
 }
 
 .empty-state {
-  border: 1px dashed var(--border-color);
-  border-radius: $radius-lg;
-  padding: $spacing-lg;
-  background: var(--bg-secondary);
+  border: 1px dashed var(--border-primary);
+  border-radius: var(--radius-card);
+  padding: var(--card-padding-lg);
+  background: var(--bg-primary);
   display: flex;
   justify-content: space-between;
   gap: $spacing-md;
