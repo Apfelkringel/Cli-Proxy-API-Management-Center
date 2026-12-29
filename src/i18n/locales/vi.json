@@ -379,7 +379,9 @@
     "policy_rules_hint": "Các quy tắc tùy chỉnh được ưu tiên theo thứ tự danh sách. Kế thừa hoặc danh sách trống sẽ sử dụng quy tắc kế thừa; điều này không vô hiệu hóa chúng. Mẫu biểu thức chính quy (Regex) dùng cú pháp của Go.",
     "policy_retry_invalid": "Nhập một số nguyên an toàn không âm, hoặc chọn Kế thừa.",
     "policy_aliases_invalid": "Nhập tên model và bí danh không để trống cho mỗi hàng mới hoặc đã chỉnh sửa.",
-    "policy_rules_invalid": "Hoàn thành mỗi quy tắc đã chỉnh sửa với mã trạng thái dương, một hành động và ít nhất một điều kiện khớp không để trống."
+    "policy_rules_invalid": "Hoàn thành mỗi quy tắc đã chỉnh sửa với mã trạng thái dương, một hành động và ít nhất một điều kiện khớp không để trống.",
+    "delete_title": "Xóa tệp",
+    "priority_invalid": "Độ ưu tiên phải là số nguyên hợp lệ"
   },
   "antigravity_subscription": {
     "plan_unknown": "Không rõ",
@@ -1029,7 +1031,8 @@
     "clear_search": "Xóa tìm kiếm",
     "reading_enabled": "Đọc liên tục",
     "filter_load_more": "Hiển thị thêm log phù hợp",
-    "wrap_lines": "Tự động xuống dòng dài"
+    "wrap_lines": "Tự động xuống dòng dài",
+    "clear_confirm_title": "Xóa nhật ký"
   },
   "config_management": {
     "title": "Bảng cấu hình",
@@ -1349,7 +1352,11 @@
         "payload_replace_invalid_paths": "Nhập ít nhất một đường dẫn JSON không rỗng. Không dùng đường dẫn cùng vai trò, all hoặc positions.",
         "payload_replace_invalid_models": "Thêm ít nhất một mô hình có tên không rỗng và các điều kiện hợp lệ.",
         "payload_replace_invalid_replacements": "Thêm ít nhất một phép thay thế hợp lệ. Văn bản nguồn không được rỗng; biểu thức chính quy dùng Go RE2. Văn bản thay thế rỗng sẽ xóa phần khớp.",
-        "invalid_catalog_source": "Nhập URL http(s) hoặc đường dẫn tệp tuyệt đối."
+        "invalid_catalog_source": "Nhập URL http(s) hoặc đường dẫn tệp tuyệt đối.",
+        "secret_key_too_long": "Khóa bí mật tối đa 72 byte UTF-8",
+        "duplicate_key": "Không được phép trùng khóa",
+        "required_field": "Trường này là bắt buộc",
+        "invalid_channel": "Tên kênh không được chứa /, \\ hoặc .."
       },
       "common": {
         "edit": "Chỉnh sửa",
@@ -1951,7 +1958,8 @@
     "type_success": "Thành công",
     "type_info": "Thông tin",
     "type_warning": "Cảnh báo",
-    "type_error": "Lỗi"
+    "type_error": "Lỗi",
+    "load_failed": "Tải thất bại"
   },
   "language": {
     "switch": "Ngôn ngữ",
@@ -2508,5 +2516,8 @@
     "remove_pattern": "Xóa quy tắc regex dòng {{row}}",
     "move_up": "Chuyển quy tắc regex dòng {{row}} lên",
     "move_down": "Chuyển quy tắc regex dòng {{row}} xuống"
+  },
+  "quota_timeline": {
+    "remaining_percent": "Còn {{percent}}%"
   }
 }

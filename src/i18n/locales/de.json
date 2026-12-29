@@ -379,7 +379,9 @@
     "quota_refresh_single": "Limit aktualisieren",
     "quota_refresh_hint": "Limit nur für dieses Konto aktualisieren",
     "quota_refresh_success": "Limit für „{{name}}“ aktualisiert",
-    "quota_refresh_failed": "Limit für „{{name}}“ konnte nicht aktualisiert werden: {{message}}"
+    "quota_refresh_failed": "Limit für „{{name}}“ konnte nicht aktualisiert werden: {{message}}",
+    "delete_title": "Datei löschen",
+    "priority_invalid": "Priorität muss eine gültige ganze Zahl sein"
   },
   "antigravity_subscription": {
     "plan_unknown": "Unbekannt",
@@ -1084,7 +1086,8 @@
     "search_empty_desc": "Probiere ein anderes Stichwort oder setze die Filter zurück.",
     "double_click_copy_hint": "Doppelklick kopiert die Originalzeile",
     "copy_success": "Protokoll in die Zwischenablage kopiert",
-    "copy_failed": "Kopieren fehlgeschlagen"
+    "copy_failed": "Kopieren fehlgeschlagen",
+    "clear_confirm_title": "Protokolle leeren"
   },
   "config_management": {
     "title": "Einstellungen",
@@ -1609,7 +1612,11 @@
         "payload_replace_invalid_paths": "Gib mindestens einen nicht leeren JSON-Pfad ein. Pfade lassen sich nicht mit Rolle, Alle oder Positionen kombinieren.",
         "payload_replace_invalid_models": "Füge mindestens ein Modell mit nicht leerem Namen und gültigen Bedingungen hinzu.",
         "payload_replace_invalid_replacements": "Füge mindestens eine gültige Ersetzung hinzu. Suchtexte dürfen nicht leer sein. Regex nutzt Go RE2; eine leere Ersetzung löscht den gefundenen Text.",
-        "invalid_catalog_source": "Gib eine http(s)-URL oder einen absoluten Dateipfad ein."
+        "invalid_catalog_source": "Gib eine http(s)-URL oder einen absoluten Dateipfad ein.",
+        "secret_key_too_long": "Der Schlüssel darf höchstens 72 UTF-8-Bytes lang sein",
+        "duplicate_key": "Doppelter Schlüssel ist nicht zulässig",
+        "required_field": "Dieses Feld ist erforderlich",
+        "invalid_channel": "Kanalname darf kein /, \\ oder .. enthalten"
       },
       "common": {
         "edit": "Bearbeiten",
@@ -2006,7 +2013,8 @@
     "login_failed": "Anmeldung fehlgeschlagen",
     "commercial_mode_restart_required": "Einstellung für den kommerziellen Modus geändert. Bitte starte den Dienst neu, damit sie greift",
     "copy_failed": "Kopieren fehlgeschlagen",
-    "link_copied": "Link in die Zwischenablage kopiert"
+    "link_copied": "Link in die Zwischenablage kopiert",
+    "load_failed": "Laden fehlgeschlagen"
   },
   "language": {
     "switch": "Sprache",
@@ -2508,5 +2516,8 @@
     "remove_pattern": "Regex-Zeile {{row}} entfernen",
     "move_up": "Regex-Zeile {{row}} nach oben",
     "move_down": "Regex-Zeile {{row}} nach unten"
+  },
+  "quota_timeline": {
+    "remaining_percent": "{{percent}} % übrig"
   }
 }

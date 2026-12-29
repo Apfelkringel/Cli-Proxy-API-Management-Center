@@ -190,14 +190,24 @@ function useTooltipController(content: ReactNode, delay: number) {
     const trigger = triggerRef.current;
     const tooltip = tooltipRef.current;
     if (!trigger || !tooltip) return;
+    const triggerRect = trigger.getBoundingClientRect();
+    if (
+      triggerRect.bottom <= 0 ||
+      triggerRect.top >= window.innerHeight ||
+      triggerRect.right <= 0 ||
+      triggerRect.left >= window.innerWidth
+    ) {
+      close();
+      return;
+    }
     setPosition(
       resolveTooltipPosition(
-        trigger.getBoundingClientRect(),
+        triggerRect,
         { width: tooltip.offsetWidth, height: tooltip.offsetHeight },
         { width: window.innerWidth, height: window.innerHeight }
       )
     );
-  }, []);
+  }, [close]);
 
   // Measure and place before paint, so the first visible frame is already positioned.
   useLayoutEffect(() => {

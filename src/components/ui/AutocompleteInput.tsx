@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import {
 import { createPortal } from 'react-dom';
 import { filterAutocompleteOptions, normalizeAutocompleteOptions } from './autocompleteOptions';
 import { IconChevronDown } from './icons';
+import { resolveDropdownStyle } from './selectPosition';
 
 interface AutocompleteInputProps {
   label?: string;
@@ -43,6 +45,11 @@ export function AutocompleteInput({
   id,
   rightElement,
 }: AutocompleteInputProps) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const listboxId = `${inputId}-listbox`;
+  const errorId = error ? `${inputId}-error` : undefined;
+  const hintId = hint ? `${inputId}-hint` : undefined;
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   // Only narrow the list while the user is typing; reopening shows every option again.
@@ -56,6 +63,8 @@ export function AutocompleteInput({
   const filteredOptions = filterAutocompleteOptions(normalizedOptions, value, isTyping);
   const showDropdown = isOpen && filteredOptions.length > 0 && !disabled;
   const dropdownReady = showDropdown && dropdownStyle !== null;
+  const clampedHighlightedIndex =
+    highlightedIndex >= 0 && highlightedIndex < filteredOptions.length ? highlightedIndex : -1;
 
   const openDropdown = () => {
     setIsTyping(false);
@@ -65,10 +74,16 @@ export function AutocompleteInput({
 
   useEffect(() => {
     if (!dropdownReady) return;
-    dropdownRef.current
-      ?.querySelector('[aria-selected="true"]')
-      ?.scrollIntoView({ block: 'nearest' });
-  }, [dropdownReady]);
+    if (clampedHighlightedIndex >= 0) {
+      document
+        .getElementById(`${inputId}-option-${clampedHighlightedIndex}`)
+        ?.scrollIntoView({ block: 'nearest' });
+    } else {
+      dropdownRef.current
+        ?.querySelector('[aria-selected="true"]')
+        ?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [clampedHighlightedIndex, dropdownReady, inputId]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -85,16 +100,9 @@ export function AutocompleteInput({
     const updateDropdownStyle = () => {
       if (!inputWrapRef.current) return;
       const rect = inputWrapRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom - 14;
-      const opensUp = spaceBelow < 200 && rect.top > spaceBelow;
-      setDropdownStyle({
-        position: 'fixed',
-        ...(opensUp ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
-        left: rect.left,
-        width: rect.width,
-        maxHeight: Math.max(0, Math.min(200, opensUp ? rect.top - 14 : spaceBelow)),
-        zIndex: 2010,
-      });
+      setDropdownStyle(
+        resolveDropdownStyle(rect, window.innerWidth, window.innerHeight, rect.width)
+      );
     };
     updateDropdownStyle();
     window.addEventListener('resize', updateDropdownStyle);
@@ -128,31 +136,50 @@ export function AutocompleteInput({
         openDropdown();
         return;
       }
-      setHighlightedIndex((prev) => (prev < filteredOptions.length - 1 ? prev + 1 : prev));
+      setHighlightedIndex((prev) =>
+        prev < filteredOptions.length - 1 ? prev + 1 : filteredOptions.length - 1
+      );
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0));
     } else if (e.key === 'Enter') {
-      if (isOpen && highlightedIndex >= 0 && highlightedIndex < filteredOptions.length) {
+      if (isOpen && clampedHighlightedIndex >= 0) {
         e.preventDefault();
-        handleSelect(filteredOptions[highlightedIndex].value);
+        handleSelect(filteredOptions[clampedHighlightedIndex].value);
       } else if (isOpen) {
         e.preventDefault();
         setIsOpen(false);
       }
     } else if (e.key === 'Escape') {
-      setIsOpen(false);
+      if (isOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsOpen(false);
+      }
     } else if (e.key === 'Tab') {
       setIsOpen(false);
     }
   };
 
+  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined;
+
   return (
     <div className={`form-group ${wrapperClassName}`} ref={containerRef} style={wrapperStyle}>
-      {label && <label htmlFor={id}>{label}</label>}
+      {label && <label htmlFor={inputId}>{label}</label>}
       <div style={{ position: 'relative' }} ref={inputWrapRef}>
         <input
-          id={id}
+          id={inputId}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showDropdown}
+          aria-controls={showDropdown ? listboxId : undefined}
+          aria-activedescendant={
+            showDropdown && clampedHighlightedIndex >= 0
+              ? `${inputId}-option-${clampedHighlightedIndex}`
+              : undefined
+          }
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={describedBy}
           className={`input ${className}`.trim()}
           value={value}
           onChange={handleInputChange}
@@ -162,9 +189,10 @@ export function AutocompleteInput({
           placeholder={placeholder}
           disabled={disabled}
           autoComplete="off"
-          style={{ paddingRight: 32 }}
+          style={{ paddingRight: rightElement ? 56 : 32 }}
         />
         <div
+          aria-hidden="true"
           style={{
             position: 'absolute',
             right: 8,
@@ -192,8 +220,10 @@ export function AutocompleteInput({
           createPortal(
             <div
               ref={dropdownRef}
+              id={listboxId}
               className="autocomplete-dropdown"
               role="listbox"
+              aria-label={label || placeholder}
               style={{
                 backgroundColor: 'var(--bg-secondary)',
                 border: '1px solid var(--border-color)',
@@ -206,14 +236,16 @@ export function AutocompleteInput({
               {filteredOptions.map((opt, index) => (
                 <div
                   key={`${opt.value}-${index}`}
+                  id={`${inputId}-option-${index}`}
                   role="option"
                   aria-selected={opt.value === value}
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => handleSelect(opt.value)}
                   style={{
                     padding: '8px 12px',
                     cursor: 'pointer',
                     backgroundColor:
-                      index === highlightedIndex ? 'var(--bg-tertiary)' : 'transparent',
+                      index === clampedHighlightedIndex ? 'var(--bg-tertiary)' : 'transparent',
                     color: 'var(--text-primary)',
                     display: 'flex',
                     flexDirection: 'column',
@@ -233,8 +265,16 @@ export function AutocompleteInput({
             document.body
           )}
       </div>
-      {hint && <div className="hint">{hint}</div>}
-      {error && <div className="error-box">{error}</div>}
+      {hint && (
+        <div id={hintId} className="hint">
+          {hint}
+        </div>
+      )}
+      {error && (
+        <div id={errorId} className="error-box" role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }

@@ -379,7 +379,9 @@
     "quota_refresh_single": "Refresh quota",
     "quota_refresh_hint": "Refresh quota only for this credential",
     "quota_refresh_success": "Quota refreshed for \"{{name}}\"",
-    "quota_refresh_failed": "Failed to refresh quota for \"{{name}}\": {{message}}"
+    "quota_refresh_failed": "Failed to refresh quota for \"{{name}}\": {{message}}",
+    "delete_title": "Delete File",
+    "priority_invalid": "Priority must be a valid integer"
   },
   "antigravity_subscription": {
     "plan_unknown": "Unknown",
@@ -1084,7 +1086,8 @@
     "search_empty_desc": "Try a different keyword or clear the filters.",
     "double_click_copy_hint": "Double-click to copy raw log line",
     "copy_success": "Log copied to clipboard",
-    "copy_failed": "Copy failed"
+    "copy_failed": "Copy failed",
+    "clear_confirm_title": "Clear Logs"
   },
   "config_management": {
     "title": "Config Panel",
@@ -1609,7 +1612,11 @@
         "payload_replace_invalid_paths": "Enter at least one non-blank JSON path. Paths cannot be combined with a role, all, or positions.",
         "payload_replace_invalid_models": "Add at least one model with a non-empty name and valid conditions.",
         "payload_replace_invalid_replacements": "Add at least one valid replacement. Literal sources cannot be empty. Regex uses Go RE2; an empty replacement deletes the matched text.",
-        "invalid_catalog_source": "Enter an http(s) URL or an absolute file path."
+        "invalid_catalog_source": "Enter an http(s) URL or an absolute file path.",
+        "secret_key_too_long": "Secret key must be at most 72 UTF-8 bytes",
+        "duplicate_key": "Duplicate key is not allowed",
+        "required_field": "This field is required",
+        "invalid_channel": "Channel name cannot contain /, \\, or .."
       },
       "common": {
         "edit": "Edit",
@@ -2006,7 +2013,8 @@
     "login_failed": "Login failed",
     "commercial_mode_restart_required": "Commercial mode setting changed. Please restart the service for it to take effect",
     "copy_failed": "Copy failed",
-    "link_copied": "Link copied to clipboard"
+    "link_copied": "Link copied to clipboard",
+    "load_failed": "Load failed"
   },
   "language": {
     "switch": "Language",
@@ -2021,7 +2029,7 @@
   },
   "theme": {
     "switch": "Theme",
-    "light": "Wool Paper",
+    "light": "Warm Paper",
     "white": "Pure White",
     "dark": "Dark",
     "auto": "Follow system"
@@ -2508,5 +2516,8 @@
     "remove_pattern": "Remove regex row {{row}}",
     "move_up": "Move regex row {{row}} up",
     "move_down": "Move regex row {{row}} down"
+  },
+  "quota_timeline": {
+    "remaining_percent": "{{percent}}% remaining"
   }
 }

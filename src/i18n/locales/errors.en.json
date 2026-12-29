@@ -26,5 +26,7 @@
   "help_rejected": "The message below gives the reason.",
   "cause_other": "Unknown error",
   "help_other": "The log holds the whole request.",
-  "sample": "Based on the newest {{total}} logs."
+  "sample": "Based on the newest {{total}} logs.",
+  "skipped_large": "{{count}} error log(s) skipped (larger than 2 MB)",
+  "sample_notice": "Based on the {{count}} most recent retained error logs"
 }

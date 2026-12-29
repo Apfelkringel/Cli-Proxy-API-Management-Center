@@ -377,7 +377,9 @@
     "quota_refresh_single": "重新整理配額",
     "quota_refresh_hint": "僅重新整理該驗證檔案的配額",
     "quota_refresh_success": "已重新整理「{{name}}」的配額",
-    "quota_refresh_failed": "重新整理「{{name}}」的配額失敗：{{message}}"
+    "quota_refresh_failed": "重新整理「{{name}}」的配額失敗：{{message}}",
+    "delete_title": "刪除檔案",
+    "priority_invalid": "優先級必須是有效整數"
   },
   "antigravity_subscription": {
     "plan_unknown": "未知",
@@ -1077,7 +1079,8 @@
     "search_empty_desc": "嘗試更換關鍵字或清空篩選條件。",
     "double_click_copy_hint": "雙擊複製記錄原文",
     "copy_success": "已複製記錄原文",
-    "copy_failed": "複製失敗"
+    "copy_failed": "複製失敗",
+    "clear_confirm_title": "清除日誌"
   },
   "config_management": {
     "title": "設定面板",
@@ -1602,7 +1605,11 @@
         "payload_replace_invalid_paths": "請至少輸入一個非空的 JSON 路徑。路徑不可與角色、all 或 positions 同時指定。",
         "payload_replace_invalid_models": "請至少新增一個模型，模型名稱不可為空，且條件必須有效。",
         "payload_replace_invalid_replacements": "請至少新增一項有效替換。字面值來源文字不可為空；正規表示式使用 Go RE2。替換文字為空時會刪除符合的文字。",
-        "invalid_catalog_source": "請輸入 http(s) URL 或絕對檔案路徑。"
+        "invalid_catalog_source": "請輸入 http(s) URL 或絕對檔案路徑。",
+        "secret_key_too_long": "金鑰長度不能超過 72 位元組（UTF-8）",
+        "duplicate_key": "不允許重複的鍵名",
+        "required_field": "此欄位為必填項",
+        "invalid_channel": "渠道名稱不能包含 /、\\ 或 .."
       },
       "common": {
         "edit": "編輯",
@@ -1999,7 +2006,8 @@
     "login_failed": "登入失敗",
     "commercial_mode_restart_required": "商業模式開關已變更，請重啟服務後生效",
     "copy_failed": "複製失敗",
-    "link_copied": "已複製"
+    "link_copied": "已複製",
+    "load_failed": "載入失敗"
   },
   "language": {
     "switch": "語言",
@@ -2499,5 +2507,8 @@
     "remove_pattern": "刪除第 {{row}} 列正規規則",
     "move_up": "上移第 {{row}} 列正規規則",
     "move_down": "下移第 {{row}} 列正規規則"
+  },
+  "quota_timeline": {
+    "remaining_percent": "剩餘 {{percent}}%"
   }
 }

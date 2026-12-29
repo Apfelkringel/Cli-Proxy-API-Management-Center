@@ -34,8 +34,13 @@ export function Collapsible({
       onToggle={(event) => {
         if (open === undefined) {
           setUncontrolledOpen(event.currentTarget.open);
+          onToggle?.(event);
+        } else {
+          onToggle?.(event);
+          if (event.currentTarget.open !== open) {
+            event.currentTarget.open = open;
+          }
         }
-        onToggle?.(event);
       }}
       {...rest}
     >

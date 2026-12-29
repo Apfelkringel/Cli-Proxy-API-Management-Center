@@ -108,8 +108,22 @@ export const PageTransition = memo(function PageTransition({
 
   useLayoutEffect(() => {
     if (isAnimating) return;
+    if (currentLayerPathname === location.pathname) {
+      const current = currentLayer?.location;
+      if (
+        current &&
+        (current.search !== location.search ||
+          current.hash !== location.hash ||
+          current.state !== location.state ||
+          current.key !== location.key)
+      ) {
+        setLayers((prev) =>
+          prev.map((layer) => (layer.status === 'current' ? { ...layer, location } : layer))
+        );
+      }
+      return;
+    }
     if (layerKeyOf(location) === currentLayerKey) return;
-    if (currentLayerPathname === location.pathname) return;
     const scrollContainer = resolveScrollContainer();
     const exitScrollOffset = scrollContainer?.scrollTop ?? 0;
     exitScrollOffsetRef.current = exitScrollOffset;

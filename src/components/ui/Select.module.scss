@@ -125,3 +125,10 @@
 .optionHighlighted {
   background: var(--bg-secondary);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .triggerIcon,
+  .option {
+    transition: none;
+  }
+}

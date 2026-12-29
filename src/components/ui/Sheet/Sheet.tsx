@@ -10,8 +10,10 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { prefersReducedMotion } from '@/hooks/motion';
 import { IconX } from '../icons';
-import { FOCUSABLE_SELECTOR, lockScroll, unlockScroll } from '../scrollLock';
+import { isTopOverlay, pushOverlay, removeOverlay } from '../dialogStack';
+import { getTabbableElements, lockScroll, unlockScroll } from '../scrollLock';
 import styles from './Sheet.module.scss';
 
 export type SheetSize = 'md' | 'lg' | 'xl';
@@ -38,6 +40,7 @@ interface SheetProps {
 }
 
 const CLOSE_ANIMATION_DURATION = 280;
+const BASE_SHEET_Z_INDEX = 2000;
 const SIZE_CLASS: Record<SheetSize, string> = {
   md: styles.sizeMd,
   lg: styles.sizeLg,
@@ -62,40 +65,65 @@ export function Sheet({
   const { t } = useTranslation();
   const titleId = useId();
   const descId = useId();
-  const [isVisible, setIsVisible] = useState(false);
+  const overlayId = useId();
+  const [isVisible, setIsVisible] = useState(open);
   const [isClosing, setIsClosing] = useState(false);
+  const [stackDepth, setStackDepth] = useState(0);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onCloseRef = useRef(onClose);
+  const confirmCloseRef = useRef(confirmClose);
+  const confirmingRef = useRef(false);
+  const prevOpenRef = useRef(open);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
 
-  const getFocusableElements = useCallback(() => {
-    if (!sheetRef.current) return [] as HTMLElement[];
-    return Array.from(sheetRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-      (el) => !el.hasAttribute('disabled') && el.tabIndex !== -1
-    );
-  }, []);
-
-  const startClose = useCallback(
-    (notifyParent: boolean) => {
-      if (closeTimerRef.current !== null) return;
-      setIsClosing(true);
-      closeTimerRef.current = window.setTimeout(() => {
-        setIsVisible(false);
-        setIsClosing(false);
-        closeTimerRef.current = null;
-        if (notifyParent) {
-          onClose();
-        }
-      }, CLOSE_ANIMATION_DURATION);
-    },
-    [onClose]
-  );
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
+    confirmCloseRef.current = confirmClose;
+  }, [confirmClose]);
+
+  const restoreFocus = useCallback(() => {
+    const previous = previouslyFocusedRef.current;
+    previouslyFocusedRef.current = null;
+    if (previous && previous.isConnected) {
+      previous.focus({ preventScroll: true });
+    }
+  }, []);
+
+  const getFocusableElements = useCallback(() => getTabbableElements(sheetRef.current), []);
+
+  const startClose = useCallback((notifyParent: boolean) => {
+    if (closeTimerRef.current !== null) return;
+    const duration = prefersReducedMotion() ? 0 : CLOSE_ANIMATION_DURATION;
+    if (duration === 0) {
+      setIsVisible(false);
+      setIsClosing(false);
+      if (notifyParent) {
+        onCloseRef.current();
+      }
+      return;
+    }
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsVisible(false);
+      setIsClosing(false);
+      closeTimerRef.current = null;
+      if (notifyParent) {
+        onCloseRef.current();
+      }
+    }, duration);
+  }, []);
+
+  useEffect(() => {
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = open;
     let cancelled = false;
 
-    if (open) {
+    if (open && !wasOpen) {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
         closeTimerRef.current = null;
@@ -105,7 +133,7 @@ export function Sheet({
         setIsVisible(true);
         setIsClosing(false);
       });
-    } else if (isVisible) {
+    } else if (!open && wasOpen && isVisible) {
       queueMicrotask(() => {
         if (cancelled) return;
         startClose(false);
@@ -118,24 +146,40 @@ export function Sheet({
   }, [open, isVisible, startClose]);
 
   const handleClose = useCallback(async () => {
-    if (confirmClose) {
+    if (closeDisabled || isClosing || confirmingRef.current) return;
+    const confirmFn = confirmCloseRef.current;
+    if (confirmFn) {
+      confirmingRef.current = true;
       try {
-        const ok = await confirmClose();
+        const ok = await confirmFn();
         if (ok === false) return;
       } catch {
         return;
+      } finally {
+        confirmingRef.current = false;
       }
     }
     startClose(true);
-  }, [confirmClose, startClose]);
+  }, [closeDisabled, isClosing, startClose]);
 
   useEffect(() => {
     return () => {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
       }
+      restoreFocus();
     };
-  }, []);
+  }, [restoreFocus]);
+
+  const activeOverlay = open && !isClosing;
+
+  useEffect(() => {
+    if (!activeOverlay) return;
+    const depth = pushOverlay(overlayId);
+    setStackDepth(depth);
+    return () => removeOverlay(overlayId);
+  }, [activeOverlay, overlayId]);
 
   const shouldLockScroll = open || isVisible;
 
@@ -160,17 +204,18 @@ export function Sheet({
 
   useEffect(() => {
     if (open || isVisible) return;
-    previouslyFocusedRef.current?.focus({ preventScroll: true });
-    previouslyFocusedRef.current = null;
-  }, [isVisible, open]);
+    restoreFocus();
+  }, [isVisible, open, restoreFocus]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!activeOverlay) return;
     const handleKey = (event: KeyboardEvent) => {
+      if (!isTopOverlay(overlayId)) return;
+
       if (event.key === 'Escape') {
-        if (closeDisabled) return;
+        if (event.defaultPrevented || closeDisabled) return;
         event.preventDefault();
-        handleClose();
+        void handleClose();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -183,6 +228,12 @@ export function Sheet({
       const firstEl = focusables[0];
       const lastEl = focusables[focusables.length - 1];
       const active = document.activeElement as HTMLElement | null;
+      const insideSheet = active !== null && sheetRef.current?.contains(active);
+      if (!insideSheet) {
+        event.preventDefault();
+        (event.shiftKey ? lastEl : firstEl).focus();
+        return;
+      }
       if (event.shiftKey) {
         if (active === firstEl || active === sheetRef.current) {
           event.preventDefault();
@@ -197,7 +248,7 @@ export function Sheet({
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [closeDisabled, getFocusableElements, handleClose, open]);
+  }, [activeOverlay, closeDisabled, getFocusableElements, handleClose, overlayId]);
 
   if (!open && !isVisible) return null;
 
@@ -210,10 +261,12 @@ export function Sheet({
   const content = (
     <div
       className={overlayCls}
+      style={{ zIndex: BASE_SHEET_Z_INDEX + stackDepth * 2 }}
+      inert={isClosing || undefined}
       role="presentation"
       onMouseDown={(e) => {
-        if (closeDisabled) return;
-        if (e.target === e.currentTarget) handleClose();
+        if (closeDisabled || isClosing) return;
+        if (e.target === e.currentTarget) void handleClose();
       }}
     >
       <div
@@ -230,7 +283,7 @@ export function Sheet({
         <button
           type="button"
           className={styles.closeBtn}
-          onClick={closeDisabled ? undefined : handleClose}
+          onClick={closeDisabled ? undefined : () => void handleClose()}
           disabled={closeDisabled}
           aria-label={t('common.close')}
         >

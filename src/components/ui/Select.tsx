@@ -145,8 +145,15 @@ export function Select({
     () => options.findIndex((option) => option.value === value),
     [options, value]
   );
+
+  useEffect(() => {
+    if (!isOpen) {
+      setHighlightedIndex(-1);
+    }
+  }, [isOpen]);
+
   const resolvedHighlightedIndex =
-    highlightedIndex >= 0
+    highlightedIndex >= 0 && highlightedIndex < options.length
       ? highlightedIndex
       : selectedIndex >= 0
         ? selectedIndex
@@ -265,6 +272,7 @@ export function Select({
               id={`${selectId}-option-${index}`}
               type="button"
               role="option"
+              tabIndex={-1}
               aria-selected={active}
               className={`${styles.option} ${active ? styles.optionActive : ''} ${highlighted ? styles.optionHighlighted : ''}`.trim()}
               onMouseEnter={() => setHighlightedIndex(index)}
@@ -288,6 +296,7 @@ export function Select({
           id={selectId}
           ref={triggerRef}
           type="button"
+          role="combobox"
           className={`${styles.trigger} ${size === 'sm' ? styles.triggerSm : ''}`.trim()}
           onClick={disabled ? undefined : () => setOpen((prev) => !prev)}
           onKeyDown={handleKeyDown}

@@ -56,6 +56,7 @@ export function Input({
           aria-invalid={Boolean(error) || rest['aria-invalid']}
           aria-describedby={describedBy}
           {...rest}
+          style={rightElement ? { paddingRight: 36, ...rest.style } : rest.style}
         />
         {rightElement && (
           <div
@@ -76,7 +77,7 @@ export function Input({
         </div>
       )}
       {error && (
-        <div id={errorId} className="error-box">
+        <div id={errorId} className="error-box" role="alert">
           {error}
         </div>
       )}

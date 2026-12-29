@@ -26,5 +26,7 @@
   "help_rejected": "Die Meldung unten nennt den Grund.",
   "cause_other": "Unbekannter Fehler",
   "help_other": "Im Protokoll steht die ganze Anfrage.",
-  "sample": "Ausgewertet sind die neuesten {{total}} Protokolle."
+  "sample": "Ausgewertet sind die neuesten {{total}} Protokolle.",
+  "skipped_large": "{{count}} Fehlerprotokoll(e) übersprungen (größer als 2 MB)",
+  "sample_notice": "Basiert auf den {{count}} zuletzt gespeicherten Fehlerprotokollen"
 }
