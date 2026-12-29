@@ -112,10 +112,15 @@ describe('Wave 1 core foundational fixes', () => {
     expect(isSupportedTheme('system')).toBe(false);
   });
 
-  test('enrichApiErrorFromBlob extracts plain-text and JSON error messages from blobs', async () => {
+  test('enrichApiErrorFromBlob extracts JSON errors and rejects raw HTML error pages', async () => {
+    const htmlErr = new Error('original 502') as ApiError;
+    htmlErr.data = new Blob(['<html>Bad gateway</html>'], { type: 'text/html' });
+    await enrichApiErrorFromBlob(htmlErr, undefined, { allowPlainText: true });
+    expect(htmlErr.message).toBe('original 502');
+
     const plainErr = new Error('Request failed with status code 404') as ApiError;
     plainErr.data = new Blob(['file not found'], { type: 'text/plain' });
-    await enrichApiErrorFromBlob(plainErr);
+    await enrichApiErrorFromBlob(plainErr, undefined, { allowPlainText: true });
     expect(plainErr.message).toBe('file not found');
 
     const jsonErr = new Error('Request failed') as ApiError;

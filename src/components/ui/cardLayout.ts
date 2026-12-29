@@ -21,12 +21,20 @@ export const readCardLayout = (
   storageKey: string,
   fallback: CardLayout = DEFAULT_CARD_LAYOUT
 ): CardLayout => {
-  const stored = optionalLocalStorage.getItem(storageKey);
-  return isCardLayout(stored) ? stored : fallback;
+  try {
+    const stored = optionalLocalStorage.getItem(storageKey);
+    return isCardLayout(stored) ? stored : fallback;
+  } catch {
+    return fallback;
+  }
 };
 
 export const writeCardLayout = (storageKey: string, layout: CardLayout) => {
-  optionalLocalStorage.setItem(storageKey, layout);
+  try {
+    optionalLocalStorage.setItem(storageKey, layout);
+  } catch {
+    // Ignore storage write failures when persistence is unavailable.
+  }
 };
 
 /** Loading cards may grow to avoid overlap, but only settled cards may shrink. */

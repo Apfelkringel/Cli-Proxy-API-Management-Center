@@ -42,16 +42,17 @@ export const parseApiErrorResponse = (
 
 /**
  * Enrich an ApiError whose response body was requested as a Blob (or custom text reader)
- * so human-readable JSON or plain-text error messages from the backend are preserved.
+ * so human-readable JSON (or opted-in non-HTML plain-text) error messages from the backend are preserved.
  */
 export const enrichApiErrorFromBlob = async (
   error: unknown,
-  readStream?: (stream: ReadableStream<Uint8Array>) => Promise<string>
+  readStream?: (stream: ReadableStream<Uint8Array>) => Promise<string>,
+  options?: { allowPlainText?: boolean }
 ): Promise<void> => {
   if (!(error instanceof Error)) return;
   const apiError = error as ApiError;
   const body = apiError.data ?? apiError.details;
-  let text = '';
+  let text: string;
   try {
     if (body instanceof Blob) {
       text = await body.text();
@@ -72,6 +73,8 @@ export const enrichApiErrorFromBlob = async (
     apiError.message = parsed.message;
     if (parsed.apiCode !== undefined) apiError.apiCode = parsed.apiCode;
   } catch {
-    apiError.message = trimmed;
+    if (options?.allowPlainText && !/^<[!a-z]/i.test(trimmed)) {
+      apiError.message = trimmed;
+    }
   }
 };

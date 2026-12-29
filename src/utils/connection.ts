@@ -46,6 +46,9 @@ export const computeApiUrl = (base: string): string => {
 
 export const detectApiBaseFromLocation = (): string => {
   const fallback = `http://localhost:${DEFAULT_API_PORT}`;
+  if (typeof window === 'undefined' || !window.location) {
+    return fallback;
+  }
   try {
     const { protocol, hostname, port } = window.location;
     if ((protocol !== 'http:' && protocol !== 'https:') || !hostname) {

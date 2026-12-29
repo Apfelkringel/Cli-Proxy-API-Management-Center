@@ -259,9 +259,7 @@ export function LoginPage() {
           <header className={styles.topBar}>
             <div className={styles.brandMark}>
               <img src={BRAND_LOGO} alt="" className={styles.brandLogo} />
-              <span className={styles.brandName} title={BRAND_NAME}>
-                {BRAND_NAME}
-              </span>
+              <span className={styles.brandName}>{BRAND_NAME}</span>
             </div>
             <Select
               className={styles.languageSelect}
