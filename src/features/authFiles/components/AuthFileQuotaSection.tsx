@@ -14,6 +14,7 @@ import { getQuotaCacheKey } from '@/utils/quota/identity';
 import type { QuotaProviderType } from '@/features/authFiles/constants';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { IconRefreshCw } from '@/components/ui/icons';
 import { quotaSnapshots } from '@/features/quota/quotaSnapshot';
 import { bindQuotaClasses } from '@/features/quota/types';
@@ -137,7 +138,6 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
         onClick={() => resetQuota(file, adapter)}
         disabled={!canUseResetQuota}
         loading={resettingQuota}
-        title={t('codex_quota.reset_button')}
         aria-label={t('codex_quota.reset_button')}
       >
         {!resettingQuota && <IconRefreshCw size={14} />}
@@ -187,19 +187,20 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
             </span>
           )}
           {showRefreshQuotaAction && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={styles.quotaRefreshButton}
-              onClick={() => void refreshQuotaForFile()}
-              disabled={!canRefreshQuota || quotaStatus === 'loading'}
-              loading={quotaStatus === 'loading'}
-              title={t('auth_files.quota_refresh_hint')}
-              aria-label={t('auth_files.quota_refresh_single')}
-            >
-              {quotaStatus !== 'loading' && <IconRefreshCw size={14} />}
-            </Button>
+            <Tooltip content={t('auth_files.quota_refresh_hint')}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={styles.quotaRefreshButton}
+                onClick={() => void refreshQuotaForFile()}
+                disabled={!canRefreshQuota || quotaStatus === 'loading'}
+                loading={quotaStatus === 'loading'}
+                aria-label={t('auth_files.quota_refresh_single')}
+              >
+                {quotaStatus !== 'loading' && <IconRefreshCw size={14} />}
+              </Button>
+            </Tooltip>
           )}
         </div>
       )}

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Tooltip } from '@/components/ui/Tooltip';
 import type { AuthFileModelItem } from '@/features/authFiles/constants';
 import { isModelExcluded } from '@/features/authFiles/constants';
 import styles from './AuthFileModelsModal.module.scss';
@@ -55,32 +56,32 @@ export function AuthFileModelsModal(props: AuthFileModelsModalProps) {
         <div className={styles.list}>
           {models.map((model) => {
             const excludedModel = isModelExcluded(model.id, fileType, excluded);
+            const hint = excludedModel
+              ? t('auth_files.models_excluded_hint', {
+                  defaultValue: '此 OAuth 模型已被禁用',
+                })
+              : t('common.copy', { defaultValue: '点击复制' });
             return (
-              <div
-                key={model.id}
-                className={`${styles.item} ${excludedModel ? styles.itemExcluded : ''}`}
-                onClick={() => {
-                  onCopyText(model.id);
-                }}
-                title={
-                  excludedModel
-                    ? t('auth_files.models_excluded_hint', {
-                        defaultValue: '此 OAuth 模型已被禁用',
-                      })
-                    : t('common.copy', { defaultValue: '点击复制' })
-                }
-              >
-                <span className={styles.modelId}>{model.id}</span>
-                {model.display_name && model.display_name !== model.id && (
-                  <span className={styles.modelDisplayName}>{model.display_name}</span>
-                )}
-                {model.type && <span className={styles.modelType}>{model.type}</span>}
-                {excludedModel && (
-                  <span className={styles.excludedBadge}>
-                    {t('auth_files.models_excluded_badge', { defaultValue: '已禁用' })}
-                  </span>
-                )}
-              </div>
+              <Tooltip key={model.id} content={hint}>
+                <button
+                  type="button"
+                  className={`${styles.item} ${excludedModel ? styles.itemExcluded : ''}`}
+                  onClick={() => {
+                    onCopyText(model.id);
+                  }}
+                >
+                  <span className={styles.modelId}>{model.id}</span>
+                  {model.display_name && model.display_name !== model.id && (
+                    <span className={styles.modelDisplayName}>{model.display_name}</span>
+                  )}
+                  {model.type && <span className={styles.modelType}>{model.type}</span>}
+                  {excludedModel && (
+                    <span className={styles.excludedBadge}>
+                      {t('auth_files.models_excluded_badge', { defaultValue: '已禁用' })}
+                    </span>
+                  )}
+                </button>
+              </Tooltip>
             );
           })}
         </div>

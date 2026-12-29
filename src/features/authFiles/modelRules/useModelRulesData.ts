@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiClient, authFilesApi } from '@/services/api';
+import { useAuthStore } from '@/stores';
 import type { AuthFileItem, OAuthModelAliasEntry } from '@/types';
 import { getErrorMessage } from '@/utils/helpers';
 import type { AuthFileModelItem } from '../constants';
@@ -95,13 +96,28 @@ export type ProviderCatalog = Record<
 export function useProviderModelCatalog(providers: readonly string[], enabled = true) {
   const [catalog, setCatalog] = useState<ProviderCatalog>({});
   const [retryTick, setRetryTick] = useState(0);
+  const [connectionTick, setConnectionTick] = useState(0);
   const requestedRef = useRef(new Set<string>());
+  const connectionRevisionRef = useRef(apiClient.getConnectionRevision());
   const mountedRef = useRef(true);
 
   useEffect(() => {
     mountedRef.current = true;
+    const unsubscribe = useAuthStore.subscribe((current, previous) => {
+      if (
+        current.apiBase !== previous.apiBase ||
+        current.managementKey !== previous.managementKey ||
+        current.isAuthenticated !== previous.isAuthenticated
+      ) {
+        connectionRevisionRef.current = apiClient.getConnectionRevision();
+        requestedRef.current.clear();
+        setCatalog({});
+        setConnectionTick((value) => value + 1);
+      }
+    });
     return () => {
       mountedRef.current = false;
+      unsubscribe();
     };
   }, []);
 
@@ -117,6 +133,11 @@ export function useProviderModelCatalog(providers: readonly string[], enabled = 
   useEffect(() => {
     if (!enabled || !providerKeys) return;
     const connection = apiClient.getConnectionRevision();
+    if (connectionRevisionRef.current !== connection) {
+      connectionRevisionRef.current = connection;
+      requestedRef.current.clear();
+      setCatalog({});
+    }
     const pending = providerKeys.split('\n').filter((key) => !requestedRef.current.has(key));
     if (pending.length === 0) return;
 
@@ -141,7 +162,7 @@ export function useProviderModelCatalog(providers: readonly string[], enabled = 
           setCatalog((current) => ({ ...current, [key]: entry }));
         });
     });
-  }, [enabled, providerKeys, retryTick]);
+  }, [connectionTick, enabled, providerKeys, retryTick]);
 
   const retry = useCallback((provider: string) => {
     requestedRef.current.delete(normalizeProviderKey(provider));

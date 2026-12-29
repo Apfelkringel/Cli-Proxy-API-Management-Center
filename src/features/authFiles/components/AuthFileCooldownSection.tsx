@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { IconChevronDown, IconRefreshCw } from '@/components/ui/icons';
-import { InfoTip } from '@/components/ui/Tooltip';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
 import type { AuthFileCooldownSnapshot } from '@/types/authFile';
 import { createSharedClock } from '@/utils/time/sharedClock';
 import { formatDateTimeValue } from '@/utils/format';
@@ -138,17 +138,18 @@ function CooldownDetails({
             />
           </p>
           {onReset && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onReset}
-              loading={resetting}
-              disabled={resetDisabled}
-              title={t('auth_files.cooldown_reset_hint')}
-            >
-              {!resetting && <IconRefreshCw size={14} />}
-              {t('auth_files.cooldown_reset_button')}
-            </Button>
+            <Tooltip content={t('auth_files.cooldown_reset_hint')}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onReset}
+                loading={resetting}
+                disabled={resetDisabled}
+              >
+                {!resetting && <IconRefreshCw size={14} />}
+                {t('auth_files.cooldown_reset_button')}
+              </Button>
+            </Tooltip>
           )}
         </div>
       </div>

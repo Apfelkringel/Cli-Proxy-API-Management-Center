@@ -37,12 +37,19 @@ export interface OAuthCancelResponse {
   cancelled: boolean;
 }
 
+export interface OAuthStatusResponse {
+  status: 'ok' | 'wait' | 'error';
+  error?: string;
+  adopted?: boolean;
+  adoption_error?: string;
+  verification_error?: string;
+}
+
 const WEBUI_SUPPORTED = new Set<string>([
   'codex',
   'claude',
   'antigravity',
   'google-ultra',
-  'xai',
   'devin',
 ]);
 
@@ -96,7 +103,7 @@ export const oauthApi = {
   },
 
   getAuthStatus: (state: string, signal?: AbortSignal) =>
-    apiClient.get<{ status: 'ok' | 'wait' | 'error'; error?: string }>(`/oauth/status`, {
+    apiClient.get<OAuthStatusResponse>(`/oauth/status`, {
       params: { state },
       ...(signal ? { signal } : {}),
     }),

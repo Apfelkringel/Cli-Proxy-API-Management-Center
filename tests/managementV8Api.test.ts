@@ -81,12 +81,16 @@ describe('v8 management API contracts', () => {
     }
   });
 
-  test('OAuth configuration reads direct maps and writes direct provider lists', async () => {
+  test('OAuth configuration reads root config maps and writes direct provider lists', async () => {
     const get = mock('get', {
-      codex: [
-        { name: 'source', alias: 'alias', 'force-mapping': false },
-        { name: 'camel', alias: 'camel-alias', forceMapping: true },
-      ],
+      oauth: {
+        'model-alias': {
+          codex: [
+            { name: 'source', alias: 'alias', 'force-mapping': false },
+            { name: 'camel', alias: 'camel-alias', forceMapping: true },
+          ],
+        },
+      },
     });
     const put = mock('put');
     mockConfigRead();
@@ -95,7 +99,7 @@ describe('v8 management API contracts', () => {
       { name: 'camel', alias: 'camel-alias', forceMapping: true },
     ];
     expect(await authFilesApi.getOauthModelAlias()).toEqual({ codex: aliases });
-    expect(get).toHaveBeenLastCalledWith('/config/oauth/model-alias');
+    expect(get).toHaveBeenLastCalledWith('/config');
     await authFilesApi.saveOauthModelAlias('codex', aliases);
     expect(put).toHaveBeenLastCalledWith(
       '/config/oauth/model-alias',
@@ -107,9 +111,9 @@ describe('v8 management API contracts', () => {
       },
       conditional
     );
-    get.mockResolvedValue({ codex: ['blocked'] });
+    get.mockResolvedValue({ oauth: { 'excluded-models': { codex: ['blocked'] } } });
     expect(await authFilesApi.getOauthExcludedModels()).toEqual({ codex: ['blocked'] });
-    expect(get).toHaveBeenLastCalledWith('/config/oauth/excluded-models');
+    expect(get).toHaveBeenLastCalledWith('/config');
     await authFilesApi.saveOauthExcludedModels('codex', ['blocked']);
     expect(put).toHaveBeenLastCalledWith(
       '/config/oauth/excluded-models',

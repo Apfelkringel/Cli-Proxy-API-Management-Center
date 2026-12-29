@@ -15,15 +15,17 @@ import {
   createAuthFileRefreshPending,
   refreshAllAuthFiles,
   refreshAuthFile,
+  resetAuthFileRefreshPending,
   type AuthFileRefreshDeps,
 } from '@/features/authFiles/refreshActions';
 import {
   batchSetAuthFileStatus,
   createAuthFileStatusPending,
+  resetAuthFileStatusPending,
   toggleAuthFileStatus,
   type AuthFileStatusDeps,
 } from '@/features/authFiles/statusActions';
-import { useNotificationStore } from '@/stores';
+import { useAuthStore, useNotificationStore } from '@/stores';
 import type { AuthFileItem } from '@/types';
 import { formatFileSize } from '@/utils/format';
 import { MAX_AUTH_FILE_SIZE } from '@/utils/constants';
@@ -59,6 +61,7 @@ export type UseAuthFilesDataResult = {
   handleRefreshAllCredentials: () => void;
   cooldownResetting: Record<string, boolean>;
   batchStatusUpdating: boolean;
+  batchDownloading: boolean;
   fileInputRef: RefObject<HTMLInputElement | null>;
   loadFiles: (options?: LoadFilesOptions) => Promise<void>;
   handleUploadClick: () => void;
@@ -98,12 +101,19 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const closeRefreshResults = useCallback(() => setRefreshResults(null), []);
   const [cooldownResetting, setCooldownResetting] = useState<Record<string, boolean>>({});
   const [batchStatusUpdating, setBatchStatusUpdating] = useState(false);
+  const [batchDownloading, setBatchDownloading] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const uploadPendingRef = useRef(false);
+  const uploadPendingRevisionRef = useRef<number | null>(null);
+  const deletingRevisionRef = useRef<number | null>(null);
+  const deletingAllRevisionRef = useRef<number | null>(null);
+  const batchDownloadRevisionRef = useRef<number | null>(null);
   const refreshPendingRef = useRef(createAuthFileRefreshPending());
-  const cooldownResetPendingRef = useRef<Set<string>>(new Set());
+  const cooldownResetPendingRef = useRef<{ revision: number; keys: Set<string> }>({
+    revision: -1,
+    keys: new Set(),
+  });
   const statusPendingRef = useRef(createAuthFileStatusPending());
   /** 列表请求代号：变更操作会使在途响应过期，防止旧轮询复活已删/已改文件。 */
   const loadRequestIdRef = useRef(0);
@@ -111,6 +121,38 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
     loadRequestIdRef.current += 1;
     setLoading(false);
     setRefreshing(false);
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = useAuthStore.subscribe((current, previous) => {
+      if (
+        current.apiBase !== previous.apiBase ||
+        current.managementKey !== previous.managementKey ||
+        current.isAuthenticated !== previous.isAuthenticated
+      ) {
+        const nextRevision = apiClient.getConnectionRevision();
+        loadRequestIdRef.current += 1;
+        uploadPendingRevisionRef.current = null;
+        deletingRevisionRef.current = null;
+        deletingAllRevisionRef.current = null;
+        batchDownloadRevisionRef.current = null;
+        cooldownResetPendingRef.current = { revision: nextRevision, keys: new Set() };
+        resetAuthFileRefreshPending(refreshPendingRef.current, nextRevision);
+        resetAuthFileStatusPending(statusPendingRef.current, nextRevision);
+        setUploading(false);
+        setDeleting(null);
+        setDeletingAll(false);
+        setBatchDownloading(false);
+        setCooldownResetting({});
+        setManualRefreshing({});
+        setRefreshingAllCredentials(false);
+        setRefreshResults(null);
+        setStatusUpdating({});
+        setBatchStatusUpdating(false);
+        setSelectedFiles(new Set());
+      }
+    });
+    return unsubscribe;
   }, []);
   const onFilesMutatedRef = useRef(onFilesMutated);
   useEffect(() => {
@@ -162,6 +204,24 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
 
   const deselectAll = useCallback(() => {
     setSelectedFiles(new Set());
+  }, []);
+
+  const deselectNames = useCallback((names: Iterable<string>) => {
+    const removeSet = new Set(names);
+    if (removeSet.size === 0) return;
+    setSelectedFiles((prev) => {
+      if (prev.size === 0) return prev;
+      let changed = false;
+      const next = new Set<string>();
+      prev.forEach((name) => {
+        if (removeSet.has(name)) {
+          changed = true;
+        } else {
+          next.add(name);
+        }
+      });
+      return changed ? next : prev;
+    });
   }, []);
 
   const applyDeletedFiles = useCallback(
@@ -244,7 +304,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   );
 
   const handleUploadClick = useCallback(() => {
-    if (uploadPendingRef.current) return;
+    if (uploadPendingRevisionRef.current === apiClient.getConnectionRevision()) return;
     fileInputRef.current?.click();
   }, []);
 
@@ -259,7 +319,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
       const oversizedFiles: string[] = [];
 
       filesToUpload.forEach((file) => {
-        if (!file.name.endsWith('.json')) {
+        if (!file.name.toLowerCase().endsWith('.json')) {
           invalidFiles.push(file.name);
           return;
         }
@@ -284,13 +344,13 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
         event.target.value = '';
         return;
       }
-      if (uploadPendingRef.current) {
+      const revision = apiClient.getConnectionRevision();
+      if (uploadPendingRevisionRef.current === revision) {
         event.target.value = '';
         return;
       }
 
-      const revision = apiClient.getConnectionRevision();
-      uploadPendingRef.current = true;
+      uploadPendingRevisionRef.current = revision;
       setUploading(true);
       try {
         const result = await authFilesApi.uploadFiles(validFiles);
@@ -318,8 +378,12 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
         const errorMessage = err instanceof Error ? err.message : 'Unknown error';
         showNotification(`${t('notification.upload_failed')}: ${errorMessage}`, 'error');
       } finally {
-        uploadPendingRef.current = false;
-        setUploading(false);
+        if (uploadPendingRevisionRef.current === revision) {
+          uploadPendingRevisionRef.current = null;
+        }
+        if (revision === apiClient.getConnectionRevision()) {
+          setUploading(false);
+        }
         event.target.value = '';
       }
     },
@@ -329,13 +393,20 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const handleDelete = useCallback(
     (name: string) => {
       const revision = apiClient.getConnectionRevision();
+      if (deletingRevisionRef.current === revision) return;
       showConfirmation({
-        title: t('auth_files.delete_title', { defaultValue: 'Delete File' }),
+        title: t('auth_files.delete_title'),
         message: t('auth_files.delete_confirm', { name }),
         variant: 'danger',
         confirmText: t('common.confirm'),
         onConfirm: async () => {
-          if (revision !== apiClient.getConnectionRevision()) return;
+          if (
+            revision !== apiClient.getConnectionRevision() ||
+            deletingRevisionRef.current === revision
+          ) {
+            return;
+          }
+          deletingRevisionRef.current = revision;
           setDeleting(name);
           try {
             const result = await authFilesApi.deleteFile(name);
@@ -352,7 +423,12 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
             const errorMessage = err instanceof Error ? err.message : '';
             showNotification(`${t('notification.delete_failed')}: ${errorMessage}`, 'error');
           } finally {
-            setDeleting(null);
+            if (deletingRevisionRef.current === revision) {
+              deletingRevisionRef.current = null;
+            }
+            if (revision === apiClient.getConnectionRevision()) {
+              setDeleting(null);
+            }
           }
         },
       });
@@ -407,15 +483,18 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const handleCooldownReset = useCallback(
     (item: AuthFileItem) => {
       const authIndex = String(item.authIndex ?? '').trim();
+      const connectionRevision = apiClient.getConnectionRevision();
+      if (cooldownResetPendingRef.current.revision !== connectionRevision) {
+        cooldownResetPendingRef.current = { revision: connectionRevision, keys: new Set() };
+      }
       if (
         !authIndex ||
         !item.cooldownSnapshot?.records?.length ||
-        cooldownResetPendingRef.current.has(authIndex)
+        cooldownResetPendingRef.current.keys.has(authIndex)
       ) {
         return;
       }
 
-      const connectionRevision = apiClient.getConnectionRevision();
       showConfirmation({
         title: t('auth_files.cooldown_reset_title'),
         message: t('auth_files.cooldown_reset_confirm', { name: item.name }),
@@ -424,11 +503,15 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
         onConfirm: async () => {
           if (
             connectionRevision !== apiClient.getConnectionRevision() ||
-            cooldownResetPendingRef.current.has(authIndex)
+            (cooldownResetPendingRef.current.revision === connectionRevision &&
+              cooldownResetPendingRef.current.keys.has(authIndex))
           ) {
             return;
           }
-          cooldownResetPendingRef.current.add(authIndex);
+          if (cooldownResetPendingRef.current.revision !== connectionRevision) {
+            cooldownResetPendingRef.current = { revision: connectionRevision, keys: new Set() };
+          }
+          cooldownResetPendingRef.current.keys.add(authIndex);
           setCooldownResetting((prev) => ({ ...prev, [authIndex]: true }));
 
           try {
@@ -462,13 +545,17 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
               'error'
             );
           } finally {
-            cooldownResetPendingRef.current.delete(authIndex);
-            setCooldownResetting((prev) => {
-              if (!prev[authIndex]) return prev;
-              const next = { ...prev };
-              delete next[authIndex];
-              return next;
-            });
+            if (cooldownResetPendingRef.current.revision === connectionRevision) {
+              cooldownResetPendingRef.current.keys.delete(authIndex);
+            }
+            if (connectionRevision === apiClient.getConnectionRevision()) {
+              setCooldownResetting((prev) => {
+                if (!prev[authIndex]) return prev;
+                const next = { ...prev };
+                delete next[authIndex];
+                return next;
+              });
+            }
           }
         },
       });
@@ -499,54 +586,73 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const batchSetStatus = useCallback(
     (names: string[], enabled: boolean) =>
       batchSetAuthFileStatus(
-        { ...statusDeps, deselectAll },
+        { ...statusDeps, deselectNames },
         statusPendingRef.current,
         files,
         names,
         enabled
       ),
-    [deselectAll, files, statusDeps]
+    [deselectNames, files, statusDeps]
   );
 
   const batchDownload = useCallback(
     async (names: string[]) => {
-      if (!names.length) return;
-      const result = await downloadAuthFiles(names);
-      if (!result) return;
-      const successCount = result.success;
-      const failCount = result.failures.length;
+      const uniqueNames = Array.from(new Set(names));
+      const revision = apiClient.getConnectionRevision();
+      if (!uniqueNames.length || batchDownloadRevisionRef.current === revision) return;
+      batchDownloadRevisionRef.current = revision;
+      setBatchDownloading(true);
+      try {
+        const result = await downloadAuthFiles(uniqueNames);
+        if (!result || revision !== apiClient.getConnectionRevision()) return;
+        const successCount = result.success;
+        const failCount = result.failures.length;
 
-      if (failCount === 0) {
-        showNotification(
-          t('auth_files.batch_download_success', { count: successCount }),
-          'success'
-        );
-      } else {
-        showNotification(
-          t('auth_files.batch_download_partial', { success: successCount, failed: failCount }),
-          'warning'
-        );
+        if (failCount === 0) {
+          showNotification(
+            t('auth_files.batch_download_success', { count: successCount }),
+            'success'
+          );
+        } else {
+          showNotification(
+            t('auth_files.batch_download_partial', { success: successCount, failed: failCount }),
+            'warning'
+          );
+        }
+
+        // Only remove processed files so selections made while downloading stay intact.
+        deselectNames(uniqueNames);
+      } finally {
+        if (batchDownloadRevisionRef.current === revision) {
+          batchDownloadRevisionRef.current = null;
+        }
+        if (revision === apiClient.getConnectionRevision()) {
+          setBatchDownloading(false);
+        }
       }
-
-      // 与 batchSetStatus 保持一致：批量动作完成后清空选择
-      deselectAll();
     },
-    [deselectAll, showNotification, t]
+    [deselectNames, showNotification, t]
   );
 
   const batchDelete = useCallback(
     (names: string[]) => {
       const uniqueNames = Array.from(new Set(names));
-      if (uniqueNames.length === 0) return;
-
       const revision = apiClient.getConnectionRevision();
+      if (uniqueNames.length === 0 || deletingAllRevisionRef.current === revision) return;
+
       showConfirmation({
         title: t('common.delete'),
         message: t('auth_files.batch_delete_confirm', { count: uniqueNames.length }),
         variant: 'danger',
         confirmText: t('common.confirm'),
         onConfirm: async () => {
-          if (revision !== apiClient.getConnectionRevision()) return;
+          if (
+            revision !== apiClient.getConnectionRevision() ||
+            deletingAllRevisionRef.current === revision
+          ) {
+            return;
+          }
+          deletingAllRevisionRef.current = revision;
           setDeletingAll(true);
           try {
             const result = await authFilesApi.deleteFiles(uniqueNames);
@@ -566,7 +672,12 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
             const errorMessage = err instanceof Error ? err.message : '';
             showNotification(`${t('notification.delete_failed')}: ${errorMessage}`, 'error');
           } finally {
-            setDeletingAll(false);
+            if (deletingAllRevisionRef.current === revision) {
+              deletingAllRevisionRef.current = null;
+            }
+            if (revision === apiClient.getConnectionRevision()) {
+              setDeletingAll(false);
+            }
           }
         },
       });
@@ -593,6 +704,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
     handleRefreshAllCredentials,
     cooldownResetting,
     batchStatusUpdating,
+    batchDownloading,
     fileInputRef,
     loadFiles,
     handleUploadClick,

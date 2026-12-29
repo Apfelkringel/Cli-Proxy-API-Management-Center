@@ -111,7 +111,6 @@ export function AuthFilesToolbar(props: AuthFilesToolbarProps) {
           className={`${styles.displayButton} ${displaySettingsOpen ? styles.displayButtonActive : ''}`}
           aria-expanded={displaySettingsOpen}
           aria-controls="auth-files-display-settings"
-          title={t('auth_files.display_options_label')}
           onClick={() => setDisplaySettingsOpen((open) => !open)}
         >
           <IconSlidersHorizontal size={16} />

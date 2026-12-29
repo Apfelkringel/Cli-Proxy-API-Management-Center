@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui/Modal';
-import { InfoTip } from '@/components/ui/Tooltip';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
 import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
 import { getAuthFileIcon } from '@/features/authFiles/constants';
 import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
-import { createOAuthAttempts } from '@/features/oauth/oauthAttempts';
-import { validateDevinCallback } from '@/features/oauth/devinOAuth';
+import { validateRecoveryCallback } from '@/features/authFiles/recoveryValue';
+import { createOAuthAttempts, type OAuthAttempt } from '@/features/oauth/oauthAttempts';
 import { splitAuthUrl } from '@/features/oauth/flowView';
 import { CopyButton } from '@/features/oauth/components/CopyButton';
 import { DialogTitle } from '@/features/oauth/components/OAuthFlowDialog';
@@ -16,6 +16,7 @@ import { apiClient } from '@/services/api/client';
 import { useAuthStore, useThemeStore } from '@/stores';
 import type { AuthFileItem } from '@/types/authFile';
 import { getErrorMessage } from '@/utils/helpers';
+import { isSafeHttpUrl } from '@/utils/safeUrl';
 import styles from './CredentialRecoveryDialog.module.scss';
 
 type Login = { state: string; url: string; code?: string };
@@ -44,9 +45,12 @@ export function CredentialRecoveryDialog({
   const [phase, setPhase] = useState<Phase>('starting');
   const [login, setLogin] = useState<Login>();
   const [error, setError] = useState('');
+  const [pollError, setPollError] = useState('');
   const [callback, setCallback] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
+  const submittingRef = useRef(false);
+  const cancelSessionRef = useRef<() => void>(() => {});
   const [attempts] = useState(() =>
     createOAuthAttempts({
       setTimeout: (cb, ms) => window.setTimeout(cb, ms),
@@ -75,15 +79,55 @@ export function CredentialRecoveryDialog({
     return unsubscribe;
   }, [attempts, onClose, revision]);
 
+  const startStatusPolling = (
+    attempt: OAuthAttempt,
+    api: ReturnType<typeof captureCredentialRecovery>,
+    state: string,
+    isCurrent: () => boolean
+  ) => {
+    const fail = (message: string) => {
+      if (!isCurrent()) return;
+      setPollError('');
+      setError(message);
+      setPhase('error');
+    };
+    attempt.poll(
+      () => api.status(state, attempt.signal),
+      (status) => {
+        if (!isCurrent()) return false;
+        if (status.status === 'wait') {
+          setPollError('');
+          return true;
+        }
+        cancelSessionRef.current = () => {}; // The server closed the session itself.
+        if (status.status === 'ok' && !status.error) {
+          setPollError('');
+          setPhase('success');
+        } else {
+          fail(status.error || latest.current.t('common.error'));
+        }
+        latest.current.onRefresh();
+        return false;
+      },
+      (err) => {
+        if (!isCurrent()) return;
+        // Keep the callback form reachable on transient polling errors while the session lives.
+        setPollError(getErrorMessage(err, latest.current.t('common.error')));
+      },
+      3000
+    );
+  };
+
   useEffect(() => {
     if (revision !== apiClient.getConnectionRevision()) return;
     const { file: target, t: tr } = latest.current;
     const attempt = attempts.begin('recovery');
     const current = () => attempt.isCurrent() && revision === apiClient.getConnectionRevision();
     const api = captureCredentialRecovery(target, current);
-    let cancelSession = () => {};
+    cancelSessionRef.current = () => {};
     const fail = (message: string) => {
       if (!current()) return;
+      setPollError('');
       setError(message);
       setPhase('error');
     };
@@ -95,33 +139,22 @@ export function CredentialRecoveryDialog({
         const res = await api.start();
         const state = res.state;
         if (state) {
-          cancelSession = () => void api.cancel(state).catch(() => {});
+          cancelSessionRef.current = () => void api.cancel(state).catch(() => {});
           if (!current()) {
-            cancelSession();
+            cancelSessionRef.current();
             return;
           }
         }
         if (!current()) return;
-        if (!state || !/^https?:\/\//i.test(res.url)) {
+        const safeUrl = isSafeHttpUrl(res.url) ? res.url.trim() : '';
+        if (!state || !safeUrl) {
           fail(tr('auth_login.missing_state'));
           return;
         }
-        setLogin({ state, url: res.url, code: res.user_code });
+        setLogin({ state, url: safeUrl, code: res.user_code });
+        setPollError('');
         setPhase('wait');
-        attempt.poll(
-          () => api.status(state, attempt.signal),
-          (status) => {
-            if (!current()) return false;
-            if (status.status === 'wait') return true;
-            cancelSession = () => {}; // The server closed the session itself.
-            if (status.status === 'ok' && !status.error) setPhase('success');
-            else fail(status.error || tr('common.error'));
-            latest.current.onRefresh();
-            return false;
-          },
-          (err) => fail(getErrorMessage(err, tr('common.error'))),
-          3000
-        );
+        startStatusPolling(attempt, api, state, current);
       } catch (err) {
         fail(getErrorMessage(err, tr('common.error')));
       }
@@ -130,14 +163,18 @@ export function CredentialRecoveryDialog({
     return () => {
       window.clearTimeout(timer);
       attempt.invalidate();
-      cancelSession();
+      submittingRef.current = false;
+      cancelSessionRef.current();
+      cancelSessionRef.current = () => {};
     };
   }, [attempts, revision, run]);
 
   const retry = () => {
     setLogin(undefined);
     setError('');
+    setPollError('');
     setCallback('');
+    submittingRef.current = false;
     setSubmitting(false);
     setFeedback(undefined);
     setPhase('starting');
@@ -146,24 +183,42 @@ export function CredentialRecoveryDialog({
 
   const submit = async () => {
     const attempt = attempts.get('recovery');
-    if (!attempt || !login || submitting || revision !== apiClient.getConnectionRevision()) return;
-    if (validateDevinCallback(callback, login.state)) {
+    if (
+      !attempt ||
+      !login ||
+      submitting ||
+      submittingRef.current ||
+      revision !== apiClient.getConnectionRevision()
+    ) {
+      return;
+    }
+    const provider = String(file.type ?? file.provider ?? '');
+    if (validateRecoveryCallback(provider, callback, login.state)) {
       setFeedback({ tone: 'error', text: t('recovery.wrongCallback') });
       return;
     }
     const current = () => attempt.isCurrent() && revision === apiClient.getConnectionRevision();
+    submittingRef.current = true;
     setSubmitting(true);
     setFeedback(undefined);
     try {
-      await captureCredentialRecovery(file, current).callback(callback.trim(), attempt.signal);
+      const api = captureCredentialRecovery(file, current);
+      await api.callback(callback.trim(), attempt.signal);
       if (current()) {
         setFeedback({ tone: 'success', text: t('auth_login.oauth_callback_success') });
         setCallback('');
+        if (!attempt.isPolling()) {
+          setPollError('');
+          startStatusPolling(attempt, api, login.state, current);
+        }
       }
     } catch (err) {
       if (current()) setFeedback({ tone: 'error', text: getErrorMessage(err, t('common.error')) });
     } finally {
-      if (current()) setSubmitting(false);
+      if (current()) {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
     }
   };
 
@@ -186,7 +241,7 @@ export function CredentialRecoveryDialog({
       }
       footer={
         inFlow ? (
-          <div className={dialogStyles.statusBar} data-tone="waiting">
+          <div className={dialogStyles.statusBar} data-tone={pollError ? 'error' : 'waiting'}>
             <p className={dialogStyles.statusText} role="status" aria-live="polite">
               {phase === 'wait' ? (
                 <span className={dialogStyles.statusDot} aria-hidden="true" />
@@ -194,29 +249,42 @@ export function CredentialRecoveryDialog({
                 <IconLoader2 size={14} className={dialogStyles.spinning} aria-hidden="true" />
               )}
               <span className={dialogStyles.statusLabel}>
-                {t(phase === 'wait' ? 'auth_login.tile_waiting' : 'siwc.starting')}
+                {pollError || t(phase === 'wait' ? 'auth_login.tile_waiting' : 'siwc.starting')}
               </span>
             </p>
-            <button type="button" className={dialogStyles.ghost} onClick={onClose}>
-              {t('common.cancel')}
-            </button>
+            {pollError ? (
+              <button type="button" className={dialogStyles.ghost} onClick={retry}>
+                {t('auth_login.restart_login')}
+              </button>
+            ) : (
+              <button type="button" className={dialogStyles.ghost} onClick={onClose}>
+                {t('common.cancel')}
+              </button>
+            )}
           </div>
         ) : undefined
       }
     >
       <div className={dialogStyles.view} key={inFlow ? 'flow' : phase}>
         {inFlow && (
-          <SignInSteps
-            login={login}
-            callback={callback}
-            submitting={submitting}
-            feedback={feedback}
-            onCallbackChange={(value) => {
-              setCallback(value);
-              if (feedback?.tone === 'error') setFeedback(undefined);
-            }}
-            onSubmit={() => void submit()}
-          />
+          <div className={dialogStyles.stack}>
+            {pollError && (
+              <div className={dialogStyles.alert} role="alert">
+                {pollError}
+              </div>
+            )}
+            <SignInSteps
+              login={login}
+              callback={callback}
+              submitting={submitting}
+              feedback={feedback}
+              onCallbackChange={(value) => {
+                setCallback(value);
+                if (feedback?.tone === 'error') setFeedback(undefined);
+              }}
+              onSubmit={() => void submit()}
+            />
+          </div>
         )}
 
         {phase === 'error' && (
@@ -269,8 +337,8 @@ function SignInSteps({
   const { t } = useTranslation();
   const inputId = useId();
   const feedbackId = useId();
-  const url = login?.url;
-  const parts = url ? splitAuthUrl(url) : null;
+  const safeUrl = isSafeHttpUrl(login?.url) ? login!.url.trim() : undefined;
+  const parts = safeUrl ? splitAuthUrl(safeUrl) : null;
   const openTitle = t('auth_login.step_open_auth_page');
   return (
     <ol className={dialogStyles.steps}>
@@ -278,22 +346,24 @@ function SignInSteps({
         title={openTitle}
         tip={<InfoTip content={t('recovery.sign_in_hint')} label={openTitle} />}
       >
-        <div className={dialogStyles.urlField} aria-busy={!url}>
-          {parts ? (
-            <span className={dialogStyles.urlText} title={url}>
-              <span className={dialogStyles.urlHost}>{parts.host}</span>
-              <span className={dialogStyles.urlRest}>{parts.rest}</span>
-            </span>
+        <div className={dialogStyles.urlField} aria-busy={!safeUrl}>
+          {parts && safeUrl ? (
+            <Tooltip content={safeUrl}>
+              <span className={dialogStyles.urlText}>
+                <span className={dialogStyles.urlHost}>{parts.host}</span>
+                <span className={dialogStyles.urlRest}>{parts.rest}</span>
+              </span>
+            </Tooltip>
           ) : (
             <span className={dialogStyles.urlSkeleton} aria-label={t('siwc.starting')} />
           )}
-          {url && <CopyButton value={url} label={t('siwc.copy')} />}
+          {safeUrl && <CopyButton value={safeUrl} label={t('siwc.copy')} />}
         </div>
         <div>
-          {url ? (
+          {safeUrl ? (
             <a
               className={`${dialogStyles.primary} ${styles.openLink}`}
-              href={url}
+              href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -332,7 +402,7 @@ function SignInSteps({
               value={callback}
               onChange={(event) => onCallbackChange(event.target.value)}
               placeholder={t('auth_login.oauth_callback_placeholder')}
-              disabled={!login}
+              disabled={!login || submitting}
               autoComplete="off"
               spellCheck={false}
               aria-invalid={feedback?.tone === 'error'}

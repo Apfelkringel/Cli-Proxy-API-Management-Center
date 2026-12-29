@@ -52,9 +52,11 @@ describe('SIWC binding', () => {
     expect(getSiwcBindingStatus(files[0])).toBe(expected);
   });
 
-  test('validates full loopback callback URLs, dynamic clients and OAuth errors', () => {
+  test('validates full loopback callback URLs, re-auth without client_id, and OAuth errors', () => {
     expect(isSiwcCallbackValid(callback, 'session')).toBe(true);
     expect(isSiwcCallbackValid(`  ${callback}  `, 'session')).toBe(true);
+    expect(isSiwcCallbackValid(callback.replace('&client_id=dynamic', ''), 'session')).toBe(true);
+    expect(isSiwcCallbackValid(callback.replace('client_id=dynamic', 'client_id=%20'), 'session')).toBe(true);
     expect(
       isSiwcCallbackValid(
         'http://127.0.0.1:1455/auth/callback?state=session&error=access_denied',
@@ -62,7 +64,6 @@ describe('SIWC binding', () => {
       )
     ).toBe(true);
     for (const value of [
-      callback.replace('&client_id=dynamic', ''),
       callback.replace('code=secret&', ''),
       callback.replace('127.0.0.1', 'example.com'),
       callback.replace('127.0.0.1', 'localhost'),
@@ -70,7 +71,6 @@ describe('SIWC binding', () => {
       callback.replace('/auth/callback', '/callback'),
       callback.replace('http:', 'https:'),
       callback.replace('code=secret', 'code=%20'),
-      callback.replace('client_id=dynamic', 'client_id=%20'),
       callback + '&code=other',
       callback + '&error=denied&error=other',
       callback + '&error=denied&client_id=other',

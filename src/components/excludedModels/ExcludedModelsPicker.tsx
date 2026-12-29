@@ -67,7 +67,6 @@ export function ExcludedModelsPicker({
   const listboxId = `${baseId}-listbox`;
   const [open, setOpen] = useState(false);
   const [ruleDraft, setRuleDraft] = useState<RuleEditorDraft | null>(null);
-  const [reservedHit, setReservedHit] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const reservedKeys = useMemo(
@@ -87,6 +86,12 @@ export function ExcludedModelsPicker({
 
   const editing = currentRuleEditorDraft(ruleDraft, rules);
   if (ruleDraft && !editing) setRuleDraft(null);
+  const reservedHit = Boolean(
+    editing &&
+      editing.text
+        .split(/\r?\n/)
+        .some((line) => reservedKeys.has(line.trim().toLowerCase()))
+  );
 
   const candidateIds = useMemo(() => candidates.map((c) => c.id), [candidates]);
   const stats = useMemo(() => summarizeExclusion(rules, candidateIds), [candidateIds, rules]);
@@ -132,15 +137,11 @@ export function ExcludedModelsPicker({
   const handleClear = () => commit(customRules);
 
   const handleRuleEditorChange = (text: string) => {
-    const typedReserved = text
-      .split(/\r?\n/)
-      .some((line) => reservedKeys.has(line.trim().toLowerCase()));
     // Merge against the selection before typing, not exact matches from the previous keystroke.
     const baseRules = editing?.baseRules ?? rules;
     const baseCandidates = editing?.baseCandidates ?? candidateIds;
     const published = commit(replaceCustomExcludedRules(baseRules, baseCandidates, text));
     setRuleDraft({ text, baseRules, baseCandidates, published });
-    setReservedHit(typedReserved);
   };
 
   const dismissPanel = useCallback(() => {
@@ -176,6 +177,7 @@ export function ExcludedModelsPicker({
           } else if (event.key === 'Escape' && open) {
             event.preventDefault();
             event.stopPropagation();
+            event.nativeEvent.stopImmediatePropagation();
             setOpen(false);
           }
         }}

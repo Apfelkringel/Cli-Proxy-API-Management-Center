@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { IconX } from '@/components/ui/icons';
+import { Tooltip } from '@/components/ui/Tooltip';
 import styles from './ExcludedModelRuleChip.module.scss';
 
 /**
@@ -40,24 +41,24 @@ export function ExcludedModelRuleChip({
   disabled = false,
   title,
 }: ExcludedModelRuleChipProps) {
+  const tooltipContent = title ?? (detail ? `${label} — ${detail}` : null);
   return (
-    <span
-      className={`${styles.chip} ${styles[variant]}`}
-      title={title ?? (detail ? `${label} — ${detail}` : label)}
-    >
-      <span className={styles.label}>{label}</span>
-      {detail ? <span className={styles.detail}>{detail}</span> : null}
-      {onRemove ? (
-        <button
-          type="button"
-          className={styles.remove}
-          onClick={onRemove}
-          disabled={disabled}
-          aria-label={removeAriaLabel ?? label}
-        >
-          <IconX size={14} />
-        </button>
-      ) : null}
-    </span>
+    <Tooltip content={tooltipContent}>
+      <span className={`${styles.chip} ${styles[variant]}`}>
+        <span className={styles.label}>{label}</span>
+        {detail ? <span className={styles.detail}>{detail}</span> : null}
+        {onRemove ? (
+          <button
+            type="button"
+            className={styles.remove}
+            onClick={onRemove}
+            disabled={disabled}
+            aria-label={removeAriaLabel ?? label}
+          >
+            <IconX size={14} />
+          </button>
+        ) : null}
+      </span>
+    </Tooltip>
   );
 }

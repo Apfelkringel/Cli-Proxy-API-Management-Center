@@ -38,7 +38,7 @@ import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import { readStatusMessage, resolveAuthFileQuotaType } from '@/features/authFiles/logic';
 import type { AuthFileStatusBarData } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import { AuthFileQuotaSection } from '@/features/authFiles/components/AuthFileQuotaSection';
-import { InfoTip } from '@/components/ui/Tooltip';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
 import { needsRecoverySignIn, recoverySignInLabel } from '../recoveryValue';
 import { AuthFileCooldownSection } from './AuthFileCooldownSection';
 import { getSiwcBindingStatus, supportsSiwcBinding } from '@/features/oauth/siwcBinding';
@@ -142,6 +142,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const noteValue = typeof file.note === 'string' ? file.note.trim() : '';
   // Lead with account identity and use the file name as secondary text.
   const identity = deriveAuthFileIdentity(file);
+  const accountLabel = identity.primary || file.name;
   const accountTitle = [
     identity.fullName,
     !isConfigKey && file.size ? formatFileSize(file.size) : '',
@@ -193,9 +194,9 @@ export function AuthFileCard(props: AuthFileCardProps) {
         <div className={styles.identity}>
           <h3 className={styles.provider}>{typeLabel}</h3>
           {identity.primary !== typeLabel && (
-            <p className={styles.account} title={accountTitle}>
-              {identity.primary}
-            </p>
+            <Tooltip content={accountTitle}>
+              <p className={styles.account}>{identity.primary}</p>
+            </Tooltip>
           )}
           {isRuntimeOnly && (
             <p className={styles.account}>
@@ -227,16 +228,18 @@ export function AuthFileCard(props: AuthFileCardProps) {
       </header>
 
       {!compact && noteValue && (
-        <p className={styles.note} title={noteValue}>
-          {noteValue}
-        </p>
+        <Tooltip content={noteValue}>
+          <p className={styles.note}>{noteValue}</p>
+        </Tooltip>
       )}
 
       {showStatusWarning && (
-        <div className={styles.warning} title={rawStatusMessage}>
-          <IconInfo className={styles.warningIcon} size={14} />
-          <span>{statusMessage.text}</span>
-        </div>
+        <Tooltip content={rawStatusMessage}>
+          <div className={styles.warning}>
+            <IconInfo className={styles.warningIcon} size={14} />
+            <span>{statusMessage.text}</span>
+          </div>
+        </Tooltip>
       )}
 
       {needsSignIn && (
@@ -273,9 +276,11 @@ export function AuthFileCard(props: AuthFileCardProps) {
         <div className={styles.siwcRow}>
           <SiwcStatusBadge status={siwcStatus} />
           {siwcExpires && (
-            <span className={styles.siwcExpires} title={file.siwcExpiresAt}>
-              {t('siwc.expires', { date: siwcExpires })}
-            </span>
+            <Tooltip content={file.siwcExpiresAt}>
+              <span className={styles.siwcExpires}>
+                {t('siwc.expires', { date: siwcExpires })}
+              </span>
+            </Tooltip>
           )}
         </div>
       )}
@@ -312,18 +317,24 @@ export function AuthFileCard(props: AuthFileCardProps) {
             {(priorityValue !== undefined || weightValue !== undefined) && (
               <div className={styles.metaRow}>
                 {priorityValue !== undefined && (
-                  <span className={styles.metaPriority} title={t('auth_files.priority_hint')}>
-                    <span className={styles.metaMetricLabel}>
-                      {t('auth_files.priority_display')}
+                  <Tooltip content={t('auth_files.priority_hint')}>
+                    <span className={styles.metaPriority}>
+                      <span className={styles.metaMetricLabel}>
+                        {t('auth_files.priority_display')}
+                      </span>
+                      <span>{priorityValue}</span>
                     </span>
-                    <span>{priorityValue}</span>
-                  </span>
+                  </Tooltip>
                 )}
                 {weightValue !== undefined && (
-                  <span className={styles.metaWeight} title={t('auth_files.weight_tooltip')}>
-                    <span className={styles.metaMetricLabel}>{t('auth_files.weight_display')}</span>
-                    <span>{weightValue}</span>
-                  </span>
+                  <Tooltip content={t('auth_files.weight_tooltip')}>
+                    <span className={styles.metaWeight}>
+                      <span className={styles.metaMetricLabel}>
+                        {t('auth_files.weight_display')}
+                      </span>
+                      <span>{weightValue}</span>
+                    </span>
+                  </Tooltip>
                 )}
               </div>
             )}
@@ -332,22 +343,22 @@ export function AuthFileCard(props: AuthFileCardProps) {
           <footer className={styles.actions}>
             <div className={styles.actionsMain}>
               {isConfigKey && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => navigate('/ai-providers')}
-                  title={t('nav_meta.ai_providers')}
-                >
-                  <IconSettings size={14} />
-                  {t('nav.ai_providers')}
-                </Button>
+                <Tooltip content={t('nav_meta.ai_providers')}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => navigate('/ai-providers')}
+                  >
+                    <IconSettings size={14} />
+                    {t('nav.ai_providers')}
+                  </Button>
+                </Tooltip>
               )}
               {showModelsButton && (
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => onShowModels(file)}
-                  title={t('auth_files.models_button')}
                   disabled={disableControls}
                 >
                   <IconModelCluster size={14} />
@@ -357,60 +368,68 @@ export function AuthFileCard(props: AuthFileCardProps) {
               {!isRuntimeOnly && (
                 <div className={styles.utilityActions}>
                   {showManualRefreshButton && (
+                    <Tooltip content={t('auth_files.manual_refresh_button')}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onManualRefresh(file)}
+                        className={styles.iconButton}
+                        aria-label={`${t('auth_files.manual_refresh_button')}: ${accountLabel}`}
+                        disabled={
+                          disableControls ||
+                          file.disabled ||
+                          statusUpdating[getAuthFileRefreshKey(file)] === true ||
+                          isManualRefreshing
+                        }
+                      >
+                        {isManualRefreshing ? (
+                          <LoadingSpinner size={14} />
+                        ) : (
+                          <IconRefreshCw size={16} />
+                        )}
+                      </Button>
+                    </Tooltip>
+                  )}
+                  <Tooltip content={t('auth_files.download_button')}>
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => onManualRefresh(file)}
+                      onClick={() => onDownload(file.name)}
                       className={styles.iconButton}
-                      title={t('auth_files.manual_refresh_button')}
-                      disabled={
-                        disableControls ||
-                        file.disabled ||
-                        statusUpdating[getAuthFileRefreshKey(file)] === true ||
-                        isManualRefreshing
-                      }
+                      aria-label={`${t('auth_files.download_button')}: ${accountLabel}`}
+                      disabled={disableControls}
                     >
-                      {isManualRefreshing ? (
+                      <IconDownload size={16} />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content={t('auth_files.prefix_proxy_button')}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onOpenPrefixProxyEditor(file)}
+                      className={styles.iconButton}
+                      aria-label={`${t('auth_files.prefix_proxy_button')}: ${accountLabel}`}
+                      disabled={disableControls || isManualRefreshing}
+                    >
+                      <IconSettings size={16} />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content={t('auth_files.delete_button')}>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => onDelete(file.name)}
+                      className={styles.iconButton}
+                      aria-label={`${t('auth_files.delete_button')}: ${accountLabel}`}
+                      disabled={disableControls || deleting === file.name || isManualRefreshing}
+                    >
+                      {deleting === file.name ? (
                         <LoadingSpinner size={14} />
                       ) : (
-                        <IconRefreshCw size={16} />
+                        <IconTrash2 size={16} />
                       )}
                     </Button>
-                  )}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => onDownload(file.name)}
-                    className={styles.iconButton}
-                    title={t('auth_files.download_button')}
-                    disabled={disableControls}
-                  >
-                    <IconDownload size={16} />
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => onOpenPrefixProxyEditor(file)}
-                    className={styles.iconButton}
-                    title={t('auth_files.prefix_proxy_button')}
-                    disabled={disableControls || isManualRefreshing}
-                  >
-                    <IconSettings size={16} />
-                  </Button>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => onDelete(file.name)}
-                    className={styles.iconButton}
-                    title={t('auth_files.delete_button')}
-                    disabled={disableControls || deleting === file.name || isManualRefreshing}
-                  >
-                    {deleting === file.name ? (
-                      <LoadingSpinner size={14} />
-                    ) : (
-                      <IconTrash2 size={16} />
-                    )}
-                  </Button>
+                  </Tooltip>
                 </div>
               )}
             </div>

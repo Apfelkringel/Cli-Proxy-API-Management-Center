@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
 import { oauthApi, pluginsApi } from '@/services/api';
 import { getErrorMessage, isRecord } from '@/utils/helpers';
+import { isSafeHttpUrl } from '@/utils/safeUrl';
 import { notifyAuthFilesChanged } from '@/features/authFiles/authFilesEvents';
 import { createOAuthAttempts, type OAuthAttempt } from '../oauthAttempts';
 import { validateDevinCallback } from '../devinOAuth';
@@ -100,6 +101,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
     setLoginProxyValue(value);
     if (!value.trim()) setLoginProxyRejected(null);
   }, []);
+  const callbackSubmittingRef = useRef<Set<string>>(new Set());
   const attempts = useRef(
     createOAuthAttempts({
       setTimeout: (callback, delay) => window.setTimeout(callback, delay),
@@ -109,6 +111,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
 
   const clearTimers = useCallback(() => {
     attempts.current.invalidateAll();
+    callbackSubmittingRef.current.clear();
   }, []);
 
   useEffect(() => {
@@ -154,11 +157,13 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
 
   const resetProviderAttempt = (provider: string) => {
     attempts.current.get(provider)?.invalidate();
+    callbackSubmittingRef.current.delete(provider);
     setStates((prev) => ({ ...prev, [provider]: {} }));
   };
 
   const completeProviderAuth = (provider: string) => {
     const resetAttempt = attempts.current.begin(provider);
+    callbackSubmittingRef.current.delete(provider);
     notifyAuthFilesChanged();
     recordCredentialAdded();
     updateProviderState(provider, {
@@ -185,13 +190,16 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
     attempt.poll(
       () => oauthApi.getAuthStatus(state, attempt.signal),
       (res) => {
-        if (res.status === 'ok') {
+        const adoptionError = res.adoption_error?.trim();
+        if (res.status === 'ok' && !adoptionError) {
           completeProviderAuth(provider);
           notify(provider, providerText(provider, 'oauth_status_success'), 'success');
-        } else if (res.status === 'error') {
+        } else if (res.status === 'error' || (res.status === 'ok' && adoptionError)) {
+          const failureMessage = res.error?.trim() || adoptionError;
           if (provider === 'devin') {
             // Expired, denied and cancelled states cannot accept another callback.
             attempt.invalidate();
+            callbackSubmittingRef.current.delete(provider);
             updateProviderState(provider, {
               url: undefined,
               state: undefined,
@@ -202,10 +210,14 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
               callbackValidation: undefined,
             });
           }
-          updateProviderState(provider, { status: 'error', error: res.error, polling: false });
+          updateProviderState(provider, {
+            status: 'error',
+            error: failureMessage,
+            polling: false,
+          });
           notify(
             provider,
-            `${providerText(provider, 'oauth_status_error')} ${res.error || ''}`,
+            `${providerText(provider, 'oauth_status_error')} ${failureMessage || ''}`.trimEnd(),
             'error'
           );
         }
@@ -228,6 +240,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
     // Replace the attempt before DELETE so late polls/callback submissions cannot
     // overwrite the cancellation result or a subsequent login.
     const attempt = attempts.current.begin(provider);
+    callbackSubmittingRef.current.delete(provider);
     updateProviderState(provider, {
       cancelling: true,
       cancelError: undefined,
@@ -266,6 +279,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
     // explicit cancellation before replacing that Devin session.
     if (provider === 'devin' && states[provider]?.state) return;
     const attempt = attempts.current.begin(provider);
+    callbackSubmittingRef.current.delete(provider);
     const proxyPlan = planLoginProxy(loginProxy);
     const resetFields: Partial<ProviderFlowState> = {
       url: undefined,
@@ -319,10 +333,11 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
         proxyPlan.kind === 'proxy' ? { proxyUrl: proxyPlan.url } : undefined
       );
       if (!attempt.isCurrent()) return;
-      if (!res.state) {
+      const safeUrl = isSafeHttpUrl(res.url) ? res.url.trim() : '';
+      if (!res.state || !safeUrl) {
         const message = t('auth_login.missing_state');
         updateProviderState(provider, {
-          url: res.url,
+          url: safeUrl || undefined,
           state: undefined,
           status: 'error',
           error: message,
@@ -332,7 +347,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
         return;
       }
       updateProviderState(provider, {
-        url: res.url,
+        url: safeUrl,
         userCode: res.user_code,
         state: res.state,
         status: 'waiting',
@@ -365,6 +380,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
   const submitCallback = async (provider: string) => {
     const attempt = attempts.current.get(provider);
     if (!attempt?.isCurrent()) return;
+    if (callbackSubmittingRef.current.has(provider) || states[provider]?.callbackSubmitting) return;
     if (
       provider === 'devin' &&
       (states[provider]?.cancelling || states[provider]?.status !== 'waiting')
@@ -396,6 +412,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
       );
       return;
     }
+    callbackSubmittingRef.current.add(provider);
     updateProviderState(provider, {
       callbackSubmitting: true,
       callbackStatus: undefined,
@@ -436,6 +453,8 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
           : t('auth_login.oauth_callback_error'),
         'error'
       );
+    } finally {
+      if (attempt.isCurrent()) callbackSubmittingRef.current.delete(provider);
     }
   };
 

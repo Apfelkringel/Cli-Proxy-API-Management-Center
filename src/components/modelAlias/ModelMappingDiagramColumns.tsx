@@ -1,6 +1,14 @@
-import type { DragEvent, MouseEvent as ReactMouseEvent, RefObject } from 'react';
+import type { DragEvent, KeyboardEvent, MouseEvent as ReactMouseEvent, RefObject } from 'react';
+import { Tooltip } from '@/components/ui/Tooltip';
 import type { AliasNode, ProviderNode, SourceNode } from './ModelMappingDiagramTypes';
 import styles from './ModelMappingDiagram.module.scss';
+
+const handleInteractiveKeyDown = (event: KeyboardEvent<HTMLElement>, onActivate: () => void) => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    onActivate();
+  }
+};
 
 interface ProviderColumnProps {
   providerNodes: ProviderNode[];
@@ -40,6 +48,7 @@ export function ProviderColumn({
       {providerNodes.map(({ provider, sources }) => {
         const collapsed = collapsedProviders.has(provider);
         const groupHeight = collapsed ? undefined : providerGroupHeights[provider];
+        const toggleLabel = collapsed ? expandLabel : collapseLabel;
         return (
           <div
             key={provider}
@@ -59,15 +68,16 @@ export function ProviderColumn({
                 onContextMenu(e, 'provider', provider);
               }}
             >
-              <button
-                type="button"
-                className={styles.collapseBtn}
-                onClick={() => onToggleCollapse(provider)}
-                aria-label={collapsed ? expandLabel : collapseLabel}
-                title={collapsed ? expandLabel : collapseLabel}
-              >
-                <span className={collapsed ? styles.chevronRight : styles.chevronDown} />
-              </button>
+              <Tooltip content={toggleLabel}>
+                <button
+                  type="button"
+                  className={styles.collapseBtn}
+                  onClick={() => onToggleCollapse(provider)}
+                  aria-label={toggleLabel}
+                >
+                  <span className={collapsed ? styles.chevronRight : styles.chevronDown} />
+                </button>
+              </Tooltip>
               <span className={styles.providerLabel} style={{ color: getProviderColor(provider) }}>
                 {provider}
               </span>
@@ -93,7 +103,7 @@ interface SourceColumnProps {
   onDragStart: (e: DragEvent, source: SourceNode) => void;
   onDragEnd: () => void;
   onDragOver: (e: DragEvent, source: SourceNode) => void;
-  onDragLeave: () => void;
+  onDragLeave: (e: DragEvent) => void;
   onDrop: (e: DragEvent, source: SourceNode) => void;
   onContextMenu: (e: ReactMouseEvent, type: 'source' | 'background', data?: string) => void;
   label: string;
@@ -141,12 +151,20 @@ export function SourceColumn({
             } ${dropTargetSource === source.id ? styles.dropTarget : ''} ${
               selectedSourceId === source.id ? styles.selected : ''
             }`}
+            role={onSelectSource ? 'button' : undefined}
+            tabIndex={onSelectSource ? 0 : undefined}
+            aria-pressed={onSelectSource ? selectedSourceId === source.id : undefined}
             onClick={() => onSelectSource?.(source)}
+            onKeyDown={
+              onSelectSource
+                ? (event) => handleInteractiveKeyDown(event, () => onSelectSource(source))
+                : undefined
+            }
             draggable={draggable}
             onDragStart={(e) => onDragStart(e, source)}
             onDragEnd={onDragEnd}
             onDragOver={(e) => onDragOver(e, source)}
-            onDragLeave={onDragLeave}
+            onDragLeave={(e) => onDragLeave(e)}
             onDrop={(e) => onDrop(e, source)}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -154,9 +172,9 @@ export function SourceColumn({
               onContextMenu(e, 'source', source.id);
             }}
           >
-            <span className={styles.itemName} title={source.name}>
-              {source.name}
-            </span>
+            <Tooltip content={source.name}>
+              <span className={styles.itemName}>{source.name}</span>
+            </Tooltip>
             <div
               className={styles.dot}
               style={{
@@ -182,7 +200,7 @@ interface AliasColumnProps {
   onDragStart: (e: DragEvent, alias: string) => void;
   onDragEnd: () => void;
   onDragOver: (e: DragEvent, alias: string) => void;
-  onDragLeave: () => void;
+  onDragLeave: (e: DragEvent) => void;
   onDrop: (e: DragEvent, alias: string) => void;
   onContextMenu: (e: ReactMouseEvent, type: 'alias' | 'background', data?: string) => void;
   label: string;
@@ -204,6 +222,10 @@ export function AliasColumn({
   onContextMenu,
   label,
 }: AliasColumnProps) {
+  const dropKey = dropTargetAlias?.toLowerCase() ?? null;
+  const dragKey = draggedAlias?.toLowerCase() ?? null;
+  const selectedKey = selectedAlias?.toLowerCase() ?? null;
+
   return (
     <div
       className={`${styles.column} ${styles.aliases}`}
@@ -214,38 +236,50 @@ export function AliasColumn({
       }}
     >
       <div className={styles.columnHeader}>{label}</div>
-      {aliasNodes.map((node) => (
-        <div
-          key={node.id}
-          ref={(el) => {
-            if (el) aliasRefs.current?.set(node.id, el);
-            else aliasRefs.current?.delete(node.id);
-          }}
-          className={`${styles.item} ${styles.aliasItem} ${
-            dropTargetAlias === node.alias ? styles.dropTarget : ''
-          } ${draggedAlias === node.alias ? styles.dragging : ''} ${
-            selectedAlias === node.alias ? styles.selected : ''
-          }`}
-          onClick={() => onSelectAlias?.(node.alias)}
-          draggable={draggable}
-          onDragStart={(e) => onDragStart(e, node.alias)}
-          onDragEnd={onDragEnd}
-          onDragOver={(e) => onDragOver(e, node.alias)}
-          onDragLeave={onDragLeave}
-          onDrop={(e) => onDrop(e, node.alias)}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onContextMenu(e, 'alias', node.alias);
-          }}
-        >
-          <div className={`${styles.dot} ${styles.dotLeft}`} />
-          <span className={styles.itemName} title={node.alias}>
-            {node.alias}
-          </span>
-          <span className={styles.itemCount}>{node.sources.length}</span>
-        </div>
-      ))}
+      {aliasNodes.map((node) => {
+        const nodeKey = node.alias.toLowerCase();
+        const isSelected = selectedKey === nodeKey;
+        return (
+          <div
+            key={node.id}
+            ref={(el) => {
+              if (el) aliasRefs.current?.set(nodeKey, el);
+              else aliasRefs.current?.delete(nodeKey);
+            }}
+            className={`${styles.item} ${styles.aliasItem} ${
+              dropKey === nodeKey ? styles.dropTarget : ''
+            } ${dragKey === nodeKey ? styles.dragging : ''} ${
+              isSelected ? styles.selected : ''
+            }`}
+            role={onSelectAlias ? 'button' : undefined}
+            tabIndex={onSelectAlias ? 0 : undefined}
+            aria-pressed={onSelectAlias ? isSelected : undefined}
+            onClick={() => onSelectAlias?.(node.alias)}
+            onKeyDown={
+              onSelectAlias
+                ? (event) => handleInteractiveKeyDown(event, () => onSelectAlias(node.alias))
+                : undefined
+            }
+            draggable={draggable}
+            onDragStart={(e) => onDragStart(e, node.alias)}
+            onDragEnd={onDragEnd}
+            onDragOver={(e) => onDragOver(e, node.alias)}
+            onDragLeave={(e) => onDragLeave(e)}
+            onDrop={(e) => onDrop(e, node.alias)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onContextMenu(e, 'alias', node.alias);
+            }}
+          >
+            <div className={`${styles.dot} ${styles.dotLeft}`} />
+            <Tooltip content={node.alias}>
+              <span className={styles.itemName}>{node.alias}</span>
+            </Tooltip>
+            <span className={styles.itemCount}>{node.sources.length}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
