@@ -45,7 +45,7 @@ export function FormDisclosure({
         {count !== undefined && count !== null && count !== '' ? (
           <span className={styles.disclosureCount}>{count}</span>
         ) : null}
-        <IconChevronDown size={15} className={styles.disclosureChevron} aria-hidden="true" />
+        <IconChevronDown size={16} className={styles.disclosureChevron} aria-hidden="true" />
       </summary>
       <div className={styles.disclosureBody}>{children}</div>
     </details>

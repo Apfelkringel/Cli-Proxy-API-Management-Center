@@ -497,7 +497,7 @@ export function SystemPage() {
                 loading={modelsLoading}
                 disabled={syncingModelCatalog || connectionStatus !== 'connected'}
               >
-                {!modelsLoading && <IconRefreshCw size={15} />}
+                {!modelsLoading && <IconRefreshCw size={16} />}
                 {t('system_info.models_refresh_button')}
               </Button>
               <Tooltip content={t('system_info.models_catalog_refresh_hint')}>
@@ -509,7 +509,7 @@ export function SystemPage() {
                   loading={syncingModelCatalog}
                   disabled={modelsLoading || connectionStatus !== 'connected'}
                 >
-                  {!syncingModelCatalog && <IconDownload size={15} />}
+                  {!syncingModelCatalog && <IconDownload size={16} />}
                   {t('system_info.models_catalog_refresh_button')}
                 </Button>
               </Tooltip>
@@ -517,7 +517,7 @@ export function SystemPage() {
           </header>
           <div className={styles.toolbar}>
             <div className={styles.search}>
-              <IconSearch size={17} />
+              <IconSearch size={16} />
               <Input
                 type="search"
                 value={query}
@@ -527,14 +527,16 @@ export function SystemPage() {
               />
             </div>
             <Link to="/config?field=modelCatalog">
-              <IconSlidersHorizontal size={15} />
+              <IconSlidersHorizontal size={16} />
               {t('system_info.models_catalog_sources_link')}
             </Link>
           </div>
 
           {groupedModels.length === 0 && (
             <div className={styles.notice} role="status" data-tone={modelStatus?.type}>
-              <IconModelCluster size={32} />
+              <span className={styles.noticeIcon} aria-hidden="true">
+                <IconModelCluster size={20} />
+              </span>
               {models.length > 0
                 ? t('system_info.models_no_matches')
                 : modelsLoading
@@ -576,11 +578,11 @@ export function SystemPage() {
               {resources.map(({ href, Icon, label }) => (
                 <a href={href} key={href} target="_blank" rel="noopener noreferrer">
                   <span>
-                    <Icon size={18} />
+                    <Icon size={16} />
                   </span>
                   <span>{t(label)}</span>
                   <span aria-hidden="true">
-                    <IconExternalLink size={15} />
+                    <IconExternalLink size={16} />
                   </span>
                 </a>
               ))}
@@ -588,12 +590,12 @@ export function SystemPage() {
           </section>
           <section className={styles.session} data-reveal>
             <h2>
-              <IconLock size={18} />
+              <IconLock size={16} />
               {t('system_info.clear_login_title')}
             </h2>
             <p>{t('system_info.clear_login_desc')}</p>
             <Button variant="ghost" onClick={handleClearLoginStorage} fullWidth>
-              <IconTrash2 size={15} />
+              <IconTrash2 size={16} />
               {t('system_info.clear_login_button')}
             </Button>
           </section>

@@ -30,7 +30,7 @@ function GateLogo({ src }: { src: string }) {
   return src && !failed ? (
     <img src={src} alt="" onError={() => setFailed(true)} />
   ) : (
-    <IconPlug size={26} />
+    <IconPlug size={20} />
   );
 }
 
@@ -101,7 +101,7 @@ export function PluginInstallGateModal({
           aria-label={t('plugin_store.open_repository')}
         >
           <span>{repoLabel}</span>
-          <IconExternalLink size={12} />
+          <IconExternalLink size={14} />
         </a>
       ) : (
         <p className={styles.slug}>{repoLabel}</p>
@@ -127,7 +127,7 @@ export function PluginInstallGateModal({
       <>
         {identity}
         <div className={styles.warningBanner}>
-          <IconAlertTriangle size={18} />
+          <IconAlertTriangle size={20} />
           <span>{t('plugin_store.gate_warning')}</span>
         </div>
         <ul className={styles.effects}>

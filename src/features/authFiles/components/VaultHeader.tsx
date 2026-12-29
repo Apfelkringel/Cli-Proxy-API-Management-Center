@@ -136,7 +136,7 @@ export function VaultHeader(props: VaultHeaderProps) {
           )}
         </div>
         <Link to="/oauth" className={styles.primaryAction}>
-          <IconPlus size={15} />
+          <IconPlus size={16} />
           {t('nav.oauth')}
         </Link>
       </div>

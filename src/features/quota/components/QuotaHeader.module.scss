@@ -1,6 +1,6 @@
 @use '../../../styles/mixins' as *;
 
-/* 额度页头部：与凭证库/仪表盘同语汇（紧排标题 / ▍mono 遥测 / 墨色药丸）。
+/* 额度页头部：与凭证库/仪表盘同语汇（紧排标题 / 状态点 + mono 遥测 / 墨色药丸）。
  * meta 行遥测语义：已加载数是「活数据」（绿），需关注数走失败色，其余中性。 */
 
 .header {
@@ -40,14 +40,14 @@
   letter-spacing: 0.02em;
   color: var(--text-secondary);
 
-  /* 终端游标：结构记号，与凭证库 meta 行同语汇 */
   &::before {
-    content: '▍';
-    color: var(--viz-success);
-    font-size: 13px;
-    line-height: 1;
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--viz-success);
+    flex-shrink: 0;
     align-self: center;
-    margin-right: 1px;
   }
 }
 

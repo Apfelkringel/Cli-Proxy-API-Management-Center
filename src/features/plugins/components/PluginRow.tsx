@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { IconGithub, IconPlug, IconSettings, IconTrash2 } from '@/components/ui/icons';
+import {
+  IconGithub,
+  IconPlug,
+  IconSettings,
+  IconTrash2,
+  type IconSize,
+} from '@/components/ui/icons';
 import type { PluginListEntry } from '@/types';
 import { getPluginTitle } from '../pluginResources';
 import { formatPluginVersion } from '../pluginStoreEntries';
@@ -16,7 +22,7 @@ const TONE_CLASS = {
   pending: styles.tonePending,
 } as const;
 
-export function PluginLogo({ src, size = 18 }: { src: string; size?: number }) {
+export function PluginLogo({ src, size = 16 }: { src: string; size?: IconSize }) {
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(src) && !failed;
 

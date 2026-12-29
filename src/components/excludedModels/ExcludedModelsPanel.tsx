@@ -258,7 +258,7 @@ function ExcludedModelRow({
       onClick={onToggle}
     >
       <span className={styles.checkbox} aria-hidden="true">
-        {excluded ? <IconCheck size={12} /> : null}
+        {excluded ? <IconCheck size={14} /> : null}
       </span>
       <span className={styles.rowText}>
         <span className={styles.rowId}>{candidate.id}</span>

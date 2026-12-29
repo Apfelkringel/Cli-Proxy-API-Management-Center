@@ -701,7 +701,7 @@ function ProviderFields({
                 >
                   {singleConnectivity.status.state === 'loading' ? (
                     <span className={`${styles.statusIcon} ${styles.statusIconLoading}`}>
-                      <IconLoader2 size={13} />
+                      <IconLoader2 size={14} />
                     </span>
                   ) : null}
                   <span>{t('providersPage.connectivity.test')}</span>
@@ -881,7 +881,7 @@ function ProviderFields({
                         onClick={openDiscovery}
                         disabled={mutating}
                       >
-                        <IconDownload size={13} />
+                        <IconDownload size={14} />
                         <span>{t('providersPage.discovery.openButton')}</span>
                       </button>
                     </div>
@@ -979,7 +979,7 @@ function ProviderFields({
                     disabled={mutating}
                     onClick={() => updateField('headers', [...headersList, emptyHeader()])}
                   >
-                    <IconPlus size={13} />
+                    <IconPlus size={14} />
                     <span>{t('providersPage.form.addHeader')}</span>
                   </button>
                 </div>
@@ -1257,7 +1257,7 @@ function MemberRow({
             disabled={mutating}
             onClick={() => setVisible((v) => !v)}
           >
-            {visible ? <IconEyeOff size={15} /> : <IconEye size={15} />}
+            {visible ? <IconEyeOff size={16} /> : <IconEye size={16} />}
           </button>
         </div>
         <label className={styles.keySwitch} title={t('providersPage.nativeKey.disableKey')}>
@@ -1394,7 +1394,7 @@ function NativeConnectionForm({
             setRows((current) => [...current, row]);
           }}
         >
-          <IconPlus size={13} />
+          <IconPlus size={14} />
           {t('providersPage.form.addApiKeyEntry')}
         </button>
       </div>

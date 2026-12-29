@@ -1,6 +1,6 @@
 @use '../../../styles/mixins' as *;
 
-/* 与额度页/凭证库头部同语汇：紧排标题 / ▍mono 遥测 meta 行。 */
+/* 与额度页/凭证库头部同语汇：紧排标题 / 状态点 + mono 遥测 meta 行。 */
 
 .header {
   display: flex;
@@ -32,12 +32,13 @@
   color: var(--text-secondary);
 
   &::before {
-    content: '▍';
-    color: var(--viz-success);
-    font-size: 13px;
-    line-height: 1;
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--viz-success);
+    flex-shrink: 0;
     align-self: center;
-    margin-right: 1px;
   }
 }
 

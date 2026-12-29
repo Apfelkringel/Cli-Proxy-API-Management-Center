@@ -396,7 +396,7 @@ export function AuthFilesOAuthModelAliasEditPage() {
           {hasMappings ? (
             <div className={styles.stageBar}>
               <label className={styles.search}>
-                <IconSearch size={15} aria-hidden="true" />
+                <IconSearch size={16} aria-hidden="true" />
                 <input
                   type="search"
                   value={query}

@@ -84,17 +84,19 @@
   color: var(--text-secondary);
 
   &::before {
-    content: '▍';
-    color: var(--viz-failure);
-    line-height: 1;
-    margin-right: 1px;
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--viz-failure);
+    flex-shrink: 0;
   }
 
   &[data-status='connected']::before {
-    color: var(--viz-success);
+    background: var(--viz-success);
   }
   &[data-status='connecting']::before {
-    color: var(--amber-color);
+    background: var(--amber-color);
   }
 
   button {
@@ -378,6 +380,17 @@
   }
 }
 
+.noticeIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: $radius-full;
+  border: 1.5px solid color-mix(in srgb, currentColor 24%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
 .resources {
   header {
     margin-bottom: 1rem;
@@ -510,7 +523,7 @@
   }
   .deployment {
     flex-basis: 100%;
-    padding-inline-start: 17px;
+    padding-inline-start: 15px;
   }
   .dot:has(+ .deployment) {
     display: none;
@@ -539,7 +552,7 @@
 @container (max-width: 330px) {
   .connection button {
     flex-basis: 100%;
-    padding-inline-start: 17px;
+    padding-inline-start: 15px;
   }
   .dot {
     display: none;

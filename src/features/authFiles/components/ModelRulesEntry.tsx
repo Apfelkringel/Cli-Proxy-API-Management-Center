@@ -99,7 +99,7 @@ function Door({
         </span>
       ) : null}
       <span className={styles.chevron} aria-hidden="true">
-        {failed ? <IconRefreshCw size={15} /> : <IconChevronLeft size={16} />}
+        {failed ? <IconRefreshCw size={16} /> : <IconChevronLeft size={16} />}
       </span>
     </button>
   );
@@ -188,7 +188,7 @@ export function ModelRulesEntry({
       </h2>
       <div className={styles.doors}>
         <Door
-          icon={<IconEyeOff size={17} />}
+          icon={<IconEyeOff size={20} />}
           title={t('model_rules.kind_excluded')}
           state={excludedError}
           meta={excludedMeta}
@@ -199,7 +199,7 @@ export function ModelRulesEntry({
           onRetry={onRetryExcluded}
         />
         <Door
-          icon={<IconNetwork size={17} />}
+          icon={<IconNetwork size={20} />}
           title={t('model_rules.kind_alias')}
           state={modelAliasError}
           meta={aliasMeta}

@@ -164,7 +164,7 @@ export function RoutingSaveBar({
             onClick={onSave}
             disabled={!visible || saving || saveDisabled}
           >
-            {saving ? <LoadingSpinner size={14} /> : <IconCheck size={15} />}
+            {saving ? <LoadingSpinner size={14} /> : <IconCheck size={16} />}
             {t('routing.save')}
           </button>
         </div>

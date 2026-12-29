@@ -1,6 +1,6 @@
 @use '../../../styles/mixins' as *;
 
-/* 页头：与认证文件页同语汇（紧排标题 / ▍mono 遥测 / 文字次按钮 / 墨色药丸主按钮） */
+/* 页头：与认证文件页同语汇（紧排标题 / 状态点 + mono 遥测 / 文字次按钮 / 墨色药丸主按钮） */
 
 .header {
   display: flex;
@@ -40,12 +40,13 @@
   color: var(--text-secondary);
 
   &::before {
-    content: '▍';
-    color: var(--viz-success);
-    font-size: 13px;
-    line-height: 1;
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--viz-success);
+    flex-shrink: 0;
     align-self: center;
-    margin-right: 1px;
   }
 }
 

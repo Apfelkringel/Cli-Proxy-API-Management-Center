@@ -117,7 +117,7 @@ export function ConnectionCard({
               <span className="visually-hidden"> · {editLabel}</span>
             </button>
           </h3>
-          <IconPencil size={13} className={styles.editHint} aria-hidden="true" />
+          <IconPencil size={14} className={styles.editHint} aria-hidden="true" />
           <div className={styles.cardControl}>
             <ToggleSwitch
               checked={enabled}

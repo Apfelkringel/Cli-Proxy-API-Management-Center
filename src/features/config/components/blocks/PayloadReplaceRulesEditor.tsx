@@ -75,7 +75,7 @@ function RowTools({
         disabled={moveDisabled || index === 0}
         onClick={() => onMove(-1)}
       >
-        <IconChevronUp size={15} aria-hidden="true" />
+        <IconChevronUp size={16} aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -86,7 +86,7 @@ function RowTools({
         disabled={moveDisabled || index === length - 1}
         onClick={() => onMove(1)}
       >
-        <IconChevronDown size={15} aria-hidden="true" />
+        <IconChevronDown size={16} aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -96,7 +96,7 @@ function RowTools({
         disabled={removeDisabled}
         onClick={onRemove}
       >
-        <RemoveIcon size={15} aria-hidden="true" />
+        <RemoveIcon size={16} aria-hidden="true" />
       </button>
     </div>
   );
@@ -393,7 +393,7 @@ export const PayloadReplaceRulesEditor = memo(function PayloadReplaceRulesEditor
                               viewBox="0 0 24 24"
                               fill="none"
                               stroke="currentColor"
-                              strokeWidth="2"
+                              strokeWidth="1.75"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                               aria-hidden="true"

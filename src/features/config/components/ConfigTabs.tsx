@@ -102,7 +102,7 @@ export function ConfigTabs({
             onClick={() => onChange(id)}
             onKeyDown={handleKeyDown}
           >
-            <Icon size={15} className={styles.tabGlyph} />
+            <Icon size={16} className={styles.tabGlyph} />
             <span className={styles.tabLabel}>{tabLabel}</span>
             {errorCount > 0 ? (
               <span className={styles.tabBadge} aria-hidden="true">

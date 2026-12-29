@@ -108,7 +108,7 @@ export function ProviderRail({ items, selected, total, disabled, onSelect }: Pro
           onClick={() => onSelect('')}
         >
           <span className={styles.railIcon} aria-hidden="true">
-            <IconFilterAll size={15} />
+            <IconFilterAll size={16} />
           </span>
           <span className={styles.railLabel}>{t('model_rules.scope_all')}</span>
           <span className={styles.railCount}>{total}</span>
@@ -131,7 +131,7 @@ export function ProviderRail({ items, selected, total, disabled, onSelect }: Pro
             >
               <span className={styles.railIcon} aria-hidden="true">
                 <ProviderArtwork provider={item.key} src={item.icon}>
-                  <IconNetwork size={15} />
+                  <IconNetwork size={16} />
                 </ProviderArtwork>
               </span>
               <span className={styles.railLabel}>{item.label}</span>
@@ -232,7 +232,7 @@ export function ModelRulesWorkspace({
     <div className={styles.page} ref={swipeRef}>
       <header className={styles.header} ref={revealRef}>
         <button type="button" className={styles.back} onClick={onBack} data-reveal>
-          <IconChevronLeft size={15} aria-hidden="true" />
+          <IconChevronLeft size={16} aria-hidden="true" />
           {t('nav.auth_files')}
         </button>
         <div className={styles.headRow} data-reveal>

@@ -7,7 +7,6 @@
   --apple-fibre: #d9b566;
   --apple-brown: #c98a3c;
   --leaf: #3f7d3a;
-  --round: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', #{$font-family};
 
   display: flex;
   flex-direction: column;
@@ -53,7 +52,6 @@
 
   h1 {
     margin: 0;
-    font-family: var(--round);
     font-size: clamp(32px, 4.4vw, 54px);
     font-weight: 700;
     line-height: 1.08;
@@ -161,9 +159,9 @@
   h2 {
     flex: 1;
     margin: 0;
-    font-family: var(--round);
     font-size: 21px;
     font-weight: 700;
+    letter-spacing: -0.015em;
     color: var(--text-primary);
   }
 }
@@ -286,10 +284,10 @@
   color: var(--text-primary);
 
   strong {
-    font-family: var(--round);
     font-size: 38px;
     font-weight: 700;
     line-height: 1;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
 
@@ -310,9 +308,9 @@
 
   h3 {
     margin: 0;
-    font-family: var(--round);
     font-size: 24px;
     font-weight: 700;
+    letter-spacing: -0.015em;
   }
 
   a {

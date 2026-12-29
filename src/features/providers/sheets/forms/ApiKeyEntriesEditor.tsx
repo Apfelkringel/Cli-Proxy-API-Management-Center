@@ -101,7 +101,7 @@ export function ApiKeyEntriesEditor({
           disabled={mutating}
           onClick={handleAdd}
         >
-          <IconPlus size={13} />
+          <IconPlus size={14} />
           <span>{t('providersPage.form.addApiKeyEntry')}</span>
         </button>
         <button
@@ -112,7 +112,7 @@ export function ApiKeyEntriesEditor({
         >
           {isTestingAny ? (
             <span className={`${styles.statusIcon} ${styles.statusIconLoading}`}>
-              <IconLoader2 size={13} />
+              <IconLoader2 size={14} />
             </span>
           ) : null}
           <span>{t('providersPage.connectivity.testAll')}</span>
@@ -167,7 +167,7 @@ export function ApiKeyEntriesEditor({
                     className={`${styles.entryCardChevron} ${
                       expanded ? styles.entryCardChevronOpen : ''
                     }`}
-                    size={15}
+                    size={16}
                   />
                 </button>
                 <button
@@ -225,7 +225,7 @@ export function ApiKeyEntriesEditor({
                           : t('providersPage.form.showApiKey')
                       }
                     >
-                      {passwordShown ? <IconEyeOff size={15} /> : <IconEye size={15} />}
+                      {passwordShown ? <IconEyeOff size={16} /> : <IconEye size={16} />}
                     </button>
                   </div>
                 </div>

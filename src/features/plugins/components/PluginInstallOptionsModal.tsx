@@ -355,7 +355,7 @@ export function PluginInstallOptionsModal({
               rel="noreferrer"
             >
               {t('plugin_store.install_version_releases_link')}
-              <IconExternalLink size={12} />
+              <IconExternalLink size={14} />
             </a>
           ) : null}
         </div>

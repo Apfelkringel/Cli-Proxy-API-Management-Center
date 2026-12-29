@@ -113,7 +113,7 @@ export function ModelEntriesEditor({
                     className={`${styles.entryCardChevron} ${
                       expanded ? styles.entryCardChevronOpen : ''
                     }`}
-                    size={15}
+                    size={16}
                   />
                 </button>
                 <button
@@ -194,7 +194,7 @@ export function ModelEntriesEditor({
         </button>
       ) : null}
       <button type="button" className={styles.addBtn} disabled={mutating} onClick={handleAdd}>
-        <IconPlus size={13} />
+        <IconPlus size={14} />
         <span>{t('providersPage.form.addModel')}</span>
       </button>
     </>

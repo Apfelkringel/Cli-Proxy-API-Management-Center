@@ -62,16 +62,16 @@ import { getSidebarShortcutLabel, isSidebarToggleShortcut } from '@/utils/sideba
 import type { Theme } from '@/types';
 
 const sidebarIcons: Record<string, ReactNode> = {
-  dashboard: <IconSidebarDashboard size={18} />,
-  aiProviders: <IconSidebarProviders size={18} />,
-  authFiles: <IconSidebarAuthFiles size={18} />,
-  quota: <IconSidebarQuota size={18} />,
-  usage: <IconSidebarUsage size={18} />,
-  routing: <IconSidebarRouting size={18} />,
-  plugins: <IconSidebarPlugins size={18} />,
-  config: <IconSidebarConfig size={18} />,
-  logs: <IconSidebarLogs size={18} />,
-  system: <IconSidebarSystem size={18} />,
+  dashboard: <IconSidebarDashboard size={16} />,
+  aiProviders: <IconSidebarProviders size={16} />,
+  authFiles: <IconSidebarAuthFiles size={16} />,
+  quota: <IconSidebarQuota size={16} />,
+  usage: <IconSidebarUsage size={16} />,
+  routing: <IconSidebarRouting size={16} />,
+  plugins: <IconSidebarPlugins size={16} />,
+  config: <IconSidebarConfig size={16} />,
+  logs: <IconSidebarLogs size={16} />,
+  system: <IconSidebarSystem size={16} />,
 };
 
 interface SidebarNavLinkItem {
@@ -149,7 +149,7 @@ function PluginSidebarIcon({ src }: { src: string }) {
   return showImage ? (
     <img src={src} alt="" onError={() => setFailed(true)} />
   ) : (
-    <IconSidebarPlugins size={18} />
+    <IconSidebarPlugins size={16} />
   );
 }
 
@@ -160,7 +160,7 @@ const headerIconProps: SVGProps<SVGSVGElement> = {
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: 'currentColor',
-  strokeWidth: 2,
+  strokeWidth: 1.75,
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
   'aria-hidden': 'true',

@@ -3,8 +3,10 @@ import type { SVGProps } from 'react';
 // Inline SVG icons (Lucide, ISC). We embed paths to keep the WebUI single-file/offline friendly.
 // Source: https://github.com/lucide-icons/lucide (via lucide-static).
 
+export type IconSize = 14 | 16 | 20;
+
 export interface IconProps extends SVGProps<SVGSVGElement> {
-  size?: number;
+  size?: IconSize;
 }
 
 const baseSvgProps: SVGProps<SVGSVGElement> = {
@@ -12,7 +14,7 @@ const baseSvgProps: SVGProps<SVGSVGElement> = {
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: 'currentColor',
-  strokeWidth: 2,
+  strokeWidth: 1.75,
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
   'aria-hidden': 'true',

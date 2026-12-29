@@ -3,7 +3,7 @@
 /* ============================================================
  * 模型规则工作台（OAuth 模型禁用 / 模型别名共用）
  *
- * 语汇跟随凭证库：紧排大标题 + ▍mono 遥测行 + 16px 圆角纸面面板。
+ * 语汇跟随凭证库：紧排大标题 + 状态点 + mono 遥测行 + 16px 圆角纸面面板。
  * 布局：左侧 provider 导轨（筛选 + 新增入口），右侧整列留给内容——
  * 别名的清单与图谱都拿到完整宽度，不再被挤在半张卡片里。
  * ============================================================ */
@@ -120,16 +120,17 @@
   color: var(--text-secondary);
 
   &::before {
-    content: '▍';
-    color: var(--viz-success);
-    font-size: 13px;
-    line-height: 1;
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--viz-success);
+    flex-shrink: 0;
     align-self: center;
-    margin-right: 1px;
   }
 
   &:empty::before {
-    color: var(--text-quaternary);
+    background: var(--text-quaternary);
   }
 }
 

@@ -55,7 +55,7 @@ export function ExcludedModelRuleChip({
           disabled={disabled}
           aria-label={removeAriaLabel ?? label}
         >
-          <IconX size={12} />
+          <IconX size={14} />
         </button>
       ) : null}
     </span>
