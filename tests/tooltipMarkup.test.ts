@@ -148,7 +148,7 @@ describe('Input hint', () => {
     const input = markup.match(/<input\b[^>]*>/)![0];
     expect(attr(input, 'aria-describedby')).toBe('w-error w-hint');
     expect(input).toContain('aria-invalid="true"');
-    expect(markup).toContain('<div id="w-error" class="error-box">Too large</div>');
+    expect(markup).toContain('<div id="w-error" class="error-box" role="alert">Too large</div>');
   });
 });
 
