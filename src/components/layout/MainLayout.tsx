@@ -14,6 +14,7 @@ import {
 import { NavLink, useLocation, type Location } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { PageTransition } from '@/components/common/PageTransition';
 import {
   collectPluginProviderLogos,
@@ -1022,39 +1023,43 @@ export function MainLayout() {
         </button>
 
         <div className="mobile-sidebar-actions">
-          <Button
-            className="mobile-menu-btn"
-            variant="ghost"
-            size="sm"
-            onClick={() => setSidebarOpen((prev) => !prev)}
-            title={mobileSidebarToggleLabel}
-            aria-label={mobileSidebarToggleLabel}
-          >
-            {sidebarOpen ? headerIcons.close : headerIcons.menu}
-          </Button>
+          <Tooltip content={mobileSidebarToggleLabel}>
+            <Button
+              className="mobile-menu-btn"
+              variant="ghost"
+              size="sm"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label={mobileSidebarToggleLabel}
+            >
+              {sidebarOpen ? headerIcons.close : headerIcons.menu}
+            </Button>
+          </Tooltip>
         </div>
 
         <div className="header-actions floating-actions">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleRefreshAll}
-            title={t('header.refresh_all')}
-          >
-            {headerIcons.refresh}
-          </Button>
-          <div className={`language-menu ${languageMenuOpen ? 'open' : ''}`} ref={languageMenuRef}>
+          <Tooltip content={t('header.refresh_all')}>
             <Button
               variant="ghost"
               size="sm"
-              onClick={toggleLanguageMenu}
-              title={t('language.switch')}
-              aria-label={t('language.switch')}
-              aria-haspopup="menu"
-              aria-expanded={languageMenuOpen}
+              onClick={handleRefreshAll}
+              aria-label={t('header.refresh_all')}
             >
-              {headerIcons.language}
+              {headerIcons.refresh}
             </Button>
+          </Tooltip>
+          <div className={`language-menu ${languageMenuOpen ? 'open' : ''}`} ref={languageMenuRef}>
+            <Tooltip content={t('language.switch')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleLanguageMenu}
+                aria-label={t('language.switch')}
+                aria-haspopup="menu"
+                aria-expanded={languageMenuOpen}
+              >
+                {headerIcons.language}
+              </Button>
+            </Tooltip>
             {languageMenuOpen && (
               <div
                 className="notification entering language-menu-popover"
@@ -1078,23 +1083,24 @@ export function MainLayout() {
             )}
           </div>
           <div className={`theme-menu ${themeMenuOpen ? 'open' : ''}`} ref={themeMenuRef}>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={toggleThemeMenu}
-              title={t('theme.switch')}
-              aria-label={t('theme.switch')}
-              aria-haspopup="menu"
-              aria-expanded={themeMenuOpen}
-            >
-              {theme === 'auto'
-                ? headerIcons.autoTheme
-                : theme === 'dark'
-                  ? headerIcons.moon
-                  : theme === 'white'
-                    ? headerIcons.whiteTheme
-                    : headerIcons.sun}
-            </Button>
+            <Tooltip content={t('theme.switch')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleThemeMenu}
+                aria-label={t('theme.switch')}
+                aria-haspopup="menu"
+                aria-expanded={themeMenuOpen}
+              >
+                {theme === 'auto'
+                  ? headerIcons.autoTheme
+                  : theme === 'dark'
+                    ? headerIcons.moon
+                    : theme === 'white'
+                      ? headerIcons.whiteTheme
+                      : headerIcons.sun}
+              </Button>
+            </Tooltip>
             {themeMenuOpen && (
               <div
                 className="notification entering theme-menu-popover"
@@ -1150,9 +1156,11 @@ export function MainLayout() {
               </div>
             )}
           </div>
-          <Button variant="ghost" size="sm" onClick={logout} title={t('header.logout')}>
-            {headerIcons.logout}
-          </Button>
+          <Tooltip content={t('header.logout')}>
+            <Button variant="ghost" size="sm" onClick={logout} aria-label={t('header.logout')}>
+              {headerIcons.logout}
+            </Button>
+          </Tooltip>
         </div>
       </header>
 
@@ -1170,7 +1178,7 @@ export function MainLayout() {
           className={`sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
         >
           <div className="sidebar-header">
-            <div className="sidebar-brand" title={BRAND_NAME}>
+            <div className="sidebar-brand">
               <img src={BRAND_LOGO} alt="" className="sidebar-brand-logo" />
               {showSidebarLabels && (
                 <span className="sidebar-brand-text">

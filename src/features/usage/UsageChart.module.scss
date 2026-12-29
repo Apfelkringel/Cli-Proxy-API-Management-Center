@@ -75,7 +75,7 @@
     position: absolute;
     right: calc(100% + 10px);
     transform: translateY(-50%);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1;
     white-space: nowrap;
     color: var(--text-tertiary);
@@ -132,11 +132,11 @@
   flex-direction: column;
   gap: 4px;
   min-width: 190px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--border-color);
-  border-radius: 14px;
-  background: var(--bg-primary);
-  box-shadow: var(--shadow-lg, 0 8px 24px rgb(0 0 0 / 14%));
+  border-radius: var(--radius-popover);
+  background: var(--floating-surface);
+  box-shadow: var(--floating-shadow);
   font-size: 13px;
   color: var(--text-secondary);
   pointer-events: none;
@@ -174,9 +174,9 @@
 
 .axis {
   position: relative;
-  height: 18px;
+  height: 20px;
   margin: 8px 0 0 56px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-tertiary);
 
   span {

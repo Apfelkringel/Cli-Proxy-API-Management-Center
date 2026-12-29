@@ -11,11 +11,11 @@
 
   display: flex;
   flex-direction: column;
-  gap: 48px;
+  gap: var(--space-10);
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--content-max-width);
   margin: 0 auto;
-  padding-bottom: 48px;
+  padding-bottom: var(--space-12);
 
   button:focus-visible,
   a:focus-visible,
@@ -49,8 +49,7 @@
 /* ---------- intro ---------- */
 
 .intro {
-  /* keeps clear of the floating toolbar in the top right corner */
-  padding: 24px 210px 0 0;
+  padding: 0;
 
   h1 {
     margin: 0;
@@ -98,8 +97,9 @@
 
   li {
     padding: 12px 16px;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--primary-color) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary-color) 24%, transparent);
+    border-radius: var(--radius-popover);
+    background: color-mix(in srgb, var(--primary-color) 8%, transparent);
     color: var(--text-primary);
   }
 
@@ -154,9 +154,9 @@
 .sectionHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 20px;
-  margin-bottom: 16px;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: var(--space-4);
 
   h2 {
     flex: 1;
@@ -169,8 +169,12 @@
 }
 
 .textButton {
-  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-sm);
+  padding: 4px 10px;
   border: 0;
+  border-radius: var(--radius-control);
   background: none;
   font: inherit;
   font-size: 14px;
@@ -178,8 +182,10 @@
   color: var(--primary-color);
   text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out-strong);
 
   &:hover:not(:disabled) {
+    background: var(--primary-8);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -191,9 +197,9 @@
 }
 
 .panel {
-  padding: 24px;
+  padding: var(--card-padding-lg);
   border: 1px solid var(--border-color);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background: var(--bg-primary);
 }
 
@@ -202,17 +208,17 @@
 .accounts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
-  gap: 20px;
+  gap: var(--card-gap);
 }
 
 .account {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
-  gap: 28px;
+  gap: var(--space-6);
   align-items: start;
-  padding: 26px;
+  padding: var(--card-padding-lg);
   border: 1px solid var(--border-color);
-  border-radius: 28px;
+  border-radius: var(--radius-card);
   background: var(--bg-primary);
 
   /* An odd number leaves no gap: the account in use takes the whole first row. */
@@ -411,9 +417,9 @@
 
   p {
     position: relative;
-    height: 16px;
+    height: 18px;
     margin: 4px 0 0;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-tertiary);
   }
 
@@ -504,10 +510,15 @@
   margin-top: 20px;
 
   summary {
+    padding: 4px 0;
     font-size: 13px;
     font-weight: 600;
     color: var(--text-secondary);
     cursor: pointer;
+
+    &:hover {
+      color: var(--text-primary);
+    }
   }
 
   ul {
@@ -545,11 +556,11 @@
 
 @media (max-width: 768px) {
   .page {
-    gap: 36px;
+    gap: var(--space-8);
   }
 
   .intro {
-    padding: 8px 0 0;
+    padding: 0;
   }
 
   .sectionHead h2 {
@@ -558,7 +569,7 @@
 
   .account {
     grid-template-columns: minmax(0, 1fr);
-    padding: 20px;
+    padding: var(--card-padding);
   }
 
   .ring {
@@ -567,7 +578,7 @@
   }
 
   .panel {
-    padding: 16px;
+    padding: var(--card-padding);
   }
 }
 

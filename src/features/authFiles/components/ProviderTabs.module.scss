@@ -101,7 +101,7 @@
 }
 
 .tabIconFallback {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -112,13 +112,13 @@
 
 .tabCount {
   font-family: $font-mono;
-  font-size: 10.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--text-tertiary);
   padding: 0 6px;
-  border-radius: $radius-full;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
 
   .tabActive & {

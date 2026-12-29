@@ -7,8 +7,10 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--page-gap);
   width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
   min-width: 0;
 }
 
@@ -17,7 +19,7 @@
 .workbench {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -51,16 +53,22 @@
   align-items: center;
   flex: 0 1 340px;
   min-width: 0;
-  height: 36px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--bg-secondary);
+  height: var(--control-height);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  background: var(--bg-primary);
   color: var(--text-secondary);
+  transition:
+    border-color var(--dur-hover) var(--ease-out-strong),
+    box-shadow var(--dur-hover) var(--ease-out-strong);
+
+  &:hover {
+    border-color: var(--border-hover);
+  }
 
   &:focus-within {
-    border-color: var(--border-hover);
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px var(--primary-10);
   }
 }
 
@@ -133,26 +141,29 @@
   max-width: 100%;
 
   button[aria-haspopup='listbox'] {
-    height: 36px;
-    border-color: transparent;
-    border-radius: 10px;
-    background: transparent;
+    height: var(--control-height);
+    border-color: var(--border-color);
+    border-radius: var(--radius-control);
+    background: var(--bg-primary);
     box-shadow: none;
-    color: var(--text-secondary);
+    color: var(--text-primary);
+
+    &:hover {
+      border-color: var(--border-hover);
+    }
 
     &:focus-visible,
     &[aria-expanded='true'] {
-      outline: 2px solid var(--primary-color);
-      outline-offset: 2px;
-      background: var(--bg-secondary);
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px var(--primary-10);
+      background: var(--bg-primary);
       color: var(--text-primary);
     }
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .clearSearch:hover,
-  .sort button[aria-haspopup='listbox']:hover {
+  .clearSearch:hover {
     background: var(--bg-tertiary);
     color: var(--text-primary);
   }
@@ -181,13 +192,13 @@
 }
 
 .errorBanner {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--danger-color);
   background: var(--bg-error-light);
-  border: 1px solid var(--warning-border);
-  border-radius: 10px;
-  padding: 9px 12px;
+  border: 1px solid var(--failure-badge-border);
+  border-radius: var(--radius-control);
+  padding: 10px 12px;
   overflow-wrap: anywhere;
 }
 
@@ -197,7 +208,7 @@
 
 .grid {
   display: grid;
-  gap: 16px;
+  gap: var(--card-gap);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   align-items: stretch;
 }

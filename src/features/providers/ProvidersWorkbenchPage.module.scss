@@ -5,15 +5,17 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--page-gap);
   width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
   min-width: 0;
 }
 
 .workbench {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -21,9 +23,9 @@
 .onboarding {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   min-width: 0;
-  max-width: 1080px;
+  max-width: var(--content-max-width);
 }
 
 .onboardingTitle {
@@ -35,13 +37,13 @@
 }
 
 .errorBanner {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--danger-color);
   background: var(--bg-error-light);
-  border: 1px solid var(--warning-border);
-  border-radius: 10px;
-  padding: 9px 12px;
+  border: 1px solid var(--failure-badge-border);
+  border-radius: var(--radius-control);
+  padding: 10px 12px;
   overflow-wrap: anywhere;
 }
 

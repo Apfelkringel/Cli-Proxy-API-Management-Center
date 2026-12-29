@@ -8,13 +8,11 @@
 .page {
   display: flex;
   width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
   min-width: 0;
   flex-direction: column;
-  gap: 20px;
-
-  @include mobile {
-    gap: $spacing-md;
-  }
+  gap: var(--page-gap);
 }
 
 // ─── Header ─────────────────────────────────────────────
