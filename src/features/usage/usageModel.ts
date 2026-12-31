@@ -73,9 +73,8 @@ const emptyTotals = (): Totals => ({
   streamedMs: 0,
 });
 
-function addRow(totals: Totals, row: UsageRow) {
+function addRow(totals: Totals, row: UsageRow, value = valueOf(row)) {
   const tokens = row.input + row.cacheRead + row.cacheWrite + row.output;
-  const value = valueOf(row);
   totals.requests += row.requests;
   totals.failed += row.failed;
   totals.tokens += tokens;
@@ -178,6 +177,16 @@ export interface UsageBucket {
   startMs: number;
   totals: Totals;
   byFamily: Partial<Record<Family, Totals>>;
+  byModel: Map<string, Totals>;
+}
+
+function group(groups: Map<string, Totals>, name: string) {
+  let totals = groups.get(name);
+  if (!totals) {
+    totals = emptyTotals();
+    groups.set(name, totals);
+  }
+  return totals;
 }
 
 const nextBucket = (range: UsageRange, startMs: number): number => {
@@ -195,15 +204,17 @@ export function usageBuckets(rows: UsageRow[], range: UsageRange, now: number): 
   const buckets: UsageBucket[] = [];
   const end = range === 'today' ? nextBucket('week', rangeStart('today', now)) : now + 1;
   for (let at = rangeStart(range, now); at < end; at = nextBucket(range, at)) {
-    buckets.push({ startMs: at, totals: emptyTotals(), byFamily: {} });
+    buckets.push({ startMs: at, totals: emptyTotals(), byFamily: {}, byModel: new Map() });
   }
   let index = 0;
   for (const row of [...rows].sort((a, b) => a.hourMs - b.hourMs)) {
     if (row.hourMs < buckets[0].startMs || row.hourMs >= end) continue;
     while (index + 1 < buckets.length && buckets[index + 1].startMs <= row.hourMs) index += 1;
-    const { totals, byFamily } = buckets[index];
-    addRow(totals, row);
-    addRow((byFamily[familyOf(row.model)] ??= emptyTotals()), row);
+    const { totals, byFamily, byModel } = buckets[index];
+    const value = valueOf(row);
+    addRow(totals, row, value);
+    addRow((byFamily[familyOf(row.model)] ??= emptyTotals()), row, value);
+    addRow(group(byModel, row.model), row, value);
   }
   return buckets;
 }
@@ -232,10 +243,7 @@ export function rankBy(
 ): Ranked[] {
   const groups = new Map<string, Totals>();
   for (const row of rows) {
-    const name = nameOf(row);
-    let totals = groups.get(name);
-    if (!totals) groups.set(name, (totals = emptyTotals()));
-    addRow(totals, row);
+    addRow(group(groups, nameOf(row)), row);
   }
   return Array.from(groups, ([name, totals]) => ({ name, totals })).sort(
     (a, b) => b.totals[metric] - a.totals[metric] || b.totals.tokens - a.totals.tokens
@@ -335,6 +343,17 @@ export function disambiguateModelNames(modelIds: readonly string[]): Map<string,
   }
 
   return resolved;
+}
+
+export function bucketModels({ byModel }: UsageBucket, metric: UsageMetric) {
+  const labels = disambiguateModelNames([...byModel.keys()]);
+  return Array.from(byModel, ([model, totals]) => ({
+    family: familyOf(model),
+    name: labels.get(model) ?? model,
+    value: totals[metric],
+  }))
+    .filter(({ value }) => value > 0)
+    .sort((a, b) => b.value - a.value);
 }
 
 export interface ChangeDrivers {

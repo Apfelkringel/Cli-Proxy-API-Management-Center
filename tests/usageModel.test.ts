@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { formatChange, formatDollars } from '@/features/usage/format';
 import { priceOf, valueOf } from '@/features/usage/prices';
 import {
+  bucketModels,
   busiestAuthIndex,
   cacheHitRate,
   changeDrivers,
@@ -132,6 +133,24 @@ test('buckets keep empty spans and add up to the range', () => {
   expect(usageBuckets(rows, 'month', NOW)).toHaveLength(30);
   expect(usageBuckets(rows, 'year', NOW)).toHaveLength(12);
   expect(rowsOfRange(rows, 'week', NOW)).toHaveLength(2);
+});
+
+test('a chart readout separates models in one family and adds up their accounts', () => {
+  const astra = { model: 'gpt-6.3-astra', input: 1e6 };
+  const rows = [
+    row(at(22, 8), { model: 'gpt-6.1-terra' }),
+    row(at(22, 9), astra),
+    row(at(22, 9), { ...astra, authIndex: 'y' }),
+    row(at(22, 9), { model: 'gpt-6-luna', input: 3e6 }),
+  ];
+  const hour = usageBuckets(rows, 'today', NOW)[9];
+  expect(bucketModels(hour, 'cost')).toEqual([
+    { family: 'gpt', name: 'gpt-6.3-astra', value: 16 },
+    { family: 'gpt', name: 'gpt-6-luna', value: 0.3 },
+  ]);
+  expect(hour.byFamily.gpt?.cost).toBeCloseTo(16.3);
+  expect(bucketModels(hour, 'tokens').map((item) => item.value)).toEqual([3e6, 2e6]);
+  expect(bucketModels(hour, 'requests').map((item) => item.value)).toEqual([2, 1]);
 });
 
 test('rankings, rates and the weekly rhythm', () => {
