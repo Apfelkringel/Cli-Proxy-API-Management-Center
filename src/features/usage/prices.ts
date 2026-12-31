@@ -28,6 +28,16 @@ const openai = (input: number, output: number, cacheRead: number, cacheWrite = i
   long: { over: 272_000, ...price(2 * input, 1.5 * output, 2 * cacheRead, 2 * cacheWrite) },
 });
 
+const aliases = new Map([
+  ['antigravity-model-1537', 'orchestrator-neon'],
+  ['antigravity-model-1556', 'gemini-helium'],
+  ['antigravity-model-1559', 'gemini-helium'],
+  ['antigravity-model-1669', 'gemini-4-hydrogen'],
+  ['gemini-carbon', 'gemini-4-carbon'],
+]);
+
+export const usageModelId = (id: string) => aliases.get(id.toLowerCase()) ?? id;
+
 /** The first match wins, so special versions stand before their family. */
 const PRICES: [RegExp, Price][] = [
   // Offered for free, whatever the model costs elsewhere.
@@ -77,10 +87,8 @@ const PRICES: [RegExp, Price][] = [
   [/^minimax-m2\.7/, price(0.3, 1.2, 0.06, 0.375)],
   [/^minimax-m2\.5/, price(0.3, 1.2, 0.03, 0.375)],
   [/^gemini-4-(argon|carbon)/, price(4, 20, 0.2)],
-  // Antigravity records some models only by number: 1537 is the Neon orchestrator,
-  // 1556 Helium and 1669 the Hydrogen worker.
-  [/^(gemini-4-neon|orchestrator-neon|antigravity-model-1537$)/, price(3, 15, 0.15)],
-  [/^(gemini-(4-hydrogen|helium)|antigravity-model-(1556|1669)$)/, price(1.5, 7.5, 0.075)],
+  [/^(gemini-4-neon|orchestrator-neon)/, price(3, 15, 0.15)],
+  [/^gemini-(4-hydrogen|helium)/, price(1.5, 7.5, 0.075)],
   [/^gemini-3\.5-flash-lite/, price(0.3, 2.5, 0.03)],
   [/^gemini-(3\.[5-8]-flash|flash-latest)/, price(1.5, 7.5, 0.15)],
   [/^gemini-3\.1-flash-lite/, price(0.25, 1.5, 0.025)],
@@ -116,6 +124,8 @@ const PRICES: [RegExp, Price][] = [
   [/^muse-wonder/, price(4, 20, 0.2)],
   [/^muse-glimmer-30b/, price(0.35, 1.5, 0.04)],
   [/^ergo-1\.0:tee/, price(1.6, 5.05, 0.0544)],
+  // Copilot reports zero for every token category of its bundled search agent.
+  [/^copilot-search-a$/, price(0, 0, 0)],
   // Free wherever they are offered, or run on this computer.
   [
     /^(laguna-xs|glyph-cluster|(tinsel|crouton|owl|elephant)-alpha|big-pickle|nemotron-3\.5-bolt|qwopus)/,
@@ -124,8 +134,10 @@ const PRICES: [RegExp, Price][] = [
   [/-mlx-|-4bit$/, price(0, 0, 0)],
 ];
 
-export const priceOf = (model: string): Price | null =>
-  PRICES.find(([pattern]) => pattern.test(model.toLowerCase()))?.[1] ?? null;
+export const priceOf = (model: string): Price | null => {
+  const id = usageModelId(model.toLowerCase());
+  return PRICES.find(([pattern]) => pattern.test(id))?.[1] ?? null;
+};
 
 export interface Value {
   /** Dollars at API prices. */

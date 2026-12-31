@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   formatChartAxisValue,
@@ -49,6 +49,7 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
   const { t, i18n } = useTranslation('usage');
   const language = i18n.language;
   const readoutId = useId();
+  const details = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
 
   const valueText = (value: number) =>
@@ -76,7 +77,25 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
   const activeBucket = active === null ? null : buckets[active];
   const activeAt = active === null ? 0 : (active + 0.5) / buckets.length;
 
+  const scrollModels = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const list = details.current;
+    if (!list || list.scrollHeight <= list.clientHeight) return;
+    const offsets = new Map([
+      ['Home', 0],
+      ['End', list.scrollHeight],
+      ['PageUp', list.scrollTop - list.clientHeight],
+      ['PageDown', list.scrollTop + list.clientHeight],
+    ]);
+    const offset = offsets.get(event.key);
+    if (offset !== undefined) {
+      event.preventDefault();
+      list.scrollTop = offset;
+    }
+  };
+
   const modelLabel = (name: string) => {
+    if (name === 'gemini-helium') return 'Gemini Helium';
+    if (name === 'orchestrator-neon') return 'Gemini 4 Neon (Orchestrator)';
     const match = /^(gpt|gemini)-(\d+(?:\.\d+)?)(?:-(.+))?$/i.exec(name);
     if (!match) return name || t('family_other');
     const [, family, version, variant] = match;
@@ -95,7 +114,13 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
           </span>
         ))}
       </figcaption>
-      <div className={styles.plot} onPointerLeave={() => setActive(null)}>
+      <div
+        className={styles.plot}
+        onPointerLeave={() => setActive(null)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setActive(null);
+        }}
+      >
         {TICKS.map((share) => (
           <span key={share} className={styles.grid} style={{ bottom: `${share * 100}%` }}>
             <span>{axisText(max * share)}</span>
@@ -112,7 +137,7 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
               onPointerEnter={() => setActive(index)}
               onClick={() => setActive(index)}
               onFocus={() => setActive(index)}
-              onBlur={() => setActive(null)}
+              onKeyDown={active === index ? scrollModels : undefined}
             >
               <span
                 className={styles.stack}
@@ -133,14 +158,14 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
             className={styles.readout}
             style={{ left: `${activeAt * 100}%`, transform: `translateX(-${activeAt * 100}%)` }}
           >
-            <div className={styles.details}>
+            <div ref={details} tabIndex={-1} className={styles.details}>
               <p>{nameOf(activeBucket)}</p>
               <strong>{valueText(activeBucket.totals[metric])}</strong>
               {bucketModels(activeBucket, metric).map(({ family, name, value }) => (
                 <span key={name}>
                   <i className={styles[family]} />
                   {modelLabel(name)}
-                  <b>{valueText(value)}</b>
+                  <b>{value === null ? t('no_price') : valueText(value)}</b>
                 </span>
               ))}
             </div>
