@@ -14,6 +14,7 @@ import { UsageChart } from './UsageChart';
 import { UsageTiles } from './UsageTiles';
 import { WeekHeatmap } from './WeekHeatmap';
 import { formatCompact, formatDollars, formatNumber } from './format';
+import { usageModelId } from './prices';
 import {
   USAGE_METRICS,
   USAGE_RANGES,
@@ -22,6 +23,7 @@ import {
   compareRange,
   disambiguateModelNames,
   familyOf,
+  modelName,
   programName,
   rangeStart,
   rankBy,
@@ -101,7 +103,7 @@ export function UsagePage() {
       comparison: compareRange(history.rows, range, now, sinceMs),
       drivers: changeDrivers(history.rows, range, now, sinceMs),
       buckets: usageBuckets(rows, range, now),
-      models: rankBy(rows, (row) => row.model, metric),
+      models: rankBy(rows, (row) => usageModelId(row.model), metric),
       programs: rankBy(rows, (row) => programName(row.client) ?? '', metric),
       hours: range === 'today' ? null : weekHours(rows, metric),
     };
@@ -126,8 +128,12 @@ export function UsagePage() {
         </td>
         <td>{formatCompact(totals.tokens, language)}</td>
         <td>{formatNumber(totals.requests, language)}</td>
-        <td>{cache === null ? '–' : `${formatNumber(cache, language)} %`}</td>
-        <td>{speed === null ? '–' : formatNumber(speed, language)}</td>
+        <td>{cache === null ? t('no_input') : `${formatNumber(cache, language)} %`}</td>
+        <td>
+          {speed === null
+            ? t(totals.output > 0 ? 'not_measured' : 'no_output')
+            : formatNumber(speed, language)}
+        </td>
       </>
     );
   };
@@ -237,7 +243,13 @@ export function UsagePage() {
               {view.comparison && `${t(`compared_${range}`)}. `}
               {t('cost_hint')}
               {view.totals.unpriced > 0 &&
-                ` ${t('unpriced_hint', { tokens: formatCompact(view.totals.unpriced, language) })}`}
+                ` ${t('unpriced_hint', {
+                  tokens: formatCompact(view.totals.unpriced, language),
+                  models: view.models
+                    .filter(({ totals }) => totals.unpriced > 0)
+                    .map(({ name }) => modelName(name))
+                    .join(', '),
+                })}`}
             </p>
           </section>
 

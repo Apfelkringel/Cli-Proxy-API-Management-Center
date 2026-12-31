@@ -2,7 +2,7 @@
 
 import type { UsageRow } from '@/services/api/usageHistory';
 import { HOUR_MS } from '@/utils/time/durations';
-import { valueOf } from './prices';
+import { usageModelId, valueOf } from './prices';
 
 export const USAGE_RANGES = ['today', 'week', 'month', 'year'] as const;
 export type UsageRange = (typeof USAGE_RANGES)[number];
@@ -29,9 +29,9 @@ const FAMILY_PATTERNS: [Family, RegExp][] = [
   ['sonnet', /^claude-.*sonnet/i],
   ['haiku', /^claude-.*haiku/i],
   ['fable', /^claude-.*fable/i],
-  ['gpt', /^gpt-/i],
+  ['gpt', /^(gpt-|codex-auto-review$)/i],
   ['minimax', /^minimax/i],
-  ['gemini', /^gemini/i],
+  ['gemini', /^(gemini|orchestrator-neon)/i],
   ['mistral', /^(mistral|ministral|devstral|codestral|magistral)/i],
 ];
 
@@ -211,10 +211,11 @@ export function usageBuckets(rows: UsageRow[], range: UsageRange, now: number): 
     if (row.hourMs < buckets[0].startMs || row.hourMs >= end) continue;
     while (index + 1 < buckets.length && buckets[index + 1].startMs <= row.hourMs) index += 1;
     const { totals, byFamily, byModel } = buckets[index];
+    const model = usageModelId(row.model);
     const value = valueOf(row);
     addRow(totals, row, value);
-    addRow((byFamily[familyOf(row.model)] ??= emptyTotals()), row, value);
-    addRow(group(byModel, row.model), row, value);
+    addRow((byFamily[familyOf(model)] ??= emptyTotals()), row, value);
+    addRow(group(byModel, model), row, value);
   }
   return buckets;
 }
@@ -293,7 +294,10 @@ export const programName = (client: string): string | null =>
   client ? (PROGRAMS.find(([pattern]) => pattern.test(client))?.[1] ?? client) : null;
 
 /** "Opus 5.6" for claude-opus-5-6; preserves non-date variants so rows stay distinct. */
-export function modelName(model: string): string {
+export function modelName(id: string): string {
+  const model = usageModelId(id);
+  if (model === 'codex-auto-review') return 'Codex Auto Review';
+  if (model === 'copilot-search-a') return 'Copilot Agent A';
   const match = /^claude-([a-z]+)-(\d+)(?:[-.](\d{1,2})(?!\d))?(?:-\d{8})?(.*)$/.exec(model);
   if (!match) return model;
   const [, family, major, minor, rest] = match;
@@ -350,10 +354,10 @@ export function bucketModels({ byModel }: UsageBucket, metric: UsageMetric) {
   return Array.from(byModel, ([model, totals]) => ({
     family: familyOf(model),
     name: labels.get(model) ?? model,
-    value: totals[metric],
+    value: metric === 'cost' && totals.unpriced > 0 ? null : totals[metric],
   }))
-    .filter(({ value }) => value > 0)
-    .sort((a, b) => b.value - a.value);
+    .filter(({ value }) => value !== 0)
+    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
 }
 
 export interface ChangeDrivers {

@@ -67,15 +67,21 @@ export function UsageTiles({ totals, comparison, range }: UsageTilesProps) {
     },
     {
       id: 'cache',
-      value: cacheRate === null ? '–' : `${formatNumber(cacheRate, language, 1)} %`,
-      note: t('cache_note', { value: formatDollars(Math.max(0, totals.saved), language) }),
+      value: cacheRate === null ? t('no_input') : `${formatNumber(cacheRate, language, 1)} %`,
+      note:
+        cacheRate === null
+          ? null
+          : t('cache_note', { value: formatDollars(Math.max(0, totals.saved), language) }),
     },
     {
       id: 'speed',
-      value: speed === null ? '–' : formatNumber(speed, language),
+      value:
+        speed === null
+          ? t(totals.output > 0 ? 'not_measured' : 'no_output')
+          : formatNumber(speed, language),
       note:
         firstToken === null
-          ? t('speed_unknown')
+          ? null
           : t('speed_note', { seconds: formatNumber(firstToken, language, 1) }),
     },
   ];
@@ -94,7 +100,7 @@ export function UsageTiles({ totals, comparison, range }: UsageTilesProps) {
           </dt>
           <dd>
             <strong>{tile.value}</strong>
-            <p>{tile.note}</p>
+            {tile.note && <p>{tile.note}</p>}
           </dd>
         </div>
       ))}
