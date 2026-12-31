@@ -101,6 +101,40 @@ test('unknown models have no price and stay out of the value', () => {
   expect(totals.cost).toBeCloseTo(0.0004);
 });
 
+test('imported Gemini aliases share the right rate, family and chart entry', () => {
+  const rows = [
+    row(at(22, 8), { model: 'antigravity-model-1559', input: 1e6 }),
+    row(at(22, 8), { model: 'gemini-helium', input: 1e6 }),
+    row(at(22, 8), { model: 'gemini-carbon', input: 1e6, cacheRead: 1e6, output: 1e6 }),
+  ];
+  const hour = usageBuckets(rows, 'today', NOW)[8];
+  expect(hour.totals.unpriced).toBe(0);
+  expect(hour.byFamily.gemini?.cost).toBeCloseTo(27.2);
+  expect(bucketModels(hour, 'cost')).toEqual([
+    { family: 'gemini', name: 'gemini-4-carbon', value: 24.2 },
+    { family: 'gemini', name: 'gemini-helium', value: 3 },
+  ]);
+  expect(priceOf('antigravity-model-15590')).toBeNull();
+  expect(priceOf('gemini-carbon-test')).toBeNull();
+});
+
+test('a bundled search and a model without a list price stay distinct', () => {
+  const rows = [
+    row(at(22, 8), { model: 'copilot-search-a' }),
+    row(at(22, 8), { model: 'codex-auto-review' }),
+    row(at(22, 8), { model: 'gpt-6.3-astra', input: 1e6 }),
+  ];
+  const hour = usageBuckets(rows, 'today', NOW)[8];
+  expect(priceOf('copilot-search-a')?.input).toBe(0);
+  expect(priceOf('copilot-search-b')).toBeNull();
+  expect(hour.totals.unpriced).toBe(100);
+  expect(bucketModels(hour, 'cost')).toEqual([
+    { family: 'gpt', name: 'gpt-6.3-astra', value: 8 },
+    { family: 'gpt', name: 'Codex Auto Review', value: null },
+  ]);
+  expect(bucketModels(hour, 'requests').map(({ value }) => value)).toEqual([1, 1, 1]);
+});
+
 test('a day is compared with the one before up to the last full hour', () => {
   const rows = [
     row(at(21, 9), { input: 50 }),
