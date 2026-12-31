@@ -45,7 +45,7 @@
   "from_hour": "Ab {{time}} Uhr",
   "family_opus": "Opus",
   "family_sonnet": "Sonnet",
-  "family_gpt": "GPT",
+  "family_gpt": "OpenAI GPT",
   "family_haiku": "Haiku",
   "family_fable": "Fable",
   "family_minimax": "MiniMax",

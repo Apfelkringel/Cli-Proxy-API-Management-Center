@@ -1,6 +1,6 @@
 /**
  * What the recorded tokens would have cost through the providers' APIs.
- * Dollars per million tokens, list prices from models.dev on 2026-12-28.
+ * Dollars per million tokens, list prices from models.dev in December 2026.
  */
 
 import type { UsageRow } from '@/services/api/usageHistory';
@@ -58,6 +58,7 @@ const PRICES: [RegExp, Price][] = [
   [/^gpt-6\.[12]-sol/, openai(2, 10, 0.1, 2.5)],
   [/^gpt-6\.1-terra/, openai(1, 5, 0.05, 1.25)],
   [/^gpt-6-sol/, openai(2, 10, 0.2, 2.5)],
+  [/^gpt-6\.3-astra$/, openai(8, 40, 0.4, 10)],
   [/^gpt-6-astra/, openai(10, 50, 1, 12.5)],
   [/^gpt-5\.4-mini/, price(0.75, 4.5, 0.075)],
   [/^gpt-5\.4/, openai(2.5, 15, 0.25)],

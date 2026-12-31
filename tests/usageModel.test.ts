@@ -61,6 +61,8 @@ test('a long prompt pays the higher price for the whole request', () => {
   expect(cost('claude-haiku-5-5', 200_000)).toBeCloseTo(3.675);
   expect(cost('gpt-6-luna', 200_000)).toBeCloseTo(0.735);
   expect(cost('gpt-6-luna', 272_000)).toBeCloseTo(0.2 + 0.02 + 0.25 + 0.75);
+  expect(cost('gpt-6.3-astra', 0)).toBeCloseTo(8 + 0.4 + 10 + 40);
+  expect(cost('gpt-6.3-astra', 272_000)).toBeCloseTo(16 + 0.8 + 20 + 60);
   expect(cost('MiniMax-M3', 272_000)).toBeCloseTo(1.86);
   expect(cost('MiniMax-M3', 512_000)).toBeCloseTo(3.72);
   expect(cost('claude-opus-5-6', 512_000)).toBeCloseTo(29.2);
