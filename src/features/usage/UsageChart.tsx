@@ -1,8 +1,15 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatChartAxisValue, formatCompact, formatDollars, formatNumber, niceCeil } from './format';
+import {
+  formatChartAxisValue,
+  formatCompact,
+  formatDollars,
+  formatNumber,
+  niceCeil,
+} from './format';
 import {
   FAMILIES,
+  bucketModels,
   drawnParts,
   type Family,
   type UsageBucket,
@@ -41,6 +48,7 @@ interface UsageChartProps {
 export function UsageChart({ buckets, range, metric, compact = false }: UsageChartProps) {
   const { t, i18n } = useTranslation('usage');
   const language = i18n.language;
+  const readoutId = useId();
   const [active, setActive] = useState<number | null>(null);
 
   const valueText = (value: number) =>
@@ -68,6 +76,15 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
   const activeBucket = active === null ? null : buckets[active];
   const activeAt = active === null ? 0 : (active + 0.5) / buckets.length;
 
+  const modelLabel = (name: string) => {
+    const match = /^(gpt|gemini)-(\d+(?:\.\d+)?)(?:-(.+))?$/i.exec(name);
+    if (!match) return name || t('family_other');
+    const [, family, version, variant] = match;
+    const brand = family.toLowerCase() === 'gpt' ? `${t('family_gpt')}-` : `${t('family_gemini')} `;
+    const suffix = variant ? ` ${variant[0].toUpperCase()}${variant.slice(1)}` : '';
+    return `${brand}${version}${suffix}`;
+  };
+
   return (
     <figure className={compact ? `${styles.chart} ${styles.compact}` : styles.chart}>
       <figcaption className={styles.legend}>
@@ -91,6 +108,7 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
               type="button"
               className={styles.column}
               aria-label={`${nameOf(bucket)}: ${valueText(bucket.totals[metric])}`}
+              aria-describedby={active === index ? readoutId : undefined}
               onPointerEnter={() => setActive(index)}
               onClick={() => setActive(index)}
               onFocus={() => setActive(index)}
@@ -109,19 +127,23 @@ export function UsageChart({ buckets, range, metric, compact = false }: UsageCha
         </div>
         {activeBucket && (
           <div
+            key={activeBucket.startMs}
+            id={readoutId}
+            role="tooltip"
             className={styles.readout}
             style={{ left: `${activeAt * 100}%`, transform: `translateX(-${activeAt * 100}%)` }}
-            aria-hidden="true"
           >
-            <p>{nameOf(activeBucket)}</p>
-            <strong>{valueText(activeBucket.totals[metric])}</strong>
-            {partsOf(activeBucket).map(([family, value]) => (
-              <span key={family}>
-                <i className={styles[family]} />
-                {t(`family_${family}`)}
-                <b>{valueText(value)}</b>
-              </span>
-            ))}
+            <div className={styles.details}>
+              <p>{nameOf(activeBucket)}</p>
+              <strong>{valueText(activeBucket.totals[metric])}</strong>
+              {bucketModels(activeBucket, metric).map(({ family, name, value }) => (
+                <span key={name}>
+                  <i className={styles[family]} />
+                  {modelLabel(name)}
+                  <b>{valueText(value)}</b>
+                </span>
+              ))}
+            </div>
           </div>
         )}
       </div>
